@@ -80,7 +80,7 @@ Le roster complet du PvP est disponible dès le début ; seul le contenu du solo
 
 ### 3.2 Contrôles tactiles (paysage)
 
-Choix : **paysage**. Raison 1 : deux pouces tiennent confortablement stick + boutons, et l'arène a besoin de largeur pour lire la distance et les projectiles.
+Choix : **paysage** (validé par Kevin le 1er novembre 2026). Raison 1 : deux pouces tiennent confortablement stick + boutons, et l'arène a besoin de largeur pour lire la distance et les projectiles.
 Raison 2 : la caméra derrière le perso avec lock a besoin d'un champ large ; en portrait, l'adversaire sort du cadre dès qu'il s'éloigne.
 
 ```
@@ -194,7 +194,7 @@ Concept commun : le héros est un jeune combattant sans passé clair, apparu au 
 | B | **Ren Takamine** | "Takamine" = sommet. Ton plus sobre, un peu mentor-élève. Moins évocateur de l'origine. |
 | C | **Jin Mizuhara** | "Mizuhara" = plaine d'eau. Style fluide, l'eau comme symbole de l'adaptation. Plus risqué à illustrer (eau). |
 
-**Recommandation : A, Kaï Hoshino.** Nom court, facile à crier en jeu, cohérent avec l'origine (étoile / Noyau), pas de collision avec un personnage existant des quatre licences.
+**Décision (Kevin, 1er novembre 2026) : le héros s'appelle Kevin Hoshino.** Le nom de famille garde le lien avec l'étoile tombée et le Noyau ; les options A à C restent ci-dessus pour mémoire.
 
 ### 4.2 Roster V1 (9 combattants jouables)
 
@@ -202,7 +202,7 @@ Héros + 2 persos par licence, un bon spread d'archétypes (rapide, lourd, zoneu
 
 | Perso | Licence | Archétype | Technique 1 | Technique 2 | Ultime |
 |---|---|---|---|---|---|
-| Kaï Hoshino | Original | Polyvalent évolutif | Tir de Noyau (projectile) | Frappe convertie (change selon la forme) | Éclat de Noyau (cinématique, 4 phases) |
+| Kevin Hoshino | Original | Polyvalent évolutif | Tir de Noyau (projectile) | Frappe convertie (change selon la forme) | Éclat de Noyau (cinématique, 4 phases) |
 | Goku | Dragon Ball | Rapide | Kaméhaméha | Téléportation + coup | Kaméhaméha amplifié |
 | Vegeta | Dragon Ball | Lourd | Big Bang Attack | Galick Gun | Final Flash |
 | Naruto | Naruto | Technique | Multiclonage + attaque coordonnée | Rasengan | Rasenshuriken |

@@ -18,6 +18,8 @@ Fan game perso (jamais publié) de combat **arène 3D** mobile réunissant Drago
 | Plateformes | Android + iOS déclarés ; tests Android seulement dans un premier temps |
 | Monétisation | Aucune |
 | Nom | Shonen Clash (nom de travail) |
+| Héros | **Kevin Hoshino** (décidé le 1er novembre 2026) |
+| Orientation | Paysage uniquement (autorotation gauche/droite, pas de portrait) |
 
 ## Chaîne technique
 
@@ -45,7 +47,7 @@ Fan game perso (jamais publié) de combat **arène 3D** mobile réunissant Drago
 
 **P0 — prototype « deux capsules » sur le S24** : scène d'arène plate, deux combattants placeholders, lock caméra Cinemachine, déplacement stick virtuel, dash, attaque légère, garde, barres de vie, timer, écran de victoire. Critère : jouable au doigt sur le S24 à 60 fps stables.
 
-Avant P0, à trancher avec Kevin : nom du héros (3 options dans le GDD) et orientation de l'écran (le GDD recommande le paysage).
+Nom du héros et orientation sont tranchés (voir tableau). P0 en cours.
 
 ## Prompt de reprise (à copier dans une session neuve)
 
