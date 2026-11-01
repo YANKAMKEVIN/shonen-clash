@@ -11,6 +11,8 @@ namespace ShonenClash.Game.Visual
         InOut,
         /// <summary>Départ très rapide puis freinage (frappes).</summary>
         Snap,
+        /// <summary>Arrivée qui dépasse la clé d'environ 8 % puis y revient (suivi / overshoot des frappes).</summary>
+        BackOut,
     }
 
     public static class Easing
@@ -24,6 +26,7 @@ namespace ShonenClash.Game.Visual
                 case Ease.Out: return 1f - (1f - t) * (1f - t);
                 case Ease.InOut: return t * t * (3f - 2f * t);
                 case Ease.Snap: { float u = 1f - t; return 1f - u * u * u; }
+                case Ease.BackOut: { const float C1 = 1.5f, C3 = C1 + 1f; float u = t - 1f; return 1f + C3 * u * u * u + C1 * u * u; }
                 default: return t;
             }
         }
@@ -72,6 +75,102 @@ namespace ShonenClash.Game.Visual
         {
             for (int i = 0; i < a.Rot.Length; i++) result.Rot[i] = Quaternion.Slerp(a.Rot[i], b.Rot[i], t);
             result.PelvisOffset = Vector3.Lerp(a.PelvisOffset, b.PelvisOffset, t);
+        }
+
+        /// <summary>Comme <see cref="Blend"/>, mais <paramref name="t"/> peut sortir de 0–1 (extrapolation : overshoot).</summary>
+        public static void BlendUnclamped(Pose a, Pose b, float t, Pose result)
+        {
+            for (int i = 0; i < a.Rot.Length; i++) result.Rot[i] = Quaternion.SlerpUnclamped(a.Rot[i], b.Rot[i], t);
+            result.PelvisOffset = Vector3.LerpUnclamped(a.PelvisOffset, b.PelvisOffset, t);
+        }
+
+        // ------------------------------------------------------------------
+        // Cinématique des jambes (fractions de la taille, repère du rig : pieds au sol en y = 0)
+        // ------------------------------------------------------------------
+
+        /// <summary>Position de la hanche (décalage du bassin compris).</summary>
+        public Vector3 HipPosition(bool right)
+        {
+            return new Vector3(0f, MannequinProportions.HipHeight, 0f) + PelvisOffset
+                   + Rot[(int)MannequinJoint.Pelvis] * new Vector3((right ? 1f : -1f) * MannequinProportions.HipHalfWidth, 0f, 0f);
+        }
+
+        /// <summary>Position du genou.</summary>
+        public Vector3 KneePosition(bool right)
+        {
+            int hip = right ? (int)MannequinJoint.HipR : (int)MannequinJoint.HipL;
+            Quaternion qHp = Rot[(int)MannequinJoint.Pelvis] * Rot[hip];
+            return HipPosition(right) + qHp * new Vector3(0f, -MannequinProportions.Thigh, 0f);
+        }
+
+        /// <summary>Position de la cheville.</summary>
+        public Vector3 AnklePosition(bool right)
+        {
+            int hip = right ? (int)MannequinJoint.HipR : (int)MannequinJoint.HipL;
+            Quaternion qHp = Rot[(int)MannequinJoint.Pelvis] * Rot[hip];
+            Quaternion qK = qHp * Rot[hip + 1];
+            return HipPosition(right) + qHp * new Vector3(0f, -MannequinProportions.Thigh, 0f) + qK * new Vector3(0f, -MannequinProportions.Shin, 0f);
+        }
+
+        /// <summary>Orientation du pied dans le repère du rig.</summary>
+        public Quaternion FootRotation(bool right)
+        {
+            int hip = right ? (int)MannequinJoint.HipR : (int)MannequinJoint.HipL;
+            return Rot[(int)MannequinJoint.Pelvis] * Rot[hip] * Rot[hip + 1] * Rot[hip + 2];
+        }
+
+        /// <summary>
+        /// IK à deux os : oriente hanche, genou et cheville pour que la cheville atteigne <paramref name="ankleTarget"/> (hors de portée :
+        /// jambe tendue vers la cible) avec le pied orienté selon <paramref name="footRotation"/>. Le genou plie du côté de
+        /// <paramref name="kneeHint"/> (direction dans le repère du rig, typiquement l'avant du pied). Aucune allocation.
+        /// </summary>
+        public void SolveLeg(bool right, Vector3 ankleTarget, Quaternion footRotation, Vector3 kneeHint)
+        {
+            int hip = right ? (int)MannequinJoint.HipR : (int)MannequinJoint.HipL;
+            const float A = MannequinProportions.Thigh, B = MannequinProportions.Shin;
+            Vector3 hp = HipPosition(right);
+            Vector3 dv = ankleTarget - hp;
+            float len = dv.magnitude;
+            Vector3 dn = len > 1e-5f ? dv / len : Vector3.down;
+            len = Mathf.Clamp(len, Mathf.Abs(A - B) + 1e-3f, A + B - 1e-4f);
+            float cosA = Mathf.Clamp((A * A + len * len - B * B) / (2f * A * len), -1f, 1f);
+            float alpha = Mathf.Acos(cosA);
+            float cosK = Mathf.Clamp((len * len - A * A - B * B) / (2f * A * B), -1f, 1f);
+            float knee = Mathf.Acos(cosK) * Mathf.Rad2Deg;
+
+            Vector3 n = kneeHint - Vector3.Dot(kneeHint, dn) * dn;
+            if (n.sqrMagnitude < 1e-8f)
+            {
+                n = Vector3.forward - Vector3.Dot(Vector3.forward, dn) * dn;
+                if (n.sqrMagnitude < 1e-8f) n = Vector3.up;
+            }
+            n.Normalize();
+            Vector3 thigh = dn * Mathf.Cos(alpha) + n * Mathf.Sin(alpha);
+            Vector3 front = n - Vector3.Dot(n, thigh) * thigh;   // côté du genou, perpendiculaire à la cuisse
+            Quaternion thighRot = Quaternion.LookRotation(front.normalized, -thigh);
+            Quaternion kneeRot = Quaternion.Euler(knee, 0f, 0f);
+            Rot[hip] = Quaternion.Inverse(Rot[(int)MannequinJoint.Pelvis]) * thighRot;
+            Rot[hip + 1] = kneeRot;
+            Rot[hip + 2] = Quaternion.Inverse(thighRot * kneeRot) * footRotation;
+        }
+
+        /// <summary>
+        /// Plante les deux pieds : chevilles sur les cibles (x, z en fraction de la taille ; y imposé à la hauteur de cheville), pieds à
+        /// plat tournés de <paramref name="leftYaw"/> / <paramref name="rightYaw"/> degrés (+ = vers la droite), genoux vers l'avant du pied
+        /// et un peu vers l'extérieur. À appeler après avoir réglé le bassin (rotation + <see cref="PelvisOffset"/>).
+        /// </summary>
+        public Pose PlantFeet(float lx, float lz, float leftYaw, float rx, float rz, float rightYaw)
+        {
+            for (int side = 0; side < 2; side++)
+            {
+                bool right = side == 1;
+                float yaw = right ? rightYaw : leftYaw;
+                Quaternion foot = Quaternion.Euler(0f, yaw, 0f);
+                Vector3 target = new Vector3(right ? rx : lx, MannequinProportions.Ankle, right ? rz : lz);
+                Vector3 hint = foot * new Vector3(right ? 0.25f : -0.25f, 0f, 1f);
+                SolveLeg(right, target, foot, hint);
+            }
+            return this;
         }
 
         // ------------------------------------------------------------------

@@ -57,7 +57,8 @@ namespace ShonenClash.Game.Visual
                 {
                     float span = _times[i] - _times[i - 1];
                     float k = span < 1e-5f ? 1f : (t - _times[i - 1]) / span;
-                    Pose.Blend(_poses[i - 1], _poses[i], Easing.Apply(_eases[i], k), result);
+                    if (_eases[i] == Ease.BackOut) Pose.BlendUnclamped(_poses[i - 1], _poses[i], Easing.Apply(_eases[i], k), result);
+                    else Pose.Blend(_poses[i - 1], _poses[i], Easing.Apply(_eases[i], k), result);
                     return;
                 }
             }

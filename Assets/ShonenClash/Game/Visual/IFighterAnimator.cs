@@ -30,7 +30,15 @@ namespace ShonenClash.Game.Visual
         UltimateCharge,
         UltimateRelease,
         KO,
+        /// <summary>Victoire : deux variantes (poing levé / bras croisés), voir <see cref="AnimatorInput.Variant"/>.</summary>
         Victory,
+        /// <summary>
+        /// Pose d'entrée en scène, choisie par l'archétype du look (<see cref="MannequinLook.Archetype"/>) : Rapide = garde basse mobile,
+        /// Lourd = bras croisés, Zoneur = main tendue, Technique = sceau des mains, Polyvalent = poing dans la paume. Pas d'état noyau : le contrôleur la force.
+        /// </summary>
+        Intro,
+        /// <summary>Provocation (facultative) : appel de la main, menton levé, sourire en coin.</summary>
+        Taunt,
     }
 
     /// <summary>
@@ -59,6 +67,11 @@ namespace ShonenClash.Game.Visual
         public float HitImpulse;
         /// <summary>Le coup reçu a été bloqué (flash cyan, secousse réduite).</summary>
         public bool HitWasBlocked;
+        /// <summary>
+        /// Variante de l'action, 0 = automatique (d'après le look). Victoire : 1 = poing levé, 2 = bras croisés.
+        /// Intro : 1 + <see cref="ShonenClash.Core.Archetype"/> force l'archétype (1 Polyvalent, 2 Rapide, 3 Lourd, 4 Zoneur, 5 Technique).
+        /// </summary>
+        public int Variant;
 
         /// <summary>Entrée neutre : debout, immobile, au sol, progression inconnue.</summary>
         public static AnimatorInput Neutral => new AnimatorInput
