@@ -46,6 +46,15 @@ namespace ShonenClash.Game.Flow
         // Résultat du dernier match, lu par l'écran de résultat / l'histoire.
         public static MatchOutcomeSummary LastOutcome;
 
+        // Options du joueur : source de vérité côté Unity (écrites par le menu Options au lancement et à chaque
+        // changement, lues par le HUD et le contrôleur ; sauvegardées dans PlayerProfile.Options par le menu).
+        /// <summary>Taille des boutons tactiles, de 0,8 à 1,3 (1 = taille de référence).</summary>
+        public static float ButtonScale = 1f;
+        /// <summary>Vibration sur coup touché, garde brisée, ultime.</summary>
+        public static bool Vibration = true;
+        /// <summary>Afficher le compteur de fps dans le HUD.</summary>
+        public static bool ShowFps;
+
         public static void ResetToQuick()
         {
             Mode = GameMode.Quick; IsConfigured = false;

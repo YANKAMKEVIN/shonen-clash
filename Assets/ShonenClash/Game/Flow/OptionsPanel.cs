@@ -1,0 +1,158 @@
+using System.Globalization;
+using ShonenClash.Core.Progression;
+using ShonenClash.Game.Audio;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ShonenClash.Game.Flow
+{
+    /// <summary>
+    /// Écran Options : vibration, taille des boutons (avec aperçu), volume des effets, fps, réinitialisation.
+    /// Les valeurs sont écrites dans <c>PlayerProfile.Options</c> (sauvegardées par <see cref="MenuBootstrap.SaveProfile"/>)
+    /// et recopiées dans <see cref="GameSession"/> / <see cref="AudioDirector"/> par <see cref="MenuBootstrap.ApplyOptions"/>.
+    /// </summary>
+    public static class OptionsPanel
+    {
+        const float PreviewBase = 150f;
+
+        static UiToggle _vibration, _fps;
+        static UiSlider _buttonSize, _volume;
+        static RectTransform _previewDisc;
+        static Text _previewText;
+
+        public static GameObject Build(RectTransform container)
+        {
+            RectTransform root = UiKit.Stretch(container, "Options");
+
+            Text title = UiKit.Title(root, "Title", "OPTIONS", 70, UiKit.TextMain, TextAnchor.MiddleLeft);
+            title.rectTransform.anchorMin = new Vector2(0f, 1f); title.rectTransform.anchorMax = new Vector2(0.7f, 1f);
+            title.rectTransform.offsetMin = new Vector2(340f, -128f); title.rectTransform.offsetMax = new Vector2(0f, -20f);
+
+            UiList list = UiKit.ScrollList(root, "List", 14f, 6f);
+            RectTransform lr = (RectTransform)list.Scroll.transform;
+            lr.anchorMin = new Vector2(0.12f, 0f); lr.anchorMax = new Vector2(0.88f, 1f);
+            lr.offsetMin = new Vector2(0f, 12f); lr.offsetMax = new Vector2(0f, -140f);
+
+            PlayerOptions o = MenuBootstrap.Profile.Options;
+
+            _vibration = UiKit.Toggle(list.AddItem("Vibration", 96f), "Toggle", "VIBRATION", o.VibrationEnabled, v =>
+            {
+                MenuBootstrap.Profile.Options.VibrationEnabled = v;
+                MenuBootstrap.ApplyOptions();
+                MenuBootstrap.SaveProfile();
+            });
+            StretchFull(_vibration.Rect);
+
+            _buttonSize = UiKit.Slider(list.AddItem("ButtonSize", 96f), "Slider", "TAILLE DES BOUTONS", 16f, 26f, Mathf.Round(o.ButtonScale * 20f), true,
+                v => "x" + (v / 20f).ToString("0.00", CultureInfo.InvariantCulture),
+                v =>
+                {
+                    MenuBootstrap.Profile.Options.ButtonScale = v / 20f;
+                    MenuBootstrap.ApplyOptions();
+                    MenuBootstrap.MarkProfileDirty();
+                    ApplyPreview();
+                },
+                MenuBootstrap.SaveProfile);
+            StretchFull(_buttonSize.Row);
+
+            BuildPreview(list.AddItem("Preview", 210f));
+
+            _volume = UiKit.Slider(list.AddItem("Volume", 96f), "Slider", "EFFETS SONORES", 0f, 100f, Mathf.Round(o.SfxVolume * 100f), true,
+                v => ((int)v).ToString(CultureInfo.InvariantCulture) + " %",
+                v =>
+                {
+                    MenuBootstrap.Profile.Options.SfxVolume = v / 100f;
+                    MenuBootstrap.ApplyOptions();
+                    MenuBootstrap.MarkProfileDirty();
+                },
+                () =>
+                {
+                    MenuBootstrap.SaveProfile();
+                    AudioDirector.Sfx(SfxId.UiConfirm, 1f, 0f);   // écoute du nouveau volume
+                });
+            StretchFull(_volume.Row);
+
+            _fps = UiKit.Toggle(list.AddItem("Fps", 96f), "Toggle", "AFFICHER LES FPS", GameSession.ShowFps, v =>
+            {
+                GameSession.ShowFps = v;
+                MenuPrefs.Save();
+            });
+            StretchFull(_fps.Rect);
+
+            UiButton reset = UiKit.Button(list.AddItem("Reset", 104f), "Reset", "RÉINITIALISER LA PROGRESSION", UiKit.Danger, AskReset, 36);
+            StretchFull(reset.Rect);
+
+            ApplyPreview();
+            return root.gameObject;
+        }
+
+        static void StretchFull(RectTransform rt)
+        {
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
+        }
+
+        static void BuildPreview(RectTransform item)
+        {
+            Image bg = UiKit.Panel9(item, "Preview", UiKit.Panel, true, UiKit.Cyan);
+            StretchFull(bg.rectTransform);
+            Text cap = UiKit.Label(bg.transform, "Caption", "APERÇU DES BOUTONS DE COMBAT\n(bouton d'attaque à la taille choisie)", 28, TextAnchor.MiddleLeft, UiKit.TextDim);
+            cap.rectTransform.offsetMin = new Vector2(28f, 0f); cap.rectTransform.offsetMax = new Vector2(-330f, 0f);
+
+            Image disc = UiKit.Disc(bg.transform, "Disc", new Color(0.95f, 0.3f, 0.2f, 0.85f), PreviewBase);
+            _previewDisc = disc.rectTransform;
+            _previewDisc.anchorMin = new Vector2(1f, 0.5f); _previewDisc.anchorMax = new Vector2(1f, 0.5f);
+            _previewDisc.pivot = new Vector2(1f, 0.5f); _previewDisc.anchoredPosition = new Vector2(-60f, 0f);
+            _previewText = UiKit.Title(disc.transform, "Label", "ATK", 44, Color.white, TextAnchor.MiddleCenter);
+        }
+
+        static void ApplyPreview()
+        {
+            if (_previewDisc == null) return;
+            float s = MenuBootstrap.Profile.Options.ButtonScale;
+            float size = PreviewBase * s;
+            _previewDisc.sizeDelta = new Vector2(size, size);
+            _previewText.fontSize = Mathf.RoundToInt(44f * s);
+        }
+
+        /// <summary>Resynchronise les contrôles avec le profil (après une réinitialisation ou un retour sur l'écran).</summary>
+        public static void OnShown()
+        {
+            if (_vibration == null) return;
+            PlayerOptions o = MenuBootstrap.Profile.Options;
+            _vibration.SetValue(o.VibrationEnabled);
+            _buttonSize.SetValue(Mathf.Round(o.ButtonScale * 20f), false);
+            _volume.SetValue(Mathf.Round(o.SfxVolume * 100f), false);
+            _fps.SetValue(GameSession.ShowFps);
+            ApplyPreview();
+            MenuBootstrap.SetBackgroundAccent(UiKit.Accent);
+        }
+
+        // ------------------------------------------------------------------ réinitialisation (double confirmation)
+
+        static void AskReset()
+        {
+            UiModal.Show(MenuBootstrap.OverlayRoot, "RÉINITIALISER ?",
+                "Ton niveau, tes compétences et ta progression\ndans l'histoire seront effacés.",
+                UiKit.Gold,
+                new UiModalButton("ANNULER", UiKit.Neutral, null),
+                new UiModalButton("CONTINUER", UiKit.Danger, AskResetAgain));
+        }
+
+        static void AskResetAgain()
+        {
+            UiModal.Show(MenuBootstrap.OverlayRoot, "DERNIÈRE CHANCE",
+                "Cette action est définitive.\nTout effacer et repartir de zéro ?",
+                UiKit.Danger,
+                new UiModalButton("NON, GARDER", UiKit.Neutral, null),
+                new UiModalButton("OUI, TOUT EFFACER", UiKit.Danger, DoReset));
+        }
+
+        static void DoReset()
+        {
+            MenuBootstrap.ResetProfile();
+            OnShown();
+            UiKit.Toast(MenuBootstrap.OverlayRoot, "Progression réinitialisée.");
+        }
+    }
+}
