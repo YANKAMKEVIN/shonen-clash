@@ -119,3 +119,4 @@ tests/**/obj/
 
 # Le projet de tests dotnet doit être versionné
 !tests/**/*.csproj
+.claude/worktrees/
