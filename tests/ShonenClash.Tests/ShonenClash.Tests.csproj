@@ -11,6 +11,14 @@
     <Compile Include="../../Assets/ShonenClash/Core/**/*.cs" Link="Core/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Musique procédurale : fichiers purs (sans UnityEngine) de Game/Audio, pour MusicQualityTests (Explicit). -->
+    <Compile Include="../../Assets/ShonenClash/Game/Audio/SfxSynth.cs" Link="Audio/SfxSynth.cs" />
+    <Compile Include="../../Assets/ShonenClash/Game/Audio/MusicMotif.cs" Link="Audio/MusicMotif.cs" />
+    <Compile Include="../../Assets/ShonenClash/Game/Audio/MusicScore.cs" Link="Audio/MusicScore.cs" />
+    <Compile Include="../../Assets/ShonenClash/Game/Audio/MusicThemes.cs" Link="Audio/MusicThemes.cs" />
+    <Compile Include="../../Assets/ShonenClash/Game/Audio/MusicSynth.cs" Link="Audio/MusicSynth.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="NUnit" Version="3.14.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />

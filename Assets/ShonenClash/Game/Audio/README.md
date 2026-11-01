@@ -142,51 +142,125 @@ Règles de synthèse : aucune source aléatoire non seedée (utiliser `SfxSynth.
 
 ---
 
-# Musique de fond procédurale
+# Musique de fond composée
 
 Même principe que les effets : tout est synthétisé par code (aucun fichier audio, aucun package), déterministe, désactivable.
-Les morceaux sont des **boucles stéréo** de 8 mesures (14 à 19 s) et deux jingles (5 et 8 s).
+Mais la musique n'est plus tirée au hasard : c'est une **partition**. Un seul leitmotif, celui de Kevin Hoshino, revient dans tous les
+morceaux sous des couleurs différentes ; chaque morceau a une progression d'accords écrite, une basse qui suit les fondamentales, des nappes sur les accords,
+une batterie écrite mesure par mesure et un contre-chant sur sa section B. Les morceaux sont des **boucles stéréo de 8 mesures** (13,7 à 19,6 s)
+et deux jingles (7,0 et 11,9 s). Personne n'a encore écouté le résultat : tout est vérifié par des mesures (voir plus bas), pas à l'oreille.
 
 | Fichier | Rôle |
 |---|---|
-| `MusicMotif.cs` | Types de description d'un morceau : `MusicMotif` (tempo, tonalité, accords, sections), `MusicSection` (basse, lead, nappe, percussions), `Chord`, `DrumPattern`, `MusicScales`, énumérations de timbres |
-| `MusicThemes.cs` | Les 9 thèmes, écrits comme des données (gamme, tempo, progression, motifs rythmiques) |
-| `MusicSynth.cs` | `MusicSynth.Render(motif)` : rendu en C# pur (thread de fond) avec les oscillateurs, enveloppes et filtres de `SfxSynth` |
+| `MusicMotif.cs` | Types de description d'un morceau : `MusicMotif` (tempo, tonalité, gamme, accords, lignes), `MusicLine` (une ligne mélodique écrite), `MusicSection` (basse, nappe, batterie), `Chord`, `DrumPattern`, `MusicScales`, énumérations de timbres |
+| `MusicScore.cs` | Écriture de mélodies en degrés de gamme (`MusicScore.Line`), vérification (`Check`), et **le leitmotif** (`MusicScore.Leitmotif`) |
+| `MusicThemes.cs` | Les 9 thèmes, écrits comme une partition (accords, phrases, motifs de basse et de batterie) |
+| `MusicSynth.cs` | `MusicSynth.Render(motif)` : rendu en C# pur à 22,05 kHz (thread de fond) : oscillateurs, filtres, réverbération, mixage par couches, limiteur |
 | `MusicDirector.cs` | Singleton MonoBehaviour : génération à la demande, fondus enchaînés, ducking, intensité, volume, activation |
 | `MusicPreview.cs` | Démo : joue chaque thème 8 s avec une montée d'intensité et un log |
 
+## Le leitmotif de Kevin Hoshino
+
+Quatre mesures en 4/4, mode **dorien** (ré dorien : ré mi fa sol la si do). Mélodie simple et chantable : un élan répété sur la tonique qui monte de tierce en quinte
+(« le cri »), une retombée sur la sixte dorienne, puis une montée par degrés jusqu'à l'octave et une résolution sur la tonique.
+
+```
+        m.1                          m.2                    m.3                                  m.4
+ ré4(noire) ré(croche) mi(croche) fa(noire) la(noire) | si(blanche) la(noire) fa(noire) | sol(noire) la(croche) si(croche) do5(noire) ré5(noire) | la4(noire) fa(noire) ré(blanche)
+ degrés : 1   1   2   3   5                              6    5    3                       4   5    6    7    1'                             5   3   1
+ notation : 1:1 1:.5 2:.5 3:1 5:1 | 6:2 5:1 3:1 | 4:1 5:.5 6:.5 7:1 1':1 | 5:1 3:1 1:2
+ accords  : Rém7                    Sol                  Do                                Rém7          (i · IV · VII · i)
+```
+
+- **Le cri** (mesures 1–2, `MusicScore.LeitmotifHook`) : c'est la citation de deux mesures, reconnaissable dans tous les thèmes.
+- **La réponse** (mesures 3–4, `MusicScore.LeitmotifAnswer`) : la montée vers l'octave et la résolution.
+- Il est écrit en **degrés de gamme**, pas en notes : la même phrase prend la couleur de la gamme qu'on lui donne
+  (`MusicScore.Line(MusicScore.LeitmotifHook, MusicScales.Major, ...)` donne la version majeure, `NaturalMinor` la version mineure, `invert: true` le renversement).
+
+| Thème | Comment le leitmotif y apparaît | Gamme / tonique | Timbre |
+|---|---|---|---|
+| `noyau` | **en entier** (mesures 1–4), puis le cri en reprise (7–8) | ré dorien, ré 4 | synthé dent de scie filtré, écho pointé |
+| `terres_ki` | le cri (1–2 et 7–8), la réponse en **séquence montante** d'une quarte (3–4) | mi **majeur**, mi 4 | pincé + cuivres, énergique |
+| `foret_ninja` | le cri (1–2 et 7–8) et la réponse (3–4) une octave plus haut | la **mineur** naturel, la 3 (+12) | **flûte**, contre-chant pincé « koto » |
+| `soul_society` | le cri (1–2 et 7–8) et la réponse (3–4), la sixte devient si♭ | ré mineur naturel, ré 4 | **cloches**, lent et solennel (98 BPM, notes longues, nappe à attaque de 1,1 s) |
+| `pont_navire` | le cri (1–2 et 7–8) et la réponse (3–4) | sol majeur, sol 4 | **accordéon**, allègre, swing |
+| `final` | **apothéose** : le leitmotif entier en ré dorien (1–4), puis **un ton plus haut** en mi dorien (5–8) | ré puis mi dorien | cuivres + synthé + flûte (octave) + accordéon + pincé (second passage) |
+| `victoire` | le cri en fanfare, puis sol – do aigu tenu | do majeur, do 4 | cuivres + pincé à l'octave, taiko |
+| `defaite` | le cri **renversé** (les intervalles montent → ils descendent : la la sol fa ré · do ré fa) puis chute sur la grave | la mineur naturel, la 4 | triangle + cloche, nappe sombre |
+| `menu` | une mélodie propre au menu, puis le cri en douceur à la reprise (7–8) | do majeur, do 4 | sinus + cloche, calme |
+
 ## Les thèmes
 
-| Id | Contexte | Tempo / tonalité | Caractère |
-|---|---|---|---|
-| `menu` | Menus | 100 BPM, do majeur | Calme : accords maj7, lead sinus avec écho, percussions très légères |
-| `noyau` | Arène du Noyau | 110 BPM, ré dorien | Mystérieux : lead synthé en dent de scie filtrée avec écho pointé, nappe sombre, grosse caisse lente |
-| `terres_ki` | Terres du Ki | 140 BPM, mi pentatonique mineure | Énergique : lead pincé, basse en doubles-croches, accords de puissance, taiko fort et shaker |
-| `foret_ninja` | Forêt ninja | 108 BPM, la mineur (gamme hirajoshi) | Flûte synthétique (sinus + harmonique + souffle), basse carrée pincée, blocs de bois et tic de charley |
-| `soul_society` | Soul Society | 100 BPM en demi-tempo, ré mineur | Lent et solennel : grosse nappe en dent de scie (attaque 1,1 s), basse sinus, cloches, grosse caisse rare |
-| `pont_navire` | Pont du navire | 120 BPM swing, sol majeur | Allègre : accordéon (deux carrés désaccordés + vibrato), basse « oum-pah », accords courts sur les temps 2 et 4 |
-| `final` | Combat final | 130 BPM, la mineur | Hybride : quatre sections de 2 mesures (synthé du Noyau, pincé pentatonique, flûte et bois, accordéon) sur une nappe continue |
-| `victoire` | Fin de set gagné | 128 BPM, do majeur | Jingle de 3,75 s + résonance (5,3 s) : fanfare aux cuivres synthétiques, taiko |
-| `defaite` | Fin de set perdu | 84 BPM, la mineur | Jingle (7,9 s) : ligne descendante, nappe sombre, un coup grave |
+| Id | Contexte | Tonalité · tempo · durée | Forme | Accords (1 par mesure) | Batterie |
+|---|---|---|---|---|---|
+| `menu` | Menus | do majeur · 100 BPM · 19,2 s | A A' B A | Do△7 · La m7 · Fa△7 · Sol · Mi m7 · La m7 · Do△7 · Fa△7 | électro très légère (grosse caisse fantôme, tic de charley), caisse claire douce en seconde moitié |
+| `noyau` | Arène du Noyau | ré dorien · 112 BPM · 17,1 s | A A' B A, leitmotif en entier | Rém7 · Sol · Do · Rém7 \| Fa · Do · Rém7 · Sol | électro : demi-tempo (caisse claire sur le temps 3) puis contretemps classique |
+| `terres_ki` | Terres du Ki | mi majeur · 140 BPM · 13,7 s | A A' B A | Mi · Do♯m · La · Si \| Do♯m · La · Mi · Si | **taiko** synthétique : grosse caisse profonde, tambour aigu, shaker, tom grave |
+| `foret_ninja` | Forêt ninja | la mineur · 108 BPM · 17,8 s | A A' B A | Lam · Fa · Do · Lam \| Rém · Mi7 · Lam · Fa | **bois** : tambour sourd, deux blocs de bois, tic de charley |
+| `soul_society` | Soul Society | ré mineur · 98 BPM · 19,6 s | A A' B A | Rém · Si♭ · Solm · Rém \| Si♭ · Lam · Rém · Si♭ | **cymbale douce** (qui s'ouvre), grosse caisse rare et longue, cloches |
+| `pont_navire` | Pont du navire | sol majeur · 120 BPM swing · 16,0 s | A A' B A | Sol · Do · Sol · Ré sus4 \| Mim · Do · Sol · Ré | électro : grosse caisse sur 1 et 3, claquement sur 2 et 4, charley en croches ; basse « oum-pah », accords courts sur 2 et 4 |
+| `final` | Combat final | ré dorien → mi dorien · 132 BPM · 14,5 s | leitmotif entier ×2, modulation à la mesure 5 | Rém7 · Sol · Do · Rém7 \| Mim7 · La · Ré · La7 (le La7 ramène sur le Rém7 de la boucle) | taiko + (intensité) électro dense, crash sur la modulation |
+| `victoire` | Fin de set gagné | do majeur · 138 BPM · 3 mesures + 1,8 s | jingle | Do · Fa · Do | taiko, roulement de caisse claire, crash final |
+| `defaite` | Fin de set perdu | la mineur · 76 BPM · 3 mesures + 2,4 s | jingle | Rém · Fa · Lam | un coup grave, cloche, cymbale douce |
 
-Les ids d'arène sont exactement ceux d'`ArenaTheme` (`noyau`, `terres_ki`, `foret_ninja`, `soul_society`, `pont_navire`) :
-`MusicDirector.Play(arenaId)` suffit.
+Les ids d'arène sont exactement ceux d'`ArenaTheme` : `MusicDirector.Play(arenaId)` suffit.
 
-## Couches et mixage
+### Forme
 
-- **Basse** : carré, dent de scie ou sinus, passe-bas ; motifs de 16 doubles-croches (`1` fondamentale, `3` tierce, `5` quinte, `8` octave, `-` tenue).
-- **Lead** : mélodie générée par marche aléatoire seedée dans la gamme du thème, rappelée vers les notes de l'accord sur les temps forts ;
-  phrases de 4 mesures répétées avec une fin variée à la reprise. Timbres : sinus, triangle, flûte, accordéon, synthé, pincé, cloche, cuivre.
-- **Nappe** : accords (voicing serré, voix alternées gauche/droite, léger désaccord) tenus toute la mesure, ou accords courts (« pah »).
-- **Percussions** : grosse caisse (sinus glissant), caisse claire (bruit filtré), charley (bruit court), plus tom/bois/cloche selon la panoplie (`DrumKit`).
-- **Couche d'intensité** (`Drive`) : une seconde piste de percussions plus dense, rendue dans un clip séparé, lue en synchronisation et
-  montée par `SetIntensity`.
-- Panoramique de puissance constante par couche (basse et grosse caisse au centre, charley à droite, tom à gauche, nappe ±55 %, lead légèrement à gauche).
-- Boucle sans clic : chaque couche est rendue avec 2 s de résonance au-delà de la dernière mesure, qui est **repliée sur le début** de la
-  boucle (la fin de l'accord recouvre l'attaque du suivant, comme un fondu enchaîné). Le jingle, lui, a un fondu de sortie de 0,4 s.
-- Écrêtage doux, puis normalisation du **pic de la somme base + intensité à −6 dBFS** (0,501).
-- Les mesures identiques (nappe, basse, percussions, phrases répétées) ne sont synthétisées qu'une fois puis recopiées.
-- Sortie en 22 050 Hz stéréo (filtre [1 3 3 1] avant décimation) : la musique de fond n'a pas besoin des aigus, et la mémoire est divisée par deux.
+Les boucles de 8 mesures suivent **A A' B A** en unités de deux mesures :
+
+| Mesures | Partie | Ce qui se passe |
+|---|---|---|
+| 1–2 | A | le cri du leitmotif |
+| 3–4 | A' | la réponse (`noyau` : leitmotif complet ; arènes : phrase propre au thème dérivée du cri) |
+| 5–6 | B | thème secondaire, plus aigu, **contre-chant** (une seconde ligne qui n'existe que là) ; le **filtre du lead s'ouvre** (de 1,5–3 kHz jusqu'à 5–7,5 kHz sur les deux mesures) |
+| 7–8 | A | retour du cri ; le filtre se referme |
+
+La section B se termine en descendant vers la tonique du cri, qui revient à la mesure 7.
+
+### Harmonie, basse, nappes
+
+- Une progression de 8 accords, un par mesure, écrite thème par thème (voir le tableau). Les fins de boucle retombent sur la dominante ou la sous-dominante pour que la boucle reboucle sur un enchaînement naturel.
+- **Basse** : motif écrit par mesure (16 doubles-croches, ou 8 croches avec l'aide `Bs(...)`). Caractères : `1` fondamentale, `3` tierce, `5` quinte, `7` septième,
+  `8` octave, `2 4 6` degrés de la gamme (notes de passage), `<` / `>` note d'approche juste sous / au-dessus de la fondamentale de la mesure suivante, `-` tenue, `.` silence.
+  Les fondamentales sont placées dans l'octave la plus proche de la mesure précédente (la ligne marche au lieu de sauter).
+- **Nappe** : l'accord de la mesure tenu en voicing serré (voix alternées gauche / droite, léger désaccord), ou accords courts sur les temps 2 et 4 (« pah »),
+  avec une **petite réverbération** (quatre filtres en peigne de 30 à 45 ms, aigus adoucis dans la boucle, différents à gauche et à droite).
+
+### Rythme
+
+Les motifs de batterie sont **écrits** pour chaque mesure (aucun hasard). Chaque `DrumPattern` donne quatre voix (grosse caisse, caisse claire, charley, percussion) sur 8 mesures ;
+`.` silence, `o` coup léger, `x` coup, `X` accent (sur le charley, `X` = crash ; sur le kit solennel, la cymbale douce plus forte).
+
+- Les 4 premières mesures et les 4 dernières **diffèrent** (demi-tempo puis contretemps dans `noyau`, rythme plus chargé dans la seconde moitié partout).
+- **Roulement** (doubles-croches de caisse claire en crescendo) à la fin de chaque moitié.
+- **Break** juste avant la reprise (les cinq arènes ; `menu` reste calme, `final` ne s'arrête jamais) : sur la seconde moitié de la mesure 6, la batterie et la basse se taisent ; la caisse claire roule, puis la mesure 7 repart avec un crash. (`soul_society` : la cymbale s'ouvre à la place du roulement.)
+- La **couche d'intensité** (`Drive`) suit la même structure (même break), avec des motifs plus denses.
+
+## Timbres
+
+- **Lead** (une `MusicLine` par voix) : enveloppe adaptée à chaque timbre (attaque 2 à 70 ms) et **vibrato tardif et léger** (5 Hz, 0,2 à 0,5 % de la fréquence, qui n'apparaît qu'après 0,1 à 0,3 s : les notes
+  courtes restent droites). Flûte et cuivre attaquent légèrement en dessous de la hauteur (35 à 40 cents) puis la rejoignent. Timbres : sinus, triangle, flûte, accordéon, synthé, pincé, cloche, cuivre.
+- **Filtre** : passe-bas du lead automatisé, il s'ouvre sur toute la section B (`CutoffCurve`, de 1,5–3 kHz à 5–7,5 kHz).
+- **Écho** du lead (délai en temps, rétroaction adoucie) et réverbération courte des nappes.
+
+## Mixage
+
+Chaque couche est rendue à part puis normalisée à son niveau de référence (**pic de la couche**), avant d'être sommée :
+
+| Couche | Niveau | Remarque |
+|---|---|---|
+| Lead (toutes les lignes) | −8 dB | |
+| Basse | −10 dB | |
+| Batterie | −9 dB | |
+| Nappe | −14 dB | |
+| Couche d'intensité | −11 dB | s'ajoute à la batterie |
+
+Le niveau efficace d'une couche est plafonné à « niveau − 10,5 dB » : une basse sinus tenue ne devient pas plus forte que le lead. Des corrections par morceau existent (`LeadTrimDb`, `PadTrimDb`, `BassTrimDb`, `DrumTrimDb`).
+
+La somme (base + intensité) passe ensuite dans un **limiteur à anticipation** (5 ms, relâchement 60 ms : seul le gain varie, aucune distorsion, plus aucun écrêtage) précédé d'un gain d'entrée qui rapproche le niveau efficace de la cible
+(jusqu'à +4,5 dB poussés dans le limiteur), puis le **pic de la somme est ajusté à −6 dBFS** (0,5012) et la composante continue retirée.
+Les boucles sont traitées circulairement ; les résonances qui dépassent la fin sont **repliées sur le début** (fondu enchaîné naturel, aucun clic).
 
 ## API `MusicDirector`
 
@@ -207,7 +281,7 @@ MusicDirector.Prepare("terres_ki");           // génère à l'avance sans jouer
 - `Play` remet l'intensité à 0. Montée de l'intensité en 0,5 s, descente en 2 s. Appeler `SetIntensity` quand l'état change, pas à chaque frame.
 - La génération se fait au premier besoin, **un thème à la fois** en tâche de fond (`Task.Run`) ; le thème démarre dès qu'il est prêt
   (quelques dizaines de ms sur ordinateur). Les `AudioClip` sont créés sur le thread principal (`AudioClip.Create` + `SetData`), comme `SfxBank`.
-  Au plus 4 thèmes restent en mémoire (le moins récent est détruit), soit environ 25 Mo au maximum.
+  Au plus 4 thèmes restent en mémoire (le moins récent est détruit), soit 28 Mo au maximum. Pendant le rendu, une vingtaine de Mo de tableaux temporaires sont alloués (thread de fond).
 - Deux platines (base + couche d'intensité + `AudioLowPassFilter`) pour les fondus enchaînés à puissance constante ; démarrage planifié
   (`PlayScheduled`) pour que les deux pistes partent au même échantillon.
 - Silencieux (aucune génération) si `AudioDirector.Muted` (batchmode, `-shonen-autotest`) ou `MusicDirector.Enabled == false`.
@@ -215,67 +289,67 @@ MusicDirector.Prepare("terres_ki");           // génère à l'avance sans jouer
 - **Zéro allocation par frame** : le composant s'endort (`enabled = false`) dès que rien ne bouge ; `Update` n'alloue rien.
   Les sources ignorent `AudioListener.pause`.
 
-## Coût de génération
+## Mesures objectives
 
-Mesuré hors Unity sur le Mac (même code, .NET 8, Release, un seul cœur) avec un petit programme de test (non versionné) :
+Programme de mesure hors Unity (même code, .NET 8, Release), versionné sous forme de tests NUnit **Explicit** : `tests/ShonenClash.Tests/MusicQualityTests.cs`
+(le projet de tests compile les fichiers purs de `Game/Audio`).
 
-| Thème | Durée audio | CPU |
-|---|---|---|
-| menu | 19,2 s | 43 ms |
-| noyau | 17,5 s | 48 ms |
-| terres_ki | 13,7 s | 31 ms |
-| foret_ninja | 17,8 s | 49 ms |
-| soul_society | 19,2 s | 50 ms |
-| pont_navire | 16,0 s | 43 ms |
-| final | 14,8 s | 56 ms |
-| victoire / defaite | 5,3 s / 7,9 s | 11 ms / 12 ms |
+```
+dotnet test tests/ShonenClash.Tests --filter "FullyQualifiedName~MusicQuality"        # rapport + vérifications
+MUSIC_WAV_DIR=/chemin dotnet test tests/ShonenClash.Tests --filter "FullyQualifiedName~MusicQuality.Rapport"   # + export des WAV d'écoute
+```
 
-Soit environ 30 à 55 ms par boucle, 340 ms pour les 9 thèmes. Sur téléphone, compter 3 à 4 fois plus : **120 à 200 ms de CPU par thème**,
-en tâche de fond. Comme la génération est à la demande, une session typique (menu puis une arène) coûte 250 à 400 ms de CPU cumulés,
-jamais les 9 thèmes à la fois. Mémoire d'un thème : 4,8 à 6,8 Mo (base + intensité, 22 kHz stéréo). À mesurer sur l'appareil : le log
-`[ShonenClash] Musique « id » prête : … génération N ms de CPU` donne le temps réel (sur le thread de fond).
+Résultats (Mac M3, minimum de 20 rendus, machine chargée par d'autres sessions ; pic = pic de la somme base + intensité) :
 
-## Branchement (à faire par l'orchestrateur, hors périmètre de l'agent musique)
+| Thème | Durée | CPU de génération | Pic | RMS base | RMS avec intensité | Saut à la jonction / p99,9 des écarts |
+|---|---|---|---|---|---|---|
+| menu | 19,2 s | 39 ms | −6,00 dBFS | −19,6 dB | −19,1 dB | 0,25 |
+| noyau | 17,1 s | 37 ms | −6,00 | −20,5 | −19,9 | 0,07 |
+| terres_ki | 13,7 s | 35 ms | −6,00 | −20,5 | −18,8 | 0,03 |
+| foret_ninja | 17,8 s | 43 ms | −6,00 | −20,0 | −19,1 | 0,06 |
+| soul_society | 19,6 s | 47 ms | −6,00 | −19,8 | −18,0 | 0,05 |
+| pont_navire | 16,0 s | 31 ms | −6,00 | −19,9 | −18,8 | 0,00 |
+| final | 14,5 s | 52 ms | −6,00 | −19,5 | −19,3 | 0,04 |
+| victoire | 7,0 s | 12 ms | −6,00 | −19,7 | −19,7 | |
+| defaite | 11,9 s | 18 ms | −6,00 | −18,8 | −18,8 | |
 
-1. **Menu** : `Game/Flow/MenuBootstrap.cs`, dans `Awake`, juste après `AudioDirector.Warmup();` (ligne ~149) :
-   `MusicDirector.Play(MusicThemes.Menu, 0.5f);`
-2. **Combat** : `Game/GameBootstrap.cs`, juste après la construction de l'arène (`Arena = ArenaBuilder.Build(...)`, ligne ~84) :
-   `MusicDirector.Play(arenaId, 1f);` (le mode `-shonen-autotest` et le soak sont déjà silencieux via `AudioDirector.Muted`).
-   Pour le combat final de l'histoire (chapitre `final`) : `MusicDirector.Play(MusicThemes.Final, 1f);` à la place.
-3. **Ultime** : `Game/Combat/UltimateDirector.cs`, dans `Begin` (ligne ~145, à côté du `UltimateStart`) : `MusicDirector.Duck(true);`
-   et dans `End` (ligne ~239) ainsi que dans `OnDisable` si `_playing` : `MusicDirector.Duck(false);`.
-4. **Intensité** : dans le code qui suit les PV (HUD ou `MatchManager`), par exemple
-   `MusicDirector.SetIntensity(hpFraction < 0.3f ? 1f : hpFraction < 0.6f ? 0.5f : 0f)` quand le palier change (pas à chaque frame),
-   et `SetIntensity(1f)` pendant le dernier souffle / la mort subite.
-5. **Fin de set** : `Game/MatchManager.cs`, dans `Finish` (ligne ~208, juste après le `AudioDirector.Sfx(... Victory/Defeat ...)`) :
-   `MusicDirector.Play(winner == LocalSlot ? MusicThemes.Victory : MusicThemes.Defeat, 0.3f);` (match nul : `MusicDirector.Stop(0.5f);`).
-   Au retour au menu, `MenuBootstrap.Awake` relance `menu`.
-6. **Option « Musique »** :
-   - `Core/Progression/StoryProgress.cs`, classe `PlayerOptions` : ajouter `public const float DefaultMusicVolume = 0.5f;`, un champ privé
-     `_musicVolume` et la propriété `MusicVolume` (même forme que `SfxVolume`, lignes 71 à 90, bornée 0–1).
-   - `Core/Progression/ProfileSerializer.cs` : écrire `w.Name("musicVolume"); w.Value(profile.Options.MusicVolume);` à côté de la ligne 72 et lire
-     `result.Options.MusicVolume = ReadFloat(options, "musicVolume", PlayerOptions.DefaultMusicVolume);` à côté de la ligne 145
-     (les profils existants retombent sur la valeur par défaut).
-   - `Game/Flow/MenuBootstrap.cs`, `ApplyOptions` (ligne ~88) : `MusicDirector.Volume = o.MusicVolume;` et
-     `MusicDirector.Enabled = o.MusicVolume > 0.001f;` (rien n'est généré quand la musique est coupée).
-   - `Game/Flow/OptionsPanel.cs` : un second curseur copié de `_volume` (lignes 60 à 73), libellé `"MUSIQUE"`, qui écrit
-     `MenuBootstrap.Profile.Options.MusicVolume = v / 100f`, et la resynchronisation dans `OnShown` (ligne ~125).
-7. **Tests** : pas de test NUnit possible (le rendu est dans `Game/`, hors du noyau testé). `tools/csc-check.sh Game` vérifie la compilation.
+- **Pic** : −6,00 dBFS pour tous, aucun échantillon au-dessus (pas de saturation).
+- **Niveau efficace** : toutes les boucles dans 1,0 dB (−20,5 à −19,5 dB), jingles compris 1,7 dB : bien dans les ±2 dB.
+- **Clic de boucle** : le saut entre le dernier et le premier échantillon est au plus 0,25 fois le 99,9e centile des écarts entre échantillons voisins (donc inaudible).
+- **Composante continue** : moins de 0,0004 en valeur absolue.
+- **Boucles** : 19,6 s au plus (`soul_society`), toutes ≤ 20 s.
+- **Génération** : 12 à 52 ms par thème sur un cœur, même avec le Mac saturé (charge 50) ; le Mac au repos ira plus vite. Sur téléphone, compter 3 à 4 fois plus (100 à 200 ms de CPU par thème, en tâche de fond).
+  Le log `[ShonenClash] Musique « id » prête : … génération N ms de CPU` donne le temps réel sur l'appareil.
+- Déterminisme vérifié (deux rendus identiques). Mémoire d'un thème : 1,2 à 6,9 Mo (base + intensité, 22,05 kHz stéréo).
+
+## Écrire ou modifier un thème
+
+1. **Tonalité et gamme** : `KeyRoot` (note MIDI de la tonique, 60 = do central), `Scale` (`MusicScales.Dorian`, `Major`, `NaturalMinor`...), `Bpm`, `Bars = 8` (8 mesures à 98 BPM font déjà 19,6 s : une boucle ne doit pas dépasser 20 s).
+2. **Accords** : un `C(fondamentale en demi-tons au-dessus de la tonique, ChordKind)` par mesure. Ex. en ré dorien : `C(0, Min7), C(5, Major), C(10, Major), C(0, Min7)` = Rém7 · Sol · Do · Rém7.
+3. **Mélodie** : une `MusicLine` par voix, avec `MusicScore.Line(notation, gamme, tempsDeDépart, transposition)`. Notation en degrés : `"1:1 1:.5 2:.5 3:1 5:1 | 6:2 5:1 3:1"` (`1` à `7`, `'` octave au-dessus, `,` en dessous,
+   `#` / `b` altérations, `:durée` en temps, `r` silence, `|` barre de mesure). Pour citer le leitmotif : `MusicScore.LeitmotifHook` (le cri), `LeitmotifAnswer`, `Leitmotif`.
+   `MusicScore.Check(notation, gamme)` vérifie la notation (les tests le font pour toutes les constantes `Nt…` de `MusicThemes`). Assembler les parties avec `MusicScore.Join(...)`.
+4. **Forme** : A (temps 0) · A' (temps 8) · B (temps 16, avec le contre-chant et `OpenOnB(fermé, ouvert, reprise)` pour le filtre) · A (temps 24).
+5. **Basse, nappe, batterie** dans une `MusicSection` : `Bass = Bs("1.1.1.5<", ...)` (huit chaînes de 8 croches ou de 16 doubles-croches, une par mesure), `Drums = new DrumPattern(kit, kick, snare, hat, perc)` avec `D(...)` pour les 8 mesures,
+   `Drive` pour la couche d'intensité. Chaque motif doit couvrir exactement les `Bars` mesures (les tests le vérifient). Écrire la variation de la seconde moitié, un roulement en fin de moitié et le break avant la reprise.
+6. **Mixage** : ne pas régler les gains des couches (ils sont normalisés) ; utiliser `LeadGain` / `Gain` d'une ligne pour l'équilibre entre voix, et `LeadTrimDb`, `PadTrimDb`, `BassTrimDb`, `DrumTrimDb` pour un morceau trop faible ou trop fort sur une couche.
+7. Ajouter l'id à `MusicThemes.Ids`, `Get` et la constante ; vérifier avec `tools/csc-check.sh Game` puis les tests Explicit (`MusicQuality`) : pic, niveau, boucle, structure.
+
+## Branchement
+
+Déjà branché : menu (`MenuBootstrap`), arène ou combat final (`GameBootstrap`), ducking pendant l'ultime (`UltimateDirector`), fin de set (`MatchManager` : jingle de victoire ou de défaite, arrêt en cas de match nul), option « Musique » (volume et activation).
+**Pas encore branché** : `MusicDirector.SetIntensity(...)` (couche d'intensité) : par exemple
+`MusicDirector.SetIntensity(hpFraction < 0.3f ? 1f : hpFraction < 0.6f ? 0.5f : 0f)` quand le palier de PV change (pas à chaque frame), et `SetIntensity(1f)` pendant le dernier souffle / la mort subite.
 
 ## Vérification d'écoute
 
 Ajouter `MusicPreview` à un objet (ou `MusicPreview.Spawn()`) : les 9 thèmes défilent, 8 s chacun, avec un log
 `[MusicPreview] 3/9 terres_ki (140 BPM, 8 mesures, 13.7 s, boucle)` et deux montées d'intensité. Mettre `AudioDirector.Muted = false` avant
-si besoin (le mode silencieux est actif en batchmode et avec `-shonen-autotest`).
+si besoin (le mode silencieux est actif en batchmode et avec `-shonen-autotest`). Les WAV exportés par les tests (boucles répétées deux fois, versions `_intense`) permettent d'écouter sans lancer Unity.
 
 ## Limites connues
 
-- Les morceaux n'ont pas pu être écoutés par l'agent : tempo, tonalités, timbres, niveaux relatifs des couches et mélodies générées sont
-  à juger à l'oreille (Mac, puis téléphone). Les réglages sont tous dans `MusicThemes.cs` (gains `LeadGain`, `PadGain`, `BassGain`, `DrumGain`,
-  motifs, coupures) et le mixage global dans `MusicSynth.cs` (constantes `*Mix`, `*Pan`).
-- Vérifié hors Unity : déterminisme (deux rendus identiques), pic de la somme à −6 dBFS, saut à la jonction de boucle inférieur à 0,007
-  (le saut maximal entre échantillons voisins est de 0,05 à 0,09), pas de composante continue.
-- La mélodie est générée (marche aléatoire sous contraintes d'accord), pas composée : elle reste cohérente avec l'harmonie mais peut manquer
-  de direction. Pour fixer une mélodie précise, remplir `MusicMotif.FixedLead` (comme les jingles).
-- Les motifs rythmiques doivent faire 16 ou 32 caractères (un multiple de 16) ; sinon la mesure suivante démarre au milieu du motif.
+- Rien n'a été écouté par l'agent : tempo, timbres, niveaux relatifs et choix de notes sont validés par les mesures et par l'harmonie (chaque note forte du lead a été comparée à l'accord de sa mesure), pas par l'oreille. Les réglages sont tous dans `MusicThemes.cs` et les constantes de `MusicSynth.cs`.
+- Rendu mono par couche avec panoramique (pas de vraie stéréo large) ; sortie en 22,05 kHz (pas d'aigus au-delà de 10 kHz).
+- Une boucle de 8 mesures répète deux fois le cri ; sur des sessions longues la répétition peut lasser : un second thème par arène (16 mesures) coûterait plus de 20 s de boucle.
 - Le volume est linéaire en amplitude (pas de courbe logarithmique) ; le curseur d'options peut appliquer `v * v` si les bas niveaux sont trop forts.
