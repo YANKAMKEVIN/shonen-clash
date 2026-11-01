@@ -141,6 +141,16 @@ namespace ShonenClash.Core
         public readonly string ActiveTechniqueId;
         public readonly bool PhaseTwoReached;
 
+        // --- Compétences du héros (HeroSkillEffects) ---
+        /// <summary>Buff d'aura de ki actif (dégâts et régénération d'énergie majorés, aura visible).</summary>
+        public readonly bool AuraActive;
+        public readonly float AuraTimeLeft;
+        /// <summary>Forme libérée (lame libérée) active.</summary>
+        public readonly bool IsReleased;
+        public readonly float ReleasedTimeLeft;
+        /// <summary>Forme finale du Noyau acquise (passif + ultime étendu).</summary>
+        public readonly bool HasFinalForm;
+
         public FighterView(Planar position, Planar facing, FighterState state, AttackPhase phase,
             float hp, float maxHp, float stamina, float staminaMax, float radius, float attackReach)
             : this(position, facing, state, phase, hp, maxHp, stamina, staminaMax, radius, attackReach,
@@ -148,12 +158,29 @@ namespace ShonenClash.Core
         {
         }
 
+        /// <summary>Constructeur P1 (champs des compétences du héros à zéro).</summary>
         public FighterView(Planar position, Planar facing, FighterState state, AttackPhase phase,
             float hp, float maxHp, float stamina, float staminaMax, float radius, float attackReach,
             float energy, float energyMax, float ultimateGauge, bool ultimateReady,
             float guardGauge, float guardGaugeMax, int comboCount, bool invulnerable, float stateTime,
             int techniqueReadyMask, string activeTechniqueId, bool phaseTwoReached)
+            : this(position, facing, state, phase, hp, maxHp, stamina, staminaMax, radius, attackReach,
+                energy, energyMax, ultimateGauge, ultimateReady, guardGauge, guardGaugeMax, comboCount, invulnerable,
+                stateTime, techniqueReadyMask, activeTechniqueId, phaseTwoReached, false, 0f, false, 0f, false)
         {
+        }
+
+        /// <summary>Constructeur complet (P1 + compétences du héros).</summary>
+        public FighterView(Planar position, Planar facing, FighterState state, AttackPhase phase,
+            float hp, float maxHp, float stamina, float staminaMax, float radius, float attackReach,
+            float energy, float energyMax, float ultimateGauge, bool ultimateReady,
+            float guardGauge, float guardGaugeMax, int comboCount, bool invulnerable, float stateTime,
+            int techniqueReadyMask, string activeTechniqueId, bool phaseTwoReached,
+            bool auraActive, float auraTimeLeft, bool isReleased, float releasedTimeLeft, bool hasFinalForm)
+        {
+            AuraActive = auraActive; AuraTimeLeft = auraTimeLeft;
+            IsReleased = isReleased; ReleasedTimeLeft = releasedTimeLeft;
+            HasFinalForm = hasFinalForm;
             Position = position; Facing = facing; State = state; Phase = phase;
             Hp = hp; MaxHp = maxHp; Stamina = stamina; StaminaMax = staminaMax;
             Radius = radius; AttackReach = attackReach;

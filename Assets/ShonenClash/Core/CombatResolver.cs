@@ -50,7 +50,11 @@ namespace ShonenClash.Core
         /// <summary>Applique un coup, crédite l'attaquant, gère la garde parfaite et émet l'événement.</summary>
         public static HitOutcome Deliver(FighterModel attacker, FighterModel defender, in HitInfo hit, Planar dir, bool melee, string techniqueId)
         {
-            HitOutcome outcome = defender.ReceiveHit(hit, dir);
+            // Multiplicateur de dégâts de l'attaquant (compétences du héros : stats, aura, forme libérée ; 1 sinon).
+            HitInfo scaled = hit;
+            float scale = attacker.OutgoingDamageScale;
+            if (scale != 1f) scaled.Damage *= scale;
+            HitOutcome outcome = defender.ReceiveHit(scaled, dir);
             attacker.RegisterLanded(outcome, defender.LastHitDamage, defender.LastHitComboIndex);
             if (outcome == HitOutcome.PerfectGuard && melee)
                 attacker.Stagger(defender.Stats.PerfectGuardStagger, -dir * defender.Stats.PerfectGuardPushback);

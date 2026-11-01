@@ -262,6 +262,7 @@ namespace ShonenClash.Tests
                     Hp = 73.5f, MaxHp = 100f, Energy = 55.5f, Stamina = 80f, StaminaMax = 100f, Ultimate = 0.75f, Combo = 7,
                     EnergyMax = 100f, GuardGauge = 33f, GuardGaugeMax = 100f, StateTime = 0.4f, ComboIndex = 2, ComboRank = ComboRank.C,
                     TechniqueReadyMask = 5, UltimateReady = false, Invulnerable = true, PhaseTwoReached = false, ActiveTechniqueId = "goku_t2",
+                    AuraActive = true, AuraTimeLeft = 4.25f, IsReleased = false, ReleasedTimeLeft = 0f, HasFinalForm = true,
                 },
                 B = new NetFighterState
                 {
@@ -269,6 +270,7 @@ namespace ShonenClash.Tests
                     Hp = 12f, MaxHp = 120f, Energy = 0f, Stamina = 5f, StaminaMax = 90f, Ultimate = 3f, Combo = 0,
                     EnergyMax = 120f, GuardGauge = 0f, GuardGaugeMax = 80f, StateTime = 1.5f, ComboIndex = -1, ComboRank = ComboRank.None,
                     TechniqueReadyMask = 0, UltimateReady = true, Invulnerable = false, PhaseTwoReached = true, ActiveTechniqueId = null,
+                    AuraActive = false, AuraTimeLeft = 0f, IsReleased = true, ReleasedTimeLeft = 7.5f, HasFinalForm = false,
                 },
             };
         }
@@ -299,6 +301,11 @@ namespace ShonenClash.Tests
             Assert.That(a.Invulnerable, Is.EqualTo(b.Invulnerable));
             Assert.That(a.PhaseTwoReached, Is.EqualTo(b.PhaseTwoReached));
             Assert.That(a.ActiveTechniqueId, Is.EqualTo(b.ActiveTechniqueId));
+            Assert.That(a.AuraActive, Is.EqualTo(b.AuraActive));
+            Assert.That(a.AuraTimeLeft, Is.EqualTo(b.AuraTimeLeft));
+            Assert.That(a.IsReleased, Is.EqualTo(b.IsReleased));
+            Assert.That(a.ReleasedTimeLeft, Is.EqualTo(b.ReleasedTimeLeft));
+            Assert.That(a.HasFinalForm, Is.EqualTo(b.HasFinalForm));
         }
 
         static void AssertMatchFieldsEqual(in NetMatchState back, in NetMatchState s)
@@ -474,6 +481,8 @@ namespace ShonenClash.Tests
             Assert.That(old.A.ComboIndex, Is.EqualTo(-1));
             Assert.That(old.A.EnergyMax, Is.Zero);
             Assert.That(old.A.ActiveTechniqueId, Is.Null);
+            Assert.That(old.A.IsReleased, Is.False, "format 3 absent : forme libérée neutre");
+            Assert.That(old.A.AuraTimeLeft, Is.Zero);
             Assert.That(old.ProjectileCount, Is.Zero);
             Assert.That(old.EventCount, Is.Zero);
             Assert.That(r.ReadByte(), Is.EqualTo(0xEE), "format 1 : rien de lu après les combattants");
@@ -504,7 +513,7 @@ namespace ShonenClash.Tests
         public void Fighter_state_from_view_and_back()
         {
             var view = new FighterView(new Planar(1f, 2f), new Planar(0f, 1f), FighterState.Technique, AttackPhase.Active, 80f, 100f, 50f, 100f, 0.45f, 1.6f,
-                30f, 120f, 3f, true, 25f, 90f, 3, true, 0.7f, 6, "goku_t1", true);
+                30f, 120f, 3f, true, 25f, 90f, 3, true, 0.7f, 6, "goku_t1", true, true, 5.5f, true, 6.25f, true);
             NetFighterState s = NetFighterState.FromView(view);
             Assert.That(s.Energy, Is.EqualTo(30f));
             Assert.That(s.EnergyMax, Is.EqualTo(120f));
@@ -537,6 +546,11 @@ namespace ShonenClash.Tests
             Assert.That(back.TechniqueReady(1), Is.True);
             Assert.That(back.ActiveTechniqueId, Is.EqualTo("goku_t1"));
             Assert.That(back.PhaseTwoReached, Is.True);
+            Assert.That(back.AuraActive, Is.True);
+            Assert.That(back.AuraTimeLeft, Is.EqualTo(5.5f));
+            Assert.That(back.IsReleased, Is.True);
+            Assert.That(back.ReleasedTimeLeft, Is.EqualTo(6.25f));
+            Assert.That(back.HasFinalForm, Is.True);
         }
 
         [Test]

@@ -89,6 +89,37 @@ namespace ShonenClash.Core
         public int Substitutions { get; private set; }
         public int Knockdowns { get; private set; }
 
+        // --- Compétences du héros (posées par HeroSkillEffects.Apply ; neutres pour tout autre combattant) ---
+        /// <summary>Multiplicateur de base des dégâts infligés (arbre : <c>degats_plus_N</c>). 1 par défaut.</summary>
+        public float DamageMultiplier { get; internal set; } = 1f;
+        /// <summary>Forme finale du Noyau acquise (passif + ultime étendu).</summary>
+        public bool HasFinalForm { get; internal set; }
+        /// <summary>Buff d'aura de ki actif (lancé par la technique <c>ki_aura</c> si la compétence est appliquée).</summary>
+        public bool AuraActive => _auraTime > 0f;
+        public float AuraTimeLeft => _auraTime;
+        /// <summary>Forme libérée active (technique <c>zanpakuto_liberee</c> si la compétence est appliquée).</summary>
+        public bool IsReleased => _releaseTime > 0f;
+        public float ReleasedTimeLeft => _releaseTime;
+        /// <summary>Multiplicateur total des dégâts infligés hors ultime : base × aura × forme libérée.</summary>
+        public float OutgoingDamageScale
+        {
+            get
+            {
+                float s = DamageMultiplier;
+                if (_auraTime > 0f) s *= 1f + HeroSkillEffects.AuraDamageBonus;
+                if (_releaseTime > 0f) s *= 1f + HeroSkillEffects.ReleasedDamageBonus;
+                return s;
+            }
+        }
+        /// <summary>Multiplicateur de vitesse (déplacement et dash) : forme libérée.</summary>
+        public float SpeedScale => _releaseTime > 0f ? 1f + HeroSkillEffects.ReleasedSpeedBonus : 1f;
+        internal bool AuraBuffEnabled;
+        internal bool BladeReleaseEnabled;
+        /// <summary>Valeurs d'origine capturées au premier <c>HeroSkillEffects.Apply</c> (rend Apply idempotent).</summary>
+        internal HeroSkillBaseline SkillBaseline;
+        float _auraTime;
+        float _releaseTime;
+
         /// <summary>Indice dans le match (0 = A, 1 = B), -1 hors match.</summary>
         internal int Slot = -1;
         /// <summary>Liste d'événements du match ; null hors match (les événements sont alors ignorés).</summary>
@@ -143,8 +174,24 @@ namespace ShonenClash.Core
         /// <summary>Coût réel en énergie d'une technique pour ce combattant.</summary>
         public float TechniqueCost(TechniqueDef def) => def == null ? 0f : def.EnergyCost * Stats.TechniqueCostFactor;
 
-        public bool CanUseTechnique(int slot) =>
-            slot >= 0 && slot < TechniqueSlots && Equipped[slot] != null && Energy >= TechniqueCost(Equipped[slot]) - 1e-4f;
+        /// <summary>
+        /// Technique que lancerait l'emplacement maintenant (null si vide). Identique à <see cref="Equipped"/> sauf pour la
+        /// lame libérée du héros : hors forme libérée, l'emplacement lance la libération (<see cref="HeroTechniques.BladeRelease"/>).
+        /// </summary>
+        public TechniqueDef EffectiveTechnique(int slot)
+        {
+            if (slot < 0 || slot >= TechniqueSlots) return null;
+            TechniqueDef def = Equipped[slot];
+            if (def != null && BladeReleaseEnabled && _releaseTime <= 0f && def.Id == HeroTechniques.ReleasedBlade)
+                return HeroTechniques.BladeRelease;
+            return def;
+        }
+
+        public bool CanUseTechnique(int slot)
+        {
+            TechniqueDef def = EffectiveTechnique(slot);
+            return def != null && Energy >= TechniqueCost(def) - 1e-4f;
+        }
 
         public int TechniqueReadyMask
         {
@@ -159,7 +206,8 @@ namespace ShonenClash.Core
         public FighterView View => new FighterView(Position, Facing, State, Phase, Hp, Stats.MaxHp,
             Stamina, Stats.StaminaMax, Stats.Radius, Stats.AttackReach,
             Energy, Stats.EnergyMax, UltimateGauge, CanUseUltimate, GuardGauge, Stats.GuardGaugeMax,
-            ComboCount, IsInvulnerable, StateTime, TechniqueReadyMask, ActiveTechnique?.Id, PhaseTwoReached);
+            ComboCount, IsInvulnerable, StateTime, TechniqueReadyMask, ActiveTechnique?.Id, PhaseTwoReached,
+            _auraTime > 0f, _auraTime, _releaseTime > 0f, _releaseTime, HasFinalForm);
 
         /// <summary>Remplace la technique d'un emplacement (0 à 2) ; null vide l'emplacement.</summary>
         public void SetTechnique(int slot, TechniqueDef def)
@@ -212,6 +260,49 @@ namespace ShonenClash.Core
             HitWindowOpened = false;
             TechniqueWindowOpened = false;
             TeleportedThisTick = true;
+            EndAura();
+            EndRelease();
+        }
+
+        /// <summary>Coupe les buffs temporaires sans événement (préparation hors match : <c>HeroSkillEffects.Apply</c>).</summary>
+        internal void ClearSkillTimers()
+        {
+            _auraTime = 0f;
+            _releaseTime = 0f;
+        }
+
+        void TickSkillTimers(float dt)
+        {
+            // Fin à l'échéance ou au K.O. (le minuteur est gelé pendant une cinématique : Tick n'est pas appelé).
+            if (_auraTime > 0f && (State == FighterState.Dead || (_auraTime -= dt) <= 1e-5f)) EndAura();
+            if (_releaseTime > 0f && (State == FighterState.Dead || (_releaseTime -= dt) <= 1e-5f)) EndRelease();
+        }
+
+        void StartAura()
+        {
+            _auraTime = HeroSkillEffects.AuraSeconds;
+            Emit(MatchEventType.BuffStarted, HeroTechniques.KiAura, -1, null, HeroSkillEffects.AuraSeconds);
+        }
+
+        /// <summary>Termine le buff s'il était lancé (minuteur non nul, éventuellement déjà passé sous 0 ce tick).</summary>
+        void EndAura()
+        {
+            if (_auraTime == 0f) return;
+            _auraTime = 0f;
+            Emit(MatchEventType.BuffEnded, HeroTechniques.KiAura);
+        }
+
+        void StartRelease()
+        {
+            _releaseTime = HeroSkillEffects.ReleasedSeconds;
+            Emit(MatchEventType.FormReleased, HeroTechniques.ReleasedBlade, -1, null, HeroSkillEffects.ReleasedSeconds);
+        }
+
+        void EndRelease()
+        {
+            if (_releaseTime == 0f) return;
+            _releaseTime = 0f;
+            Emit(MatchEventType.FormEnded, HeroTechniques.ReleasedBlade);
         }
 
         /// <summary>Tick sans connaissance de la distance à la cible (pas de ruée bornée ni de substitution).</summary>
@@ -237,7 +328,9 @@ namespace ShonenClash.Core
                 Stamina = Math.Min(Stats.StaminaMax, Stamina + Stats.StaminaRegenPerSecond * dt);
             _dashCooldownLeft -= dt;
             if (InvulnerableTime > 0f) InvulnerableTime = Math.Max(0f, InvulnerableTime - dt);
-            if (State == FighterState.Neutral) AddEnergy(Stats.EnergyRegenPerSecond * dt);
+            TickSkillTimers(dt);
+            if (State == FighterState.Neutral)
+                AddEnergy(Stats.EnergyRegenPerSecond * dt * (_auraTime > 0f ? HeroSkillEffects.AuraEnergyRegenFactor : 1f));
             // Pas de garde infinie : la jauge de garde ne redescend que hors blocage.
             if (State != FighterState.Guard && State != FighterState.GuardBroken)
                 GuardGauge = Math.Max(0f, GuardGauge - Stats.GuardGaugeRegenPerSecond * dt);
@@ -251,7 +344,8 @@ namespace ShonenClash.Core
             Buffer(ref _bufferedAttack, intent.AttackPressed, window, dt);
             Buffer(ref _bufferedDash, intent.DashPressed, window, dt);
             Buffer(ref _bufferedUltimate, intent.UltimatePressed, window, dt);
-            Buffer(ref _bufferedSubstitute, intent.SubstitutePressed, window, dt);
+            Buffer(ref _bufferedSubstitute, intent.SubstitutePressed,
+                Stats.SubstituteBufferSeconds > 0f ? Stats.SubstituteBufferSeconds : window, dt);
             for (int i = 0; i < TechniqueSlots; i++) Buffer(ref _bufferedTechnique[i], intent.TechniquePressed(i), window, dt);
 
             // Coup lourd : détecté ici, par la durée de maintien d'ATK (une seule fois par maintien).
@@ -292,7 +386,9 @@ namespace ShonenClash.Core
                     break;
 
                 case FighterState.GuardBroken:
-                    if (StateTime >= Stats.GuardBreakStunSeconds) Enter(FighterState.Neutral);
+                    if (Stats.SubstituteFromGuardBroken && _bufferedSubstitute > 0f && _targetKnown && CanSubstitute && !InCinematic)
+                        DoSubstitute();
+                    else if (StateTime >= Stats.GuardBreakStunSeconds) Enter(FighterState.Neutral);
                     break;
 
                 case FighterState.Knockdown:
@@ -310,7 +406,7 @@ namespace ShonenClash.Core
                     break;
 
                 case FighterState.Dash:
-                    Velocity += _dashDir * Stats.DashSpeed;
+                    Velocity += _dashDir * (Stats.DashSpeed * SpeedScale);
                     if (_bufferedAttack > 0f && StateTime >= Stats.DashDuration * 0.5f)
                     {
                         _dashCooldownLeft = Stats.DashCooldown;
@@ -339,13 +435,13 @@ namespace ShonenClash.Core
                 case FighterState.Guard:
                     if (TryStartFromFree(move)) break;
                     if (!intent.GuardHeld) Enter(FighterState.Neutral);
-                    else Velocity += move * (Stats.MoveSpeed * Stats.GuardMoveFactor);
+                    else Velocity += move * (Stats.MoveSpeed * Stats.GuardMoveFactor * SpeedScale);
                     break;
 
                 case FighterState.Neutral:
                     if (TryStartFromFree(move)) break;
                     if (intent.GuardHeld) Enter(FighterState.Guard);
-                    else Velocity += move * Stats.MoveSpeed;
+                    else Velocity += move * (Stats.MoveSpeed * SpeedScale);
                     break;
             }
         }
@@ -390,6 +486,9 @@ namespace ShonenClash.Core
             if (previous == AttackPhase.Startup && Phase == AttackPhase.Active)
             {
                 _strike = step;
+                // Forme libérée : la chaîne légère perce une part de la garde.
+                if (_releaseTime > 0f && _strike.GuardPierce < HeroSkillEffects.ReleasedLightGuardPierce)
+                    _strike.GuardPierce = HeroSkillEffects.ReleasedLightGuardPierce;
                 HitWindowOpened = true;
             }
 
@@ -457,7 +556,13 @@ namespace ShonenClash.Core
                 }
             }
 
-            if (previous == AttackPhase.Startup && Phase == AttackPhase.Active) TechniqueWindowOpened = true;
+            if (previous == AttackPhase.Startup && Phase == AttackPhase.Active)
+            {
+                TechniqueWindowOpened = true;
+                // Compétences du héros : l'aura lance le buff, la libération ouvre la forme libérée.
+                if (ReferenceEquals(def, HeroTechniques.BladeRelease)) StartRelease();
+                else if (AuraBuffEnabled && def.Id == HeroTechniques.KiAura) StartAura();
+            }
             if (StateTime >= def.Total) Enter(FighterState.Neutral);
         }
 
@@ -468,7 +573,7 @@ namespace ShonenClash.Core
             _bufferedDash = -1f;
             Enter(FighterState.Dash);
             // Le dash part dès le tick de l'appui, pas au suivant.
-            Velocity += _dashDir * Stats.DashSpeed;
+            Velocity += _dashDir * (Stats.DashSpeed * SpeedScale);
         }
 
         void StartAttack(int index)
@@ -493,7 +598,7 @@ namespace ShonenClash.Core
 
         void StartTechnique(int slot)
         {
-            TechniqueDef def = Equipped[slot];
+            TechniqueDef def = EffectiveTechnique(slot);
             Energy = Math.Max(0f, Energy - TechniqueCost(def));
             for (int i = 0; i < TechniqueSlots; i++) _bufferedTechnique[i] = -1f;
             _bufferedAttack = -1f;
