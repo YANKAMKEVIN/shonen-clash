@@ -133,7 +133,7 @@ namespace ShonenClash.Game.Flow
 
         void Awake()
         {
-            if (HasArg("-shonen-autotest") || HasArg("-shonen-preview"))
+            if (HasArg("-shonen-autotest") || HasArg("-shonen-preview") || SoakSession.Requested)
             {
                 SceneManager.LoadScene(GameSession.ArenaScene);
                 return;

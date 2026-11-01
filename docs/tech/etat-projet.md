@@ -94,6 +94,10 @@ Options de lancement (ignorées quand le menu a configuré `GameSession`) :
   `03-technique`, `04-ultime` si une cinématique survient, `05-resultat`), `results.json` (ok, erreurs, vainqueur, manches,
   techniques, ultimes lancés/réussis, cinématiques, fps min, draw calls max) et code de sortie 0/1.
 - `-shonen-preview <dossier>` : captures des 5 arènes et des mannequins, sans combat.
+- Endurance (critère P2, 20 combats) : Mac `-shonen-autotest-soak -shonen-fights 20 -shonen-autotest <dossier>`
+  (+ `-shonen-ai`, `-shonen-speed 1|2|3`, défaut 3) ; Android : écrire `soak fights:20 ai:normal speed:1` dans
+  `files/autotest.txt` du dossier de l'app (`adb push autotest.txt /sdcard/Android/data/com.kevinyankam.shonenclash/files/`),
+  relancer l'app ; résultat `files/autotest-soak/soak-results.json` (`adb pull`), logs `[ShonenClash][Soak]`.
 
 Clavier sur Mac : WASD ou flèches = déplacement, J = attaque (maintenir = coup lourd), K = dash (pendant un hitstun :
 substitution), L = garde, U / I / O = techniques T1 / T2 / T3, P = ultime.
