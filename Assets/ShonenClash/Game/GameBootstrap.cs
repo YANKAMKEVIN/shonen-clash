@@ -22,7 +22,7 @@ namespace ShonenClash.Game
         /// Fabrique d'IA (perso, niveau, graine). Défaut : <see cref="SimpleAi"/>. L'IA par archétype (Core/Ai) se branche ici
         /// à la fusion, sans toucher au bootstrap.
         /// </summary>
-        public static Func<CharacterData, AiLevel, int, IIntentSource> AiFactory = (data, level, seed) => new SimpleAi(level, seed);
+        public static Func<CharacterData, AiLevel, int, IIntentSource> AiFactory = (data, level, seed) => new ShonenClash.Core.Ai.ArchetypeAi(data, level, seed);
 
         /// <summary>
         /// Appelé une fois le match construit, avant le premier tick (histoire : indices et règles ; réseau : sources
@@ -108,6 +108,15 @@ namespace ShonenClash.Game
 
             Match = gameObject.AddComponent<MatchManager>();
             Match.Begin(p1, p2, set, cam, BaseMaterial);
+            AttachAi(p1.Source, set.Match, 0);
+            AttachAi(p2.Source, set.Match, 1);
+            Match.EventRaised += e =>
+            {
+                // Nouvelle manche : l'IA par archétype repart de zéro (le SetModel ne le fait pas).
+                if (e.Type != MatchEventType.RoundStarted) return;
+                (p1.Source as ShonenClash.Core.Ai.ArchetypeAi)?.Reset();
+                (p2.Source as ShonenClash.Core.Ai.ArchetypeAi)?.Reset();
+            };
 
             var perf = gameObject.AddComponent<PerfLogger>();
             HudController.Create(Match, perf, showTouchControls: true);
@@ -134,6 +143,12 @@ namespace ShonenClash.Game
             r.RoundsToWin = Mathf.Max(1, GameSession.RoundsToWin);
             if (GameSession.RoundSeconds > 1f) r.RoundSeconds = GameSession.RoundSeconds;
             return r;
+        }
+
+        /// <summary>Donne à l'IA par archétype l'accès au match (projectiles, fiche adverse).</summary>
+        static void AttachAi(IIntentSource source, MatchModel match, int slot)
+        {
+            if (source is ShonenClash.Core.Ai.IMatchAware aware) aware.Attach(match, slot);
         }
 
         static IIntentSource CreateAi(CharacterData data, AiLevel level, int seed)
