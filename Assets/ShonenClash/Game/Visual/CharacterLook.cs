@@ -48,6 +48,52 @@ namespace ShonenClash.Game.Visual
             return look;
         }
 
+        /// <summary>
+        /// Vrai si le personnage porte la lame de la forme libérée (accessoire séparé du maillage, caché hors forme, voir
+        /// <see cref="MannequinRig.EnsureReleaseBlade"/>) : le héros. Les autres l'obtiennent à la demande s'ils entrent en forme libérée.
+        /// </summary>
+        public static bool HasReleaseBlade(string id) => id == "kevin";
+
+        /// <summary>
+        /// Palette et réglages visuels des formes du héros (compétences de l'arbre, <c>Core/HeroSkillEffects.cs</c>) :
+        /// buff d'aura de ki, forme libérée de la lame « Éclat », forme finale du Noyau. Lus par <c>FighterController</c>,
+        /// le routeur d'événements et le HUD (rien d'officiel : couleurs évocatrices seulement).
+        /// </summary>
+        public static class HeroForms
+        {
+            // --- Buff d'aura (ki_aura) : aura dorée / violette, plus intense que l'aura d'énergie ---
+            public static readonly Color AuraGold = new Color(1f, 0.78f, 0.25f);
+            public static readonly Color AuraViolet = new Color(0.72f, 0.38f, 1f);
+            /// <summary>Intensité de l'aura pendant le buff (l'aura d'énergie plafonne vers 1).</summary>
+            public const float AuraLevel = 1.7f;
+            public const float AuraPulse = 0.25f;
+            /// <summary>Particules montantes de l'aura (par seconde) et durée du fondu de sortie.</summary>
+            public const float AuraMoteRate = 16f;
+            public const float AuraFadeSeconds = 0.7f;
+
+            // --- Forme libérée (zanpakuto_liberee) : lame émissive bleue, énergie bleu spirituel, contour plus épais ---
+            public static readonly Color SpiritBlue = new Color(0.32f, 0.62f, 1f);
+            public static readonly Color SpiritIce = new Color(0.72f, 0.92f, 1f);
+            /// <summary>Aura de fond en forme libérée.</summary>
+            public const float ReleasedAuraLevel = 0.7f;
+            public const float ReleasedMoteRate = 5f;
+            /// <summary>Contour toon × ce facteur pendant la forme.</summary>
+            public const float ReleasedOutlineScale = 1.7f;
+            /// <summary>Émission de la lame (× bleu spirituel), au repos et au pic de l'allumage.</summary>
+            public const float BladeGlow = 2.4f;
+            public const float BladeSurge = 2.6f;
+
+            // --- Forme finale (noyau_forme_finale) : look permanent ---
+            /// <summary>Cheveux teintés de violet clair.</summary>
+            public static readonly Color FinalHair = new Color(0.78f, 0.62f, 1f);
+            public static readonly Color FinalAura = new Color(0.8f, 0.6f, 1f);
+            /// <summary>Émission de l'accent (liseré, gants, écharpe) en forme finale (1,5 sinon pour le héros).</summary>
+            public const float FinalAccentGlow = 2.8f;
+            /// <summary>Aura de base toujours visible, à faible intensité.</summary>
+            public const float FinalAuraLevel = 0.32f;
+            public const string FinalUltimateTitle = "ÉCLAT DE NOYAU — FORME FINALE";
+        }
+
         static Color C(float r, float g, float b) => new Color(r, g, b);
 
         // Héros : cheveux en pointes violet sombre, tenue noire à liseré violet. Gants, col, ceinture et écharpe sont émissifs

@@ -7,7 +7,9 @@ namespace ShonenClash.Game.Ui
     /// <summary>
     /// Bloc d'un combattant en haut de l'écran : pastille de portrait + nom, barre de PV (avec traînée de dégâts),
     /// pastilles de manches gagnées, énergie, jauge d'ultime en 3 crans (s'allume pleine), jauge de garde discrète,
-    /// compteur de combo + rang sur le côté. Le côté (gauche / droite) est celui de la mise en page, pas forcément celui du slot :
+    /// compteur de combo + rang sur le côté, et l'état des formes du héros : pastilles « É » (forme libérée) et « A » (buff
+    /// d'aura) près du nom avec un anneau de temps restant, barres de temps restant sous le portrait (secondes affichées),
+    /// liseré violet clair du portrait en forme finale. Le côté (gauche / droite) est celui de la mise en page, pas forcément celui du slot :
     /// <see cref="SetSide"/> reconstruit le bloc de l'autre côté (miroir PvP, voir <c>HudController.SetLocalSlot</c>).
     /// <see cref="SetScale"/> rétrécit le bloc depuis son coin d'écran quand la largeur disponible est faible (4:3).
     /// Aucune allocation par frame.
@@ -19,6 +21,19 @@ namespace ShonenClash.Game.Ui
         static readonly Color UltiOn = new Color(1f, 0.82f, 0.2f);
         static readonly Color PipOff = new Color(0f, 0f, 0f, 0.55f);
         static readonly Color PipOn = new Color(1f, 0.8f, 0.2f);
+        static readonly Color RimNormal = new Color(0f, 0f, 0f, 0.6f);
+
+        /// <summary>Indicateur d'une forme temporaire : pastille près du nom (lettre + anneau) et barre sous le portrait.</summary>
+        sealed class FormIndicator
+        {
+            public RectTransform Badge;
+            public Image BadgeRing;
+            public Image Bar;
+            public RectTransform BarRoot;
+            public Text Seconds;
+            public bool Shown;
+            public int SecondsShown = -1;
+        }
 
         static string[] _comboTexts;
 
@@ -41,6 +56,12 @@ namespace ShonenClash.Game.Ui
         float _comboHold;
         bool _ultiFull;
         float _guardAlpha = -1f;
+
+        // Formes du héros : forme libérée (index 0, « É »), buff d'aura (index 1, « A »), liseré de forme finale.
+        readonly FormIndicator[] _forms = new FormIndicator[2];
+        Image _portraitRim;
+        float _nameWidth;
+        int _finalShown = -1;
 
         public RectTransform Root { get; private set; }
         /// <summary>Vrai si le bloc est dessiné au bord droit de l'écran.</summary>
@@ -77,6 +98,7 @@ namespace ShonenClash.Game.Ui
             _comboHold = 0f;
             _ultiFull = false;
             _guardAlpha = -1f;
+            _finalShown = -1;
             Build(_parent, _roundsToWin);
             Root.SetSiblingIndex(index);
         }
@@ -106,7 +128,7 @@ namespace ShonenClash.Game.Ui
 
             // Portrait : pastille de couleur + initiale.
             Image portrait = HudKit.Image(Root, "Portrait", ui, anchor, new Vector2(30f * sx, -26f), new Vector2(92f, 92f), HudKit.Circle);
-            HudKit.Image(portrait.transform, "Rim", new Color(0f, 0f, 0f, 0.6f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(92f, 92f), HudKit.Ring);
+            _portraitRim = HudKit.Image(portrait.transform, "Rim", RimNormal, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(92f, 92f), HudKit.Ring);
             string initial = string.IsNullOrEmpty(name) ? "?" : char.ToUpperInvariant(name[0]).ToString();
             HudKit.Text(portrait.transform, "Initial", initial, 52, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(92f, 92f), null, true);
 
@@ -120,7 +142,8 @@ namespace ShonenClash.Game.Ui
             _hpTrail.transform.SetSiblingIndex(0);
 
             TextAnchor align = _right ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
-            HudKit.Text(Root, "Name", name, 30, align, anchor, new Vector2(x0, -72f), new Vector2(420f, 36f), null, true);
+            Text nameText = HudKit.Text(Root, "Name", name, 30, align, anchor, new Vector2(x0, -72f), new Vector2(420f, 36f), null, true);
+            _nameWidth = Mathf.Clamp(nameText.preferredWidth, 40f, 380f);
 
             // Manches gagnées : pastilles au bout de la barre.
             _pips = new Image[roundsToWin];
@@ -146,6 +169,10 @@ namespace ShonenClash.Game.Ui
             }
             HudKit.Text(Root, "UltiLabel", "ULTIME", 20, align, anchor, new Vector2((138f + 3 * 128f + 6f) * sx, -136f), new Vector2(120f, 22f), new Color(1f, 0.9f, 0.6f, 0.8f), true);
 
+            // Formes du héros (cachées tant qu'elles sont inactives).
+            _forms[0] = BuildForm(anchor, sx, "Released", "É", Visual.CharacterLook.HeroForms.SpiritBlue);
+            _forms[1] = BuildForm(anchor, sx, "Aura", "A", Visual.CharacterLook.HeroForms.AuraGold);
+
             // Combo : sur le côté, à mi-hauteur.
             Vector2 side = _right ? new Vector2(1f, 0.5f) : new Vector2(0f, 0.5f);
             _comboCount = HudKit.Text(parent, _right ? "ComboB" : "ComboA", "", 64, _right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft,
@@ -155,6 +182,93 @@ namespace ShonenClash.Game.Ui
             _comboCount.canvasRenderer.SetAlpha(0f);
             _comboRank.canvasRenderer.SetAlpha(0f);
             ApplyScale();
+        }
+
+        /// <summary>Pastille (cercle coloré + lettre + anneau de temps restant) et barre de temps sous le portrait d'une forme.</summary>
+        FormIndicator BuildForm(Vector2 anchor, float sx, string id, string letter, Color color)
+        {
+            var f = new FormIndicator();
+            Image badge = HudKit.Image(Root, "Form" + id, new Color(color.r * 0.35f, color.g * 0.35f, color.b * 0.35f, 0.92f), anchor,
+                Vector2.zero, new Vector2(36f, 36f), HudKit.Circle, new Vector2(0.5f, 0.5f));
+            f.Badge = badge.rectTransform;
+            f.BadgeRing = HudKit.Image(badge.transform, "Ring", color, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(44f, 44f), HudKit.Ring);
+            f.BadgeRing.type = Image.Type.Filled;
+            f.BadgeRing.fillMethod = Image.FillMethod.Radial360;
+            f.BadgeRing.fillOrigin = (int)Image.Origin360.Top;
+            f.BadgeRing.fillClockwise = false;
+            HudKit.Text(badge.transform, "Letter", letter, 24, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 1f), new Vector2(36f, 36f), Color.white, true);
+
+            // Barre sous le portrait (largeur du portrait), secondes restantes par-dessus.
+            f.Bar = HudKit.Bar(Root, "FormBar" + id, anchor, Vector2.zero, new Vector2(92f, 18f), color, !_right, 2f);
+            f.BarRoot = (RectTransform)f.Bar.transform.parent;
+            f.Seconds = HudKit.Text(f.BarRoot, "Seconds", "", 18, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 1f), new Vector2(92f, 18f), Color.white, true);
+            f.Badge.gameObject.SetActive(false);
+            f.BarRoot.gameObject.SetActive(false);
+            return f;
+        }
+
+        /// <summary>
+        /// Range les indicateurs actifs (une fois par apparition / disparition) : pastilles à la suite du nom, barres empilées sous
+        /// le portrait, dans l'ordre forme libérée puis aura.
+        /// </summary>
+        void LayoutForms()
+        {
+            float sx = _right ? -1f : 1f;
+            int n = 0;
+            for (int i = 0; i < _forms.Length; i++)
+            {
+                FormIndicator f = _forms[i];
+                if (f == null || !f.Shown) continue;
+                f.Badge.anchoredPosition = new Vector2((138f + _nameWidth + 30f + n * 46f) * sx, -90f);
+                f.BarRoot.anchoredPosition = new Vector2(30f * sx, -126f - n * 22f);
+                n++;
+            }
+        }
+
+        void UpdateForms()
+        {
+            bool relayout = false;
+            relayout |= UpdateForm(_forms[0], _fighter.IsReleased, _fighter.ReleasedRatio, _fighter.ReleasedTimeLeft);
+            relayout |= UpdateForm(_forms[1], _fighter.AuraActive, _fighter.AuraRatio, _fighter.AuraTimeLeft);
+            if (relayout) LayoutForms();
+
+            // Forme finale : liseré du portrait violet clair, légèrement pulsé (couleur du CanvasRenderer, sans reconstruction).
+            int final = _fighter.HasFinalForm ? 1 : 0;
+            if (final != _finalShown)
+            {
+                _finalShown = final;
+                _portraitRim.color = final == 1 ? Visual.CharacterLook.HeroForms.FinalAura : RimNormal;
+                _portraitRim.canvasRenderer.SetColor(Color.white);
+            }
+            if (final == 1)
+            {
+                float p = 0.8f + 0.2f * Mathf.Sin(Time.unscaledTime * 3f);
+                _portraitRim.canvasRenderer.SetColor(new Color(p, p, p, 1f));
+            }
+        }
+
+        /// <summary>Met à jour un indicateur ; renvoie vrai s'il vient d'apparaître ou de disparaître (mise en page à refaire).</summary>
+        static bool UpdateForm(FormIndicator f, bool active, float ratio, float secondsLeft)
+        {
+            if (f == null) return false;
+            bool changed = active != f.Shown;
+            if (changed)
+            {
+                f.Shown = active;
+                f.Badge.gameObject.SetActive(active);
+                f.BarRoot.gameObject.SetActive(active);
+                f.SecondsShown = -1;
+            }
+            if (!active) return changed;
+            f.BadgeRing.fillAmount = ratio;
+            f.Bar.fillAmount = ratio;
+            int secs = Mathf.CeilToInt(Mathf.Max(0f, secondsLeft));
+            if (secs != f.SecondsShown)
+            {
+                f.SecondsShown = secs;
+                f.Seconds.text = HudKit.Number(secs);
+            }
+            return changed;
         }
 
         /// <summary>Fin de combo : affiche le total et le rang pendant un moment.</summary>
@@ -204,6 +318,8 @@ namespace ShonenClash.Game.Ui
                 _guardBg.canvasRenderer.SetAlpha(ga);
                 _guard.canvasRenderer.SetAlpha(ga);
             }
+
+            UpdateForms();
 
             if (wins != _wins)
             {

@@ -9,6 +9,8 @@ namespace ShonenClash.Game.Combat
     /// Traduit les <see cref="MatchEvent"/> du noyau en retours : VFX d'impact (<see cref="HitVfx"/>), sons
     /// (<see cref="AudioDirector"/>, table de Audio/README.md), vibrations, réactions du mannequin, messages du HUD.
     /// Utilisé tel quel par l'hôte (événements du tick) et par le client PvP (événements reçus du réseau).
+    /// Compétences du héros : <c>BuffStarted</c> (aura de ki), <c>FormReleased</c> / <c>FormEnded</c> (forme libérée) donnent
+    /// les retours ponctuels ; le look qui dure (aura, lame, couleur d'énergie) suit l'état dans <see cref="FighterController"/>.
     /// Aucune allocation : les événements sont des structs, les textes du HUD sont des constantes.
     /// </summary>
     public sealed class CombatEventRouter
@@ -212,6 +214,56 @@ namespace ShonenClash.Game.Combat
                     if (feelVfx != null && actor != null) feelVfx.Ghost(actor.LastTeleportFrom, actor.Height, actor.EnergyColor);
                     AudioDirector.Sfx(SfxId.Substitution);
                     if (hud != null) hud.ShowCallout(e.Fighter, "SUBSTITUTION");
+                    break;
+
+                // --- Compétences du héros : le look suivi par l'état est dans FighterController ; ici les retours ponctuels ---
+                case MatchEventType.BuffStarted:
+                    // Aura de ki : montée d'énergie, onde dorée au sol, éclat violet (réémis si relancé).
+                    if (vfx != null && actor != null)
+                    {
+                        vfx.Shockwave(actor.transform.position, Visual.CharacterLook.HeroForms.AuraGold, 3.2f, 0.45f);
+                        vfx.Flash(actor.ChestPosition, CombatPalette.CoreOf(Visual.CharacterLook.HeroForms.AuraViolet), 2.6f, 0.22f);
+                    }
+                    AudioDirector.Sfx(SfxId.EnergyCharge, 0.85f);
+                    if (hud != null) hud.ShowCallout(e.Fighter, "AURA DE KI");
+                    if (IsLocal(e.Fighter)) Haptics.Pulse(25);
+                    break;
+
+                case MatchEventType.BuffEnded:
+                    // Le fondu doux de l'aura est fait par le contrôleur ; rien de bruyant ici.
+                    break;
+
+                case MatchEventType.FormReleased:
+                {
+                    // Forme libérée : grand flash bleu, onde au sol, « ÉCLAT ! », éclats de la lame qui se forme, allumage de la lame.
+                    Color blue = Visual.CharacterLook.HeroForms.SpiritBlue;
+                    Color ice = Visual.CharacterLook.HeroForms.SpiritIce;
+                    if (actor != null)
+                    {
+                        actor.NotifyFormReleased();
+                        if (vfx != null)
+                        {
+                            vfx.Flash(actor.ChestPosition, Color.white, 3.8f, 0.3f);
+                            vfx.Flash(actor.HandPosition, ice, 2.4f, 0.26f);
+                            vfx.Shockwave(actor.transform.position, blue, 4.2f, 0.55f);
+                            if (FeelSettings.Active)
+                                vfx.Onomatopoeia(actor.transform.position + Vector3.up * (actor.Height + 0.35f), OnomatopoeiaKind.Eclat, ice, 1.25f);
+                        }
+                        if (feelVfx != null) feelVfx.Shards(actor.HandPosition, ice, 10, 4.5f, 0.2f);
+                    }
+                    AudioDirector.Sfx(SfxId.PerfectGuard, 0.7f);
+                    AudioDirector.Sfx(SfxId.EnergyCharge, 0.8f);
+                    if (hud != null) hud.ShowCallout(e.Fighter, "FORME LIBÉRÉE");
+                    if (Feel != null) Feel.Shake(0.3f);
+                    if (IsLocal(e.Fighter)) Haptics.Pulse(50);
+                    break;
+                }
+
+                case MatchEventType.FormEnded:
+                    // Retour à la normale : la lame se dissout (petit éclat bleu à la main), souffle discret.
+                    if (vfx != null && actor != null)
+                        vfx.Flash(actor.HandPosition, Visual.CharacterLook.HeroForms.SpiritIce, 1.4f, 0.2f);
+                    AudioDirector.Sfx(SfxId.Whoosh, 0.4f);
                     break;
 
                 case MatchEventType.ComboEnded:

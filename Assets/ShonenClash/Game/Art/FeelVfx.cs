@@ -7,6 +7,7 @@ namespace ShonenClash.Game.Art
     /// Effets de « ressenti » complémentaires de <see cref="HitVfx"/>, à pool fixe et sans allocation par frame :
     /// - éclats (garde brisée, garde parfaite) : un seul maillage dynamique de triangles (1 draw call pour tous les éclats) ;
     /// - traits de vitesse des ruées (dash, ruée, substitution) : un seul maillage dynamique de quads orientés vers la caméra ;
+    ///   le même pool sert aux particules montantes des auras de forme (buff d'aura, forme libérée : <see cref="EmitRising"/>) ;
     /// - silhouette de substitution : enveloppe d'aura (fresnel) à la taille du corps qui monte et s'estompe (2 en pool).
     /// Les deux maillages dynamiques utilisent la couleur de sommet (shader ShonenClash/Aura en mode « à plat »), ce qui permet
     /// de mélanger les couleurs d'énergie des deux combattants dans un seul draw call. Un objet n'est actif que s'il a du contenu.
@@ -20,7 +21,7 @@ namespace ShonenClash.Game.Art
         public static float EffectTimeScale = 1f;
 
         const int ShardCount = 24;
-        const int StreakCount = 28;
+        const int StreakCount = 40;
         const int GhostCount = 2;
 
         struct Shard
@@ -37,6 +38,8 @@ namespace ShonenClash.Game.Art
             public bool Active;
             public Vector3 Head, Dir;
             public float Age, Life, Length, Width;
+            /// <summary>Vitesse de la tête le long de Dir (0 = trait de vitesse fixe, > 0 = particule montante).</summary>
+            public float Speed;
             public Color32 Color;
         }
 
@@ -212,6 +215,36 @@ namespace ShonenClash.Game.Art
             if (!_streakGo.activeSelf) _streakGo.SetActive(true);
         }
 
+        /// <summary>
+        /// Particules d'aura : courts traits qui montent autour du corps (buff d'aura, forme libérée), dans le pool des traits de
+        /// vitesse (même draw call). <paramref name="accumulator"/> appartient à l'appelant (débit continu → particules entières).
+        /// </summary>
+        public void EmitRising(Vector3 feet, float height, float radius, Color color, float rate, float dt, ref float accumulator)
+        {
+            if (dt <= 0f || rate <= 0f) return;
+            accumulator += rate * dt;
+            Color32 c = Color.Lerp(color, Color.white, 0.35f);
+            while (accumulator >= 1f)
+            {
+                accumulator -= 1f;
+                int i = AcquireStreak();
+                Vector2 ring = Random.insideUnitCircle.normalized * Random.Range(radius * 0.45f, radius);
+                _streaks[i] = new Streak
+                {
+                    Active = true,
+                    Head = feet + new Vector3(ring.x, Random.Range(0.05f, height * 0.75f), ring.y),
+                    Dir = Vector3.up,
+                    Age = 0f,
+                    Life = Random.Range(0.35f, 0.6f),
+                    Length = Random.Range(0.22f, 0.45f),
+                    Width = Random.Range(0.025f, 0.045f),
+                    Speed = Random.Range(2.2f, 3.8f),
+                    Color = c,
+                };
+            }
+            if (!_streakGo.activeSelf) _streakGo.SetActive(true);
+        }
+
         /// <summary>Silhouette qui s'estompe au point de départ d'une substitution.</summary>
         public void Ghost(Vector3 feet, float height, Color color)
         {
@@ -338,8 +371,9 @@ namespace ShonenClash.Game.Art
                     continue;
                 }
                 active++;
+                if (s.Speed > 0f) s.Head += s.Dir * (s.Speed * dt);
                 float t = s.Age / s.Life;
-                // La tête reste, la queue rattrape : le trait se rétracte vers l'avant.
+                // La tête reste (ou monte), la queue rattrape : le trait se rétracte vers l'avant.
                 float len = s.Length * (1f - t);
                 Vector3 head = s.Head;
                 Vector3 tail = head - s.Dir * len;

@@ -396,10 +396,21 @@ namespace ShonenClash.Game
             ApplyBanner(0f);
         }
 
-        /// <summary>Bandeau d'ouverture d'ultime : nom de l'ultime + nom du lanceur, aux couleurs de son énergie.</summary>
+        /// <summary>
+        /// Bandeau d'ouverture d'ultime : nom de l'ultime + nom du lanceur, aux couleurs de son énergie. Lanceur en forme finale
+        /// du Noyau : bandeau « ÉCLAT DE NOYAU — FORME FINALE » en violet clair (<see cref="Visual.CharacterLook.HeroForms"/>).
+        /// </summary>
         public void ShowUltimateBanner(string ultimateName, string ownerName, Color color, float seconds)
         {
             if (_ultiName == null) return;
+            FighterController owner = UltimateOwner(ownerName);
+            bool final = owner != null && owner.HasFinalForm;
+            if (final)
+            {
+                ultimateName = Visual.CharacterLook.HeroForms.FinalUltimateTitle;
+                color = Visual.CharacterLook.HeroForms.FinalAura;
+            }
+            _ultiName.fontSize = ultimateName != null && ultimateName.Length > 22 ? 76 : 96;
             _ultiName.text = ultimateName;
             _ultiOwner.text = ownerName;
             Color light = Color.Lerp(color, Color.white, 0.45f);
@@ -412,6 +423,20 @@ namespace ShonenClash.Game
             _ultiLeft = _ultiTotal;
             _ultiBanner.gameObject.SetActive(true);
             ApplyUltimateBanner(0f);
+        }
+
+        /// <summary>
+        /// Lanceur d'un ultime d'après le nom passé au bandeau (même chaîne que <see cref="FighterController.DisplayName"/>) ;
+        /// en miroir (deux fois le même personnage), celui qui est en état d'ultime.
+        /// </summary>
+        FighterController UltimateOwner(string ownerName)
+        {
+            if (_match == null || string.IsNullOrEmpty(ownerName)) return null;
+            FighterController a = _match.P1, b = _match.P2;
+            bool isA = a != null && string.Equals(a.DisplayName, ownerName, System.StringComparison.Ordinal);
+            bool isB = b != null && string.Equals(b.DisplayName, ownerName, System.StringComparison.Ordinal);
+            if (isA && isB) return b.State == FighterState.Ultimate && a.State != FighterState.Ultimate ? b : a;
+            return isA ? a : isB ? b : null;
         }
 
         /// <summary>Message court sous le bloc d'un combattant (GARDE PARFAITE, SUBSTITUTION…).</summary>

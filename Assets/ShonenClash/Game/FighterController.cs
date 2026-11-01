@@ -9,7 +9,11 @@ namespace ShonenClash.Game
 {
     /// <summary>
     /// Enveloppe Unity d'un <see cref="FighterModel"/> : corps de gameplay (CharacterController), mannequin procédural
-    /// animé par poses (<see cref="IFighterAnimator"/>), aura d'énergie, traînée de dash, sons d'état.
+    /// animé par poses (<see cref="IFighterAnimator"/>), aura d'énergie, traînée de dash, sons d'état, et le visuel des
+    /// formes du héros (<see cref="CharacterLook.HeroForms"/>) : buff d'aura (aura dorée / violette + particules), forme
+    /// libérée (lame émissive en main, énergie bleu spirituel, contour épaissi, traînée de lame), forme finale (accent plus
+    /// lumineux, cheveux violet clair, aura de base permanente). Ces looks suivent l'état courant (<see cref="AuraActive"/>,
+    /// <see cref="IsReleased"/>, <see cref="HasFinalForm"/>), en simulation comme côté client PvP.
     ///
     /// Deux modes :
     /// - simulation (défaut) : <see cref="MatchManager"/> tique le noyau, puis appelle <see cref="ApplyMotion"/> (déplacement,
@@ -35,8 +39,13 @@ namespace ShonenClash.Game
         public CharacterData Data { get; private set; }
         public string CharacterId => Data != null ? Data.Id : (Model != null ? Model.CharacterId : string.Empty);
         public string DisplayName { get; private set; }
-        /// <summary>Couleur d'énergie (univers) : auras, projectiles, impacts.</summary>
-        public Color EnergyColor { get; private set; }
+        /// <summary>
+        /// Couleur d'énergie courante : auras, projectiles, impacts. Celle de l'univers, ou le bleu spirituel pendant la forme
+        /// libérée (l'onde de lame et ses impacts sont bleus).
+        /// </summary>
+        public Color EnergyColor => IsReleased ? CharacterLook.HeroForms.SpiritBlue : _baseEnergy;
+        /// <summary>Couleur d'énergie de l'univers (hors forme).</summary>
+        public Color BaseEnergyColor => _baseEnergy;
         /// <summary>Couleur d'interface lisible dérivée de l'énergie (portrait, barres).</summary>
         public Color UiColor { get; private set; }
         /// <summary>0 = A (P1), 1 = B (P2).</summary>
@@ -91,7 +100,30 @@ namespace ShonenClash.Game
         public int ComboCount => ExternallyDriven ? _ext.Combo : (Model != null ? Model.ComboCount : 0);
         public ComboRank ComboRank => ExternallyDriven ? ComboRanks.Evaluate(_ext.Combo, 0f) : (Model != null ? Model.ComboRank : ComboRank.None);
 
-        public TechniqueDef GetTechnique(int slot) => Model != null && slot >= 0 && slot < FighterModel.TechniqueSlots ? Model.Equipped[slot] : null;
+        // --- Compétences du héros (HeroSkillEffects) : suivent le mode courant, comme les jauges ---
+        /// <summary>Buff d'aura de ki en cours.</summary>
+        public bool AuraActive => ExternallyDriven ? _ext.AuraActive : Model != null && Model.AuraActive;
+        public float AuraTimeLeft => ExternallyDriven ? _ext.AuraTime : (Model != null ? Model.AuraTimeLeft : 0f);
+        /// <summary>Forme libérée (lame « Éclat ») en cours.</summary>
+        public bool IsReleased => ExternallyDriven ? _ext.Released : Model != null && Model.IsReleased;
+        public float ReleasedTimeLeft => ExternallyDriven ? _ext.ReleasedTime : (Model != null ? Model.ReleasedTimeLeft : 0f);
+        /// <summary>Forme finale du Noyau acquise (look permanent, ultime étendu).</summary>
+        public bool HasFinalForm => ExternallyDriven ? _ext.FinalForm : Model != null && Model.HasFinalForm;
+        /// <summary>Temps restant du buff d'aura, 0..1 (jauge du HUD).</summary>
+        public float AuraRatio => AuraActive ? Mathf.Clamp01(AuraTimeLeft / HeroSkillEffects.AuraSeconds) : 0f;
+        /// <summary>Temps restant de la forme libérée, 0..1 (jauge du HUD).</summary>
+        public float ReleasedRatio => IsReleased ? Mathf.Clamp01(ReleasedTimeLeft / HeroSkillEffects.ReleasedSeconds) : 0f;
+
+        /// <summary>
+        /// Technique que lancerait l'emplacement maintenant (<see cref="FighterModel.EffectiveTechnique"/>) : libellé et coût des
+        /// boutons. Lame libérée du héros : la libération hors forme, l'onde en forme libérée. Côté client PvP le modèle n'est pas
+        /// simulé (son minuteur de forme reste à 0, il rendrait toujours la libération) : en forme libérée reçue, l'onde équipée.
+        /// </summary>
+        public TechniqueDef GetTechnique(int slot)
+        {
+            if (Model == null || slot < 0 || slot >= FighterModel.TechniqueSlots) return null;
+            return ExternallyDriven && _ext.Released ? Model.Equipped[slot] : Model.EffectiveTechnique(slot);
+        }
         public float TechniqueCost(int slot) => Model != null ? Model.TechniqueCost(GetTechnique(slot)) : 0f;
         /// <summary>Vrai si la technique existe et que l'énergie suffit (le bouton est grisé sinon).</summary>
         public bool TechniqueAffordable(int slot)
@@ -110,6 +142,10 @@ namespace ShonenClash.Game
             public float Hp, Energy, Ultimate, StateTime;
             public int Combo, ComboIndex;
             public string TechniqueId;
+            /// <summary>Technique en cours résolue au début de l'état (libération ou onde, même id).</summary>
+            public TechniqueDef Technique;
+            public bool AuraActive, Released, FinalForm;
+            public float AuraTime, ReleasedTime;
         }
 
         CharacterController _cc;
@@ -148,6 +184,19 @@ namespace ShonenClash.Game
         FeelVfx.ChargeRing _chargeRing;
         float _streakAccumulator;
 
+        // Formes du héros : couleur d'univers, aura de forme (couleur appliquée, fondu de sortie du buff), lame libérée.
+        Color _baseEnergy;
+        Material _baseMaterial;
+        Color _auraColorApplied = new Color(-1f, -1f, -1f, -1f);
+        Color _buffColor;
+        float _buffFade;
+        float _moteAccumulator;
+        bool _releasedLook, _finalLook;
+        float _bladeLevel, _bladeSurge;
+        TrailRenderer _bladeTrail;
+        Material _bladeTrailMaterial;
+        bool _bladeTrailTried;
+
         // ------------------------------------------------------------------ construction
 
         /// <summary>
@@ -180,8 +229,9 @@ namespace ShonenClash.Game
             DisplayName = !string.IsNullOrEmpty(displayName) ? displayName
                 : data != null ? data.DisplayName
                 : model != null ? model.Name : "Combattant";
-            EnergyColor = CombatPalette.EnergyOf(data);
-            UiColor = CombatPalette.UiTint(EnergyColor);
+            _baseEnergy = CombatPalette.EnergyOf(data);
+            UiColor = CombatPalette.UiTint(_baseEnergy);
+            _baseMaterial = baseMaterial;
 
             // Mannequin : les matériaux du rig sont des copies du matériau de base ; on lui passe un gabarit toon
             // (contour compris) pour que chaque emplacement de couleur soit cel-shadé. Repli URP Lit si le shader manque.
@@ -195,6 +245,8 @@ namespace ShonenClash.Game
             {
                 Animator = MannequinAnimator.Attach(Rig);
                 TrimRenderCost(Rig);
+                // Lame de la forme libérée préparée dès la construction (cachée) : rien n'est construit en plein combat.
+                if (CharacterLook.HasReleaseBlade(CharacterId)) Rig.EnsureReleaseBlade();
             }
 
             _aura = AuraFactory.Attach(transform, EnergyColor, 1.6f, new Vector3(0f, _height * 0.55f, 0f),
@@ -219,6 +271,7 @@ namespace ShonenClash.Game
         void OnDestroy()
         {
             if (_trailMaterial != null) Destroy(_trailMaterial);
+            if (_bladeTrailMaterial != null) Destroy(_bladeTrailMaterial);
             if (_chargeRing != null) _chargeRing.Dispose();
         }
 
@@ -292,13 +345,25 @@ namespace ShonenClash.Game
         /// <summary>
         /// Pilote le visuel sans simulation (état reçu de l'hôte, déjà interpolé). Passe le contrôleur en mode externe
         /// (CharacterController désactivé). <paramref name="combo"/> = compteur de combo affiché ; les paramètres optionnels
-        /// affinent l'animation : index du coup dans la chaîne, temps dans l'état (sinon horloge locale), technique active.
+        /// affinent l'animation : index du coup dans la chaîne, temps dans l'état (sinon horloge locale), technique active, et
+        /// les états des compétences du héros (buff d'aura, forme libérée et leurs temps restants, forme finale) pour son visuel
+        /// et le HUD. Les événements de début et de fin (<c>BuffStarted</c>, <c>FormReleased</c>…) arrivent par le routeur.
         /// </summary>
         public void ApplyExternalState(Planar pos, Planar facing, FighterState state, AttackPhase phase, float hp, float energy,
-            float ultimate, int combo, int comboIndex = -1, float stateTime = -1f, string activeTechniqueId = null)
+            float ultimate, int combo, int comboIndex = -1, float stateTime = -1f, string activeTechniqueId = null,
+            bool auraActive = false, float auraTimeLeft = 0f, bool released = false, float releasedTimeLeft = 0f, bool finalForm = false)
         {
             if (!ExternallyDriven) SetExternallyDriven(true);
             if (state != _ext.State || (state == FighterState.Attack && comboIndex != _ext.ComboIndex)) _extClock = 0f;
+            // Technique résolue au début de l'état : la libération ouvre la forme au milieu de son animation, elle doit garder
+            // son geste de zone jusqu'au bout (même id que l'onde).
+            if (state != _ext.State || !string.Equals(activeTechniqueId, _ext.TechniqueId, System.StringComparison.Ordinal))
+                _ext.Technique = ResolveExternalTechnique(activeTechniqueId, released);
+            _ext.AuraActive = auraActive;
+            _ext.AuraTime = auraTimeLeft;
+            _ext.Released = released;
+            _ext.ReleasedTime = releasedTimeLeft;
+            _ext.FinalForm = finalForm;
             _ext.Facing = facing;
             _ext.State = state;
             _ext.Phase = phase;
@@ -334,6 +399,13 @@ namespace ShonenClash.Game
                 _ext.Facing = Model.Facing;
                 _ext.ComboIndex = -1;
                 _ext.StateTime = -1f;
+                _ext.TechniqueId = null;
+                _ext.Technique = null;
+                _ext.AuraActive = Model.AuraActive;
+                _ext.AuraTime = Model.AuraTimeLeft;
+                _ext.Released = Model.IsReleased;
+                _ext.ReleasedTime = Model.ReleasedTimeLeft;
+                _ext.FinalForm = Model.HasFinalForm;
             }
         }
 
@@ -351,6 +423,13 @@ namespace ShonenClash.Game
 
         /// <summary>Allume brièvement l'aura (lancement de technique).</summary>
         public void BurstAura(float seconds) { if (seconds > _auraBurst) _auraBurst = seconds; }
+
+        /// <summary>Forme libérée qui s'ouvre (événement) : allumage brusque de la lame, en plus du look suivi par l'état.</summary>
+        public void NotifyFormReleased()
+        {
+            _bladeSurge = 1f;
+            if (_bladeLevel < 0.6f) _bladeLevel = 0.6f;
+        }
 
         /// <summary>Aura permanente légère (boss en phase 2).</summary>
         public void SetPhaseTwoAura(bool on) { _phaseTwoAura = on; }
@@ -400,7 +479,7 @@ namespace ShonenClash.Game
                 phase = _ext.Phase;
                 stateTime = _ext.StateTime >= 0f ? _ext.StateTime : _extClock;
                 comboIndex = _ext.ComboIndex;
-                tech = FindTechnique(_ext.TechniqueId);
+                tech = _ext.Technique ?? FindTechnique(_ext.TechniqueId);
                 if (dt > 1e-5f && !_teleportedVisual)
                 {
                     Vector3 v = (pos - _lastVisualPos) / dt;
@@ -489,6 +568,12 @@ namespace ShonenClash.Game
                 _snapRotation = false;
             }
 
+            // --- Formes du héros : looks permanents (bascules rares) -------------
+            bool alive = state != FighterState.Dead;
+            bool auraBuff = alive && AuraActive;
+            bool released = IsReleased;
+            UpdateFormLooks(released, HasFinalForm);
+
             // --- Aura -------------------------------------------------------------
             if (_auraBurst > 0f) _auraBurst -= adt;
             float auraTarget = _cinematicAura ? 2.4f
@@ -496,22 +581,33 @@ namespace ShonenClash.Game
                 : _auraBurst > 0f ? 1.4f
                 : _phaseTwoAura ? 0.7f
                 : 0f;
-            if (FeelSettings.Active && state != FighterState.Dead)
+            if (FeelSettings.Active && alive)
             {
                 float fromEnergy = EnergyAuraLevel(EnergyRatio);
                 if (fromEnergy > auraTarget) auraTarget = fromEnergy;
             }
-            _auraLevel = Mathf.MoveTowards(_auraLevel, auraTarget, adt * 7f);
+            Color auraColor = FormAuraColor(auraBuff, released && alive, alive, adt, ref auraTarget);
+            // Fin du buff : l'aura dorée s'éteint en douceur au lieu de la descente rapide habituelle.
+            float auraRate = _buffFade > 0f && auraTarget < _auraLevel ? 2.6f : 7f;
+            _auraLevel = Mathf.MoveTowards(_auraLevel, auraTarget, adt * auraRate);
             if (_aura != null)
             {
                 bool on = _auraLevel > 0.02f;
                 if (_aura.gameObject.activeSelf != on) _aura.gameObject.SetActive(on);
-                if (on && Mathf.Abs(_auraLevel - _auraApplied) > 0.03f)
+                if (on && (Mathf.Abs(_auraLevel - _auraApplied) > 0.03f || ColorDiffers(auraColor, _auraColorApplied)))
                 {
-                    AuraFactory.SetEnergy(_aura, EnergyColor, _auraLevel);
+                    AuraFactory.SetEnergy(_aura, auraColor, _auraLevel);
                     _auraApplied = _auraLevel;
+                    _auraColorApplied = auraColor;
                 }
             }
+
+            // Particules montantes : buff d'aura (dorées / violettes), forme libérée (quelques étincelles bleues).
+            if (FeelSettings.Active && adt > 0f && alive && !_cinematicOverride && FeelVfx.Instance != null && (auraBuff || released))
+                FeelVfx.Instance.EmitRising(transform.position, _height, 0.6f, auraColor,
+                    auraBuff ? CharacterLook.HeroForms.AuraMoteRate : CharacterLook.HeroForms.ReleasedMoteRate, adt, ref _moteAccumulator);
+
+            UpdateReleaseBlade(released && alive, state, animPhase, phaseProgress, adt);
 
             // --- Traînée de dash ------------------------------------------------
             if (_trail != null)
@@ -576,6 +672,150 @@ namespace ShonenClash.Game
             _offsetApplied = has;
         }
 
+        // ------------------------------------------------------------------ formes du héros
+
+        /// <summary>
+        /// Bascules des looks permanents (une fois par changement, pas par frame) : forme libérée (contour épaissi, traînée de
+        /// dash bleue, lame préparée) et forme finale (accent plus lumineux, cheveux violet clair légèrement émissifs, yeux).
+        /// </summary>
+        void UpdateFormLooks(bool released, bool final)
+        {
+            if (Rig == null) return;
+            if (released != _releasedLook)
+            {
+                _releasedLook = released;
+                Rig.SetOutlineScale(released ? CharacterLook.HeroForms.ReleasedOutlineScale : 1f);
+                if (released) Rig.EnsureReleaseBlade();   // sans effet pour le héros (préparée à la construction)
+                if (_trail != null)
+                {
+                    Color c = released ? CharacterLook.HeroForms.SpiritBlue : _baseEnergy;
+                    Color head = Color.Lerp(c, Color.white, 0.4f);
+                    _trail.startColor = new Color(head.r, head.g, head.b, 0.9f);
+                    _trail.endColor = new Color(c.r, c.g, c.b, 0f);
+                }
+            }
+            if (final != _finalLook)
+            {
+                _finalLook = final;
+                MannequinLook look = Rig.Look;
+                if (final)
+                {
+                    Color hair = Color.Lerp(look.HairColor, CharacterLook.HeroForms.FinalHair, 0.8f);
+                    Rig.SetSlotColor(MannequinSlot.Hair, hair);
+                    Rig.SetSlotEmission(MannequinSlot.Hair, CharacterLook.HeroForms.FinalHair * 0.35f);
+                    Rig.SetSlotEmission(MannequinSlot.Accent, look.Accent * CharacterLook.HeroForms.FinalAccentGlow);
+                    Rig.SetSlotEmission(MannequinSlot.Eyes, CharacterLook.HeroForms.FinalHair * 1.4f);
+                }
+                else
+                {
+                    Rig.SetSlotColor(MannequinSlot.Hair, look.HairColor);
+                    Rig.ResetSlotEmission(MannequinSlot.Hair);
+                    Rig.ResetSlotEmission(MannequinSlot.Accent);
+                    Rig.ResetSlotEmission(MannequinSlot.Eyes);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Couleur de l'aura et plancher d'intensité selon la forme : buff d'aura (or ↔ violet, pulsé, plus intense que l'aura
+        /// d'énergie), forme libérée (bleu spirituel), forme finale (violet clair, faible mais permanente). À la fin du buff,
+        /// la couleur dorée revient vers la couleur de base pendant le fondu (<see cref="CharacterLook.HeroForms.AuraFadeSeconds"/>).
+        /// </summary>
+        Color FormAuraColor(bool auraBuff, bool released, bool alive, float adt, ref float auraTarget)
+        {
+            Color baseColor = released ? CharacterLook.HeroForms.SpiritBlue
+                : _finalLook && alive ? CharacterLook.HeroForms.FinalAura
+                : _baseEnergy;
+            if (released && auraTarget < CharacterLook.HeroForms.ReleasedAuraLevel) auraTarget = CharacterLook.HeroForms.ReleasedAuraLevel;
+            else if (_finalLook && alive && auraTarget < CharacterLook.HeroForms.FinalAuraLevel) auraTarget = CharacterLook.HeroForms.FinalAuraLevel;
+
+            if (auraBuff)
+            {
+                float t = Time.time;
+                _buffColor = Color.Lerp(CharacterLook.HeroForms.AuraGold, CharacterLook.HeroForms.AuraViolet, 0.5f + 0.5f * Mathf.Sin(t * 3.2f));
+                _buffFade = 1f;
+                float level = CharacterLook.HeroForms.AuraLevel + CharacterLook.HeroForms.AuraPulse * Mathf.Sin(t * 7f);
+                if (level > auraTarget) auraTarget = level;
+                return _buffColor;
+            }
+            if (_buffFade > 0f)
+            {
+                _buffFade -= adt / Mathf.Max(0.05f, CharacterLook.HeroForms.AuraFadeSeconds);
+                if (_buffFade < 0f) _buffFade = 0f;
+                return Color.Lerp(baseColor, _buffColor, _buffFade);
+            }
+            return baseColor;
+        }
+
+        static bool ColorDiffers(Color a, Color b)
+        {
+            return Mathf.Abs(a.r - b.r) > 0.02f || Mathf.Abs(a.g - b.g) > 0.02f || Mathf.Abs(a.b - b.b) > 0.02f;
+        }
+
+        /// <summary>
+        /// Lame de la forme libérée : apparaît dans la main en s'allumant (pic d'émission à l'ouverture de la forme), pulse
+        /// doucement, s'éteint puis disparaît à la fin. Traînée bleue à la pointe pendant les coups (fenêtre active) et les techniques.
+        /// </summary>
+        void UpdateReleaseBlade(bool released, FighterState state, AttackPhase animPhase, float phaseProgress, float adt)
+        {
+            if (Rig == null) return;
+            if (!released && _bladeLevel <= 0f && _bladeSurge <= 0f)
+            {
+                if (_bladeTrail != null && _bladeTrail.emitting) _bladeTrail.emitting = false;
+                return;
+            }
+            if (_bladeSurge > 0f) _bladeSurge = Mathf.Max(0f, _bladeSurge - adt * 2.2f);
+            _bladeLevel = Mathf.MoveTowards(_bladeLevel, released ? 1f : 0f, adt * (released ? 5f : 2.5f));
+            bool shown = _bladeLevel > 0.01f;
+            float glow = _bladeLevel * (CharacterLook.HeroForms.BladeGlow + CharacterLook.HeroForms.BladeSurge * _bladeSurge
+                                        + 0.3f * Mathf.Sin(Time.time * 6f));
+            Rig.SetReleaseBlade(shown, CharacterLook.HeroForms.SpiritBlue * glow);
+
+            if (_bladeTrail == null && shown && !_bladeTrailTried)
+            {
+                // Une fois, sur un objet à part : la pointe peut être la main (lame fondue dans son maillage), qui porte déjà un
+                // MeshRenderer et ne peut pas recevoir un second Renderer.
+                _bladeTrailTried = true;
+                Transform tip = Rig.BladeTip;
+                if (tip != null)
+                {
+                    var host = new GameObject("BladeTrail");
+                    host.transform.SetParent(tip, false);
+                    _bladeTrail = HitVfx.AttachDashTrail(host, CharacterLook.HeroForms.SpiritBlue, 0.16f, 0.2f, _baseMaterial);
+                    _bladeTrailMaterial = _bladeTrail != null ? _bladeTrail.sharedMaterial : null;
+                }
+            }
+            if (_bladeTrail != null)
+            {
+                if (_teleportedVisual) _bladeTrail.Clear();
+                bool striking = state == FighterState.Attack || state == FighterState.HeavyAttack;
+                bool swing = striking
+                    ? animPhase == AttackPhase.Active || (animPhase == AttackPhase.Startup && phaseProgress > 0.6f)
+                      || (animPhase == AttackPhase.Recovery && phaseProgress < 0.25f)
+                    : state == FighterState.Technique && animPhase != AttackPhase.Recovery;
+                bool emit = released && shown && swing && !_cinematicOverride && adt > 0f;
+                if (_bladeTrail.emitting != emit) _bladeTrail.emitting = emit;
+            }
+        }
+
+        /// <summary>
+        /// Technique d'un état reçu (client PvP). Lame libérée : la libération (zone) si la forme n'était pas encore ouverte au
+        /// début de l'état, sinon l'onde équipée ; les autres via <see cref="FindTechnique"/>.
+        /// </summary>
+        TechniqueDef ResolveExternalTechnique(string id, bool released)
+        {
+            if (string.IsNullOrEmpty(id) || Model == null) return null;
+            if (id == HeroTechniques.ReleasedBlade)
+            {
+                for (int i = 0; i < FighterModel.TechniqueSlots; i++)
+                {
+                    TechniqueDef t = Model.Equipped[i];
+                    if (t != null && t.Id == id) return released ? t : Model.EffectiveTechnique(i);
+                }
+            }
+            return FindTechnique(id);
+        }
+
         void OnStateChanged(FighterState from, FighterState to)
         {
             if (to == FighterState.Dash) AudioDirector.Sfx(SfxId.Dash, 0.7f);
@@ -592,7 +832,7 @@ namespace ShonenClash.Game
                 if (t != null && t.Id == id) return t;
             }
             if (Model.Ultimate != null && Model.Ultimate.Id == id) return Model.Ultimate;
-            return Roster.FindTechnique(id);
+            return Roster.FindTechnique(id) ?? HeroTechniques.Get(id);
         }
     }
 }
