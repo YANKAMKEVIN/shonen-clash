@@ -118,6 +118,7 @@ $ADB -s <serial> pull /sdcard/Android/data/com.kevinyankam.shonenclash/files/net
 ```
 
 Options de lancement de l'arène : `-shonen-ai easy|normal|hard`, `-shonen-p1 <id>`, `-shonen-p2 <id>`, `-shonen-arena <id>`.
+Endurance (critère P2) : Mac `-shonen-autotest-soak -shonen-fights 20 -shonen-autotest <dossier> [-shonen-speed 1|2|3]` ; Android : fichier `files/autotest.txt` contenant `soak fights:20 ai:normal speed:1`, résultats dans `files/autotest-soak/soak-results.json` (`adb pull`).
 Clavier sur Mac : WASD/flèches = déplacement, J = attaque (maintenir = coup lourd), K = dash (substitution en hitstun), L = garde, U/I/O = techniques, P = ultime.
 
 ### Pièges connus

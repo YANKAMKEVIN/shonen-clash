@@ -56,15 +56,25 @@ namespace ShonenClash.Game
                 return;
             }
 
-            bool autotest = AutotestRunner.TryGetOutputDir(out string autotestDir);
+            // Mode endurance (soak) : prioritaire sur l'autotest simple et sur la configuration du menu.
+            SoakSession soak = SoakSession.Current;
+            string autotestDir = null;
+            bool autotest = soak == null && AutotestRunner.TryGetOutputDir(out autotestDir);
             AudioDirector.Warmup();
 
             // --- Configuration ------------------------------------------------------
-            bool configured = GameSession.IsConfigured;
+            bool configured = GameSession.IsConfigured && soak == null;
             string p1Id = configured ? GameSession.P1CharacterId : Arg("-shonen-p1") ?? Roster.Kevin;
             string p2Id = configured ? GameSession.P2CharacterId : Arg("-shonen-p2") ?? Roster.Goku;
             string arenaId = configured ? GameSession.ArenaId : Arg("-shonen-arena") ?? ArenaTheme.NoyauId;
             AiLevel level = configured ? GameSession.AiLevel : ReadAiLevel();
+            if (soak != null)
+            {
+                p1Id = SoakSession.P1For(soak.Index).Id;
+                p2Id = SoakSession.P2For(soak.Index).Id;
+                arenaId = SoakSession.ArenaFor(soak.Index);
+                level = soak.Level;
+            }
             CharacterData d1 = ResolveCharacter(p1Id, Roster.Kevin);
             CharacterData d2 = ResolveCharacter(p2Id, Roster.Goku);
             string name1 = configured ? GameSession.P1DisplayName : null;
@@ -85,7 +95,12 @@ namespace ShonenClash.Game
 
             var p1 = FighterController.Create("P1", 0, d1, m1, name1, SpawnA, BaseMaterial);
             var p2 = FighterController.Create("P2", 1, d2, m2, name2, SpawnB, BaseMaterial);
-            if (autotest)
+            if (soak != null)
+            {
+                p1.Source = CreateAi(d1, level, 1000 + soak.Index * 2);
+                p2.Source = CreateAi(d2, level, 1001 + soak.Index * 2);
+            }
+            else if (autotest)
             {
                 p1.Source = CreateAi(d1, AiLevel.Hard, 11);
                 p2.Source = CreateAi(d2, level, 23);
@@ -102,7 +117,7 @@ namespace ShonenClash.Game
             HitVfx.Create(BaseMaterial, cam.Camera);
 
             // --- Set (manches) -----------------------------------------------------------------
-            SetRules rules = BuildRules(configured);
+            SetRules rules = soak != null ? SoakSession.Rules : BuildRules(configured);
             var set = new SetModel(m1, m2, rules);
             set.Match.ArenaHalfSize = ArenaHalfSize;
 
@@ -121,7 +136,8 @@ namespace ShonenClash.Game
             var perf = gameObject.AddComponent<PerfLogger>();
             HudController.Create(Match, perf, showTouchControls: true);
 
-            if (autotest)
+            if (soak != null) SoakRunner.Begin(gameObject, soak, Match);
+            else if (autotest)
             {
                 var runner = gameObject.AddComponent<AutotestRunner>();
                 runner.OutputDir = autotestDir;
@@ -130,8 +146,10 @@ namespace ShonenClash.Game
 
             Debug.Log($"[ShonenClash] Combat prêt : {d1.Id} contre {d2.Id}, arène {arenaId}, IA {level}, " +
                       $"{rules.RoundsToWin} manche(s) gagnante(s) de {rules.RoundSeconds:0} s, mode {(configured ? GameSession.Mode.ToString() : "rapide")}, " +
-                      $"autotest {autotest}, écran {Screen.width}x{Screen.height}");
+                      $"autotest {autotest}, soak {(soak != null ? (soak.Index + 1) + "/" + soak.Fights : "non")}, écran {Screen.width}x{Screen.height}");
 
+            // Le soak reste un combat IA contre IA brut : pas de crochet histoire / réseau resté abonné.
+            if (soak != null) return;
             try { OnMatchCreated?.Invoke(Match); }
             catch (Exception e) { Debug.LogException(e); }
         }
