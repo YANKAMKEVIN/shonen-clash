@@ -199,10 +199,20 @@ namespace ShonenClash.Game.Story
         public void Continue()
         {
             if (IsShowingOverlay) return;
+            Replay = null;
             StoryNode node = Session.CurrentNode;
             if (node == null)
             {
                 Changed?.Invoke();
+                return;
+            }
+
+            // Entrée dans un chapitre : carte-titre de 2 s, puis le premier nœud.
+            Chapter chapter = Session.CurrentChapter;
+            if (Session.CurrentNodeIndex == 0 && chapter != null && _titleShownFor != chapter.Id)
+            {
+                _titleShownFor = chapter.Id;
+                StoryScreens.ShowChapterTitle(Overlay(), chapter, Continue);
                 return;
             }
 
@@ -228,9 +238,67 @@ namespace ShonenClash.Game.Story
                     ChapterEndOutcome end = Session.CompleteChapter();
                     SaveAndNotify();
                     RaiseNodeCompleted(endChapter, node);
-                    StoryScreens.ShowChapterEnd(Overlay(), end, Continue, () => Changed?.Invoke());
+                    if (end.StoryFinished)
+                        StoryScreens.ShowStoryEnd(Overlay(), end, Profile, () =>
+                        {
+                            Changed?.Invoke();
+                            MenuShell.ShowPanel(MenuShell.Home);
+                        });
+                    else
+                        StoryScreens.ShowChapterEnd(Overlay(), end, Continue, () => Changed?.Invoke());
                     break;
             }
+        }
+
+        string _titleShownFor;
+
+        // ---------- Rejouer un chapitre ----------
+
+        /// <summary>Rejeu en cours (combats d'un chapitre terminé, sans XP), null sinon. Voir <see cref="StoryReplay"/>.</summary>
+        public StoryReplay Replay { get; private set; }
+
+        /// <summary>Un chapitre peut être rejoué une fois terminé (et s'il contient des combats).</summary>
+        public bool CanReplay(string chapterId)
+        {
+            Chapter c = StoryCatalog.GetChapter(chapterId);
+            return c != null && Session.GetStatus(c).State == ChapterState.Completed && StoryCatalog.CountBattles(chapterId) > 0;
+        }
+
+        /// <summary>Lance le rejeu d'un chapitre terminé : premier combat tout de suite.</summary>
+        public void StartReplay(string chapterId)
+        {
+            if (IsShowingOverlay || !CanReplay(chapterId)) return;
+            Replay = StoryReplay.For(chapterId);
+            if (Replay != null) LaunchReplayBattle();
+        }
+
+        void LaunchReplayBattle()
+        {
+            StoryBattleSetup setup = Replay?.Prepare(Profile);
+            if (setup == null)
+            {
+                Replay = null;
+                Changed?.Invoke();
+                return;
+            }
+            ApplyToGameSession(setup);
+            AudioDirector.Sfx(SfxId.UiConfirm, 1f, 0f);
+            HideOverlay();
+            SceneManager.LoadScene(GameSession.ArenaScene);
+        }
+
+        void HandleReplayOutcome(MatchOutcomeSummary outcome)
+        {
+            StoryReplay replay = Replay;
+            bool won = outcome.P1Won && !outcome.Draw && !outcome.Disconnected;
+            string opponent = replay.Current.OpponentName;
+            int total = replay.Battles.Count;
+            if (won) replay.Advance();
+            int done = won ? replay.Index : replay.Index + 1;
+            bool finished = replay.Finished;
+            Action quit = () => { Replay = null; Changed?.Invoke(); };
+            StoryScreens.ShowReplayResult(Overlay(), won, opponent, done, total, finished,
+                onNext: LaunchReplayBattle, onRetry: LaunchReplayBattle, onQuit: quit);
         }
 
         void OnDialogueFinished()
@@ -323,6 +391,12 @@ namespace ShonenClash.Game.Story
             MatchOutcomeSummary outcome = GameSession.LastOutcome;
             string nodeId = GameSession.StoryNodeId;
             GameSession.LastOutcome.Valid = false;
+
+            if (Replay != null && Replay.Current != null && Replay.Current.Id == nodeId && Replay.Chapter.Id == GameSession.StoryChapterId)
+            {
+                HandleReplayOutcome(outcome);
+                return;
+            }
 
             StoryNode node = Session.CurrentNode;
             if (node == null || node.Id != nodeId)

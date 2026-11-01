@@ -82,15 +82,39 @@ Agent p3-story, vague 2. Contenu (prologue, arc 1) : `Core/Story/*Content.cs` et
 - **Sons** : `UiTap` sur tous les boutons, `UiConfirm`, `UiBack`, `DialogueBlip`, `LevelUp`, `Victory`, `Defeat`
   (via `AudioDirector.Sfx`, sans effet en mode silencieux).
 
+## Histoire complète (6 chapitres)
+
+- **Carte des chapitres** : prologue → final, cartes compactes qui se partagent la hauteur disponible (au moins
+  7 rangées, quelle que soit la taille de l'écran) ; chapitres verrouillés avec leur vrai titre, univers et plafond de
+  niveau (sélectionnables pour lire le résumé) ; carte « X : bientôt » si un chapitre n'est pas encore écrit ; carte
+  « Histoire terminée » après `final_end` (récapitulatif et bouton « REJOUER UN CHAPITRE »).
+- **Carte-titre** (`ChapterTitleCard`) : à l'entrée d'un chapitre (premier nœud), plein écran de 2 s, bande inclinée à
+  la couleur d'énergie de l'univers qui glisse depuis la gauche, « ARC 2 — LA FORÊT NINJA », univers et plafond,
+  son `RoundStart` ; toucher pour passer. Une fois par chapitre et par session.
+- **Écran de fin** (`StoryScreens.ShowStoryEnd`) après `final_end` : ciel étoilé procédural (texture déterministe,
+  dérive lente), épilogue, « FIN DE L'HISTOIRE V1 », récapitulatif (niveau, combats gagnés / total, meilleur rang,
+  meilleur combo), crédits, « RETOUR AU MENU » (accueil).
+- **Rejouer un chapitre** (`StoryReplay`) — règle : sur un chapitre **terminé**, on rejoue **ses combats seulement**,
+  dans l'ordre (boss compris, indices et phase 2), sans dialogues, tutoriels ni récompenses. **Le profil n'est jamais
+  modifié** (ni XP, ni niveau, ni statistiques, ni meilleur rang, ni sauvegarde) : pas d'XP double possible. Le héros
+  joue avec son équipement et ses compétences actuels. État en mémoire ; écran de résultat dédié (« COMBAT SUIVANT »,
+  « RÉESSAYER », « QUITTER », « CHAPITRE REJOUÉ »).
+- **Tutoriels** : `SubstituteTimes` (« 0/1 », énergie rechargée), `PerfectGuard(2)` de l'arc 4 : chaque coup lourd du
+  mannequin est annoncé (« COUP LOURD ! » au-dessus de lui) quand il s'arme.
+- **Boss** : bannière « PHASE 2 » + nom de la signature et annonce à chaque lancer pour tous les boss (Gardien, Vegeta,
+  Gaara t2, Byakuya t1 = pétales, Luffy t2, Ombre t2), via `Phase2SignatureSlot`.
+
 ## Autotest du mode histoire (`StoryAutotest.cs`)
 
 ```
 ShonenClash.app/Contents/MacOS/ShonenClash -shonen-story-autotest <dossier> \
-    [-shonen-story-chapter prologue|arc1_dragonball|all] -logFile <dossier>.log
+    [-shonen-story-chapter all|prologue|arc1_dragonball|arc2_naruto|arc3_bleach|arc4_onepiece|final] -logFile <dossier>.log
 ```
 
-- Défaut : `prologue`. `all` = prologue puis arc 1 à la suite. Un chapitre seul autre que le prologue y saute par
-  `AdvanceChapter()` (héros au niveau 1, sans les récompenses précédentes).
+- Défaut : `prologue`. `all` = les 6 chapitres à la suite. Un chapitre seul : les chapitres précédents sont « sautés »
+  (`SkipChapter` : XP jusqu'au plafond de chaque chapitre, compétences et techniques offertes par leurs récompenses,
+  combats marqués gagnés au rang C, puis `AdvanceChapter()`), donc le héros arrive au plafond du chapitre précédent.
+- Tout combat perdu 2 fois ou plus est signalé dans `warnings` (« équilibrage : combat X perdu N fois »).
 - Profil neuf **en mémoire** (`StoryRunner.UseMenuProfile = false`, `StoryRunner.StoreOverride = new InMemorySaveStore()`) :
   la sauvegarde PlayerPrefs n'est ni lue ni écrite par l'histoire.
 - Enchaînement : écran Histoire → `Continue()` ; répliques avancées toutes les 0,4 s (log : nœud, n° de réplique,
@@ -101,7 +125,8 @@ ShonenClash.app/Contents/MacOS/ShonenClash -shonen-story-autotest <dossier> \
 - À chaque nœud validé : `ProfileSerializer` aller-retour (relu = identique), dépôt du directeur relu (= profil courant),
   aucune régression (chapitre, nœud, XP, combats gagnés, compétences). Log `[ShonenClash][Story]`.
 - Captures : `01-dialogue.png`, `02-tutoriel.png`, `03-phase2.png` (si la phase 2 survient), `04-recompense.png`,
-  `05-fin-chapitre.png`, `06-histoire-final.png`.
+  `05-fin-chapitre.png`, `06-histoire-final.png`, `07-carte-titre.png` (première carte-titre), `08-fin-histoire.png`
+  (après `final_end`).
 - `story-results.json` : `ok`, `chapters` (id, terminé, nœuds parcourus / total, combats gagnés / perdus / relancés,
   étapes de tutoriel passées de force, durée), `profileLevel`, `profileXp`, `skillsUnlocked`, `currentChapter`,
   `saveRoundTrips`, `saveRoundTripsOk`, `captures`, `warnings`, `errors` (erreurs et exceptions Unity). Sortie 0 si ok, 1 sinon.
@@ -133,6 +158,6 @@ rapide lancé depuis l'accueil).
   compétence même sans prérequis, mais son coût compte dans les points dépensés. Avec la courbe actuelle le héros a
   largement les points (niveau ~11 au début de l'arc 1). Proposition : `PlayerProfile.GrantSkill(id)` qui exclut les
   compétences offertes du coût (côté Progression).
-- Pas de rejeu des combats déjà gagnés ni de réinitialisation depuis l'écran (`StoryRunner.ResetProgress()` existe).
+- Pas de réinitialisation depuis l'écran (`StoryRunner.ResetProgress()` existe).
 - L'interface n'a pas été vue dans Unity (agent sans éditeur) : tailles et positions à vérifier sur appareil, en
   particulier la largeur des colonnes de l'arbre sur un écran 4:3.
