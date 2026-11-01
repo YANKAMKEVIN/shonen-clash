@@ -13,19 +13,26 @@ namespace ShonenClash.Game.Net
     /// Propriétaire unique du réseau local, persistant d'une scène à l'autre (<c>DontDestroyOnLoad</c>) :
     /// sockets UDP, session (<see cref="HostSession"/> ou <see cref="ClientSession"/>), découverte LAN, verrou multicast Android.
     /// <list type="bullet">
-    /// <item><c>FixedUpdate</c> : <see cref="NetSession.Tick"/> exactement une fois par tick (1/60 s). Ordre d'exécution
-    /// −200 : la session reçoit les intentions / états AVANT que l'arène simule (pont <see cref="NetMatchBridge"/>).</item>
-    /// <item><c>Update</c> : découverte LAN (lecture des beacons), suivi de la purge des sessions terminées.</item>
+    /// <item><c>Update</c> (ordre d'exécution −200, avant l'arène) : accumulateur à pas fixe en temps RÉEL
+    /// (<c>Time.unscaledDeltaTime</c>) et <see cref="NetSession.Tick"/> exactement une fois par pas de 1/60 s, comme la
+    /// boucle de <c>MatchManager</c> (elle aussi dans <c>Update</c>) : la session reçoit intentions / états AVANT que l'arène
+    /// simule. Temps réel car le ralenti de la cinématique d'ultime baisse <c>Time.timeScale</c> (et ralentirait FixedUpdate,
+    /// donc les pings et les états) ; au plus <see cref="MaxTicksPerFrame"/> pas par image (gel, chargement).</item>
+    /// <item>Puis découverte LAN (lecture des beacons) et purge des sessions terminées.</item>
     /// <item>Nettoyage : <see cref="Shutdown"/> (Bye, fermeture des sockets) au retour au menu, à la fermeture de
     /// l'application et à la destruction.</item>
     /// </list>
-    /// Tout se passe sur le thread principal ; les événements sont levés pendant <c>FixedUpdate</c>.
-    /// Pas de <c>Time.timeScale = 0</c> en PvP : sans tick, l'autre téléphone expire au bout de 3 s.
+    /// Tout se passe sur le thread principal ; les événements sont levés pendant <c>Update</c> du NetRunner.
+    /// L'application en pause (téléphone verrouillé) ne tique plus : l'autre téléphone expire au bout de 3 s.
     /// </summary>
     [DefaultExecutionOrder(-200)]
     public sealed class NetRunner : MonoBehaviour
     {
         public static NetRunner Instance { get; private set; }
+        /// <summary>Pas réseau maximum rattrapés en une image (0,25 s).</summary>
+        public const int MaxTicksPerFrame = 15;
+
+        float _accumulator;
 
         UdpChannel _gameChannel;
         UdpChannel _discoveryChannel;
@@ -81,7 +88,7 @@ namespace ShonenClash.Game.Net
         /// <summary>Fin du compte à rebours : combat (état Fighting).</summary>
         public event Action FightStarted;
         public event Action<MatchEndMessage> MatchEnded;
-        /// <summary>Après chaque <see cref="NetSession.Tick"/> (dt du tick), pour le pont arène.</summary>
+        /// <summary>Après chaque <see cref="NetSession.Tick"/> (dt du tick), pour le pont arène (envoi des intentions du client).</summary>
         public event Action<float> SessionTicked;
 
         /// <summary>Renvoie l'instance, en la créant au besoin.</summary>
@@ -235,9 +242,23 @@ namespace ShonenClash.Game.Net
 
         // ---- Boucles ---------------------------------------------------------------------------------------------
 
-        void FixedUpdate()
+        void Update()
         {
-            float dt = Time.fixedDeltaTime;
+            const float dt = MatchModel.FixedStep;
+            _accumulator += Mathf.Min(Time.unscaledDeltaTime, dt * MaxTicksPerFrame);
+            int ticks = 0;
+            while (_accumulator >= dt && ticks < MaxTicksPerFrame)
+            {
+                _accumulator -= dt;
+                ticks++;
+                Step(dt);
+            }
+            if (ticks >= MaxTicksPerFrame) _accumulator = 0f;
+            Discovery?.Tick(Time.unscaledDeltaTime);
+        }
+
+        void Step(float dt)
+        {
             if (Session != null)
             {
                 Session.Tick(dt);
@@ -253,11 +274,6 @@ namespace ShonenClash.Game.Net
                     _flushing.RemoveAt(i);
                 }
             }
-        }
-
-        void Update()
-        {
-            Discovery?.Tick(Time.unscaledDeltaTime);
         }
 
         void OnApplicationQuit() => HardShutdown();

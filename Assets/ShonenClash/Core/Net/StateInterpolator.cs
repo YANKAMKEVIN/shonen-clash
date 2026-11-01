@@ -30,6 +30,11 @@ namespace ShonenClash.Core.Net
         public int SnapCount { get; private set; }
         /// <summary>Avancement de l'interpolation en cours, de 0 à 1.</summary>
         public float Alpha => _count < 2 || _span <= 0f ? 1f : Clamp01(_elapsed / _span);
+        /// <summary>
+        /// Retard (s) de l'affichage sur l'état le plus récent : à soustraire d'un temps porté par l'état
+        /// (temps de cinématique, temps dans l'état) pour le caler sur les positions interpolées.
+        /// </summary>
+        public float Lag => _count < 2 ? 0f : (1f - Alpha) * _span;
 
         public void Reset()
         {
@@ -97,7 +102,7 @@ namespace ShonenClash.Core.Net
         public Planar ProjectilePosition(in NetProjectileState p)
         {
             if (_count < 2 || !p.Alive) return p.Position;
-            float behind = (1f - Alpha) * _span;
+            float behind = Lag;
             return new Planar(p.Position.X - p.Direction.X * p.Speed * behind, p.Position.Z - p.Direction.Z * p.Speed * behind);
         }
 
