@@ -1,6 +1,5 @@
 using ShonenClash.Game.Audio;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace ShonenClash.Game.Flow
 {
@@ -37,7 +36,7 @@ namespace ShonenClash.Game.Flow
         {
             GameSession.LastOutcome = default;
             GameSession.IsConfigured = true;
-            SceneManager.LoadScene(GameSession.ArenaScene);
+            SceneFlow.Load(GameSession.ArenaScene);
         }
     }
 }

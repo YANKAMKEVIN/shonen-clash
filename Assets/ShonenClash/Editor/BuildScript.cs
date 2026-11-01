@@ -27,6 +27,7 @@ namespace ShonenClash.EditorTools
         {
             EnsureScene();
             ConfigurePlayer();
+            Branding.GenerateIcons();   // icône et écran de démarrage générés par code (idempotent)
             EnsureAlwaysIncludedShaders();
             AssetDatabase.SaveAssets();
             Debug.Log("[ShonenClash] Projet configuré");
@@ -186,12 +187,14 @@ namespace ShonenClash.EditorTools
         {
             PlayerSettings.companyName = "Kevin Yankam";
             PlayerSettings.productName = "Shonen Clash";
-            PlayerSettings.bundleVersion = "0.1.0";
+            PlayerSettings.bundleVersion = "0.2.0";   // affichée sur l'accueil via Application.version
             PlayerSettings.Android.forceInternetPermission = true; // PvP local sur Wi-Fi
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, BundleId);
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, BundleId);
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, BundleId);
-            PlayerSettings.Android.bundleVersionCode = Math.Max(1, PlayerSettings.Android.bundleVersionCode);
+            PlayerSettings.Android.bundleVersionCode = Math.Max(2, PlayerSettings.Android.bundleVersionCode);
+            int.TryParse(PlayerSettings.iOS.buildNumber, out int iosBuild);
+            PlayerSettings.iOS.buildNumber = Math.Max(2, iosBuild).ToString();
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.colorSpace = ColorSpace.Linear;
             // Paysage uniquement (décision du 1er novembre 2026).
@@ -205,8 +208,7 @@ namespace ShonenClash.EditorTools
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.resizableWindow = true;
             PlayerSettings.runInBackground = true;
-            PlayerSettings.SplashScreen.showUnityLogo = true;
-            PlayerSettings.SplashScreen.backgroundColor = new Color(0.03f, 0.03f, 0.06f);
+            // Écran de démarrage : réglé par Branding.GenerateIcons (logo du jeu 2 s, fond violet nuit).
         }
     }
 }
