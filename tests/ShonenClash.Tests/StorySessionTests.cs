@@ -264,7 +264,7 @@ namespace ShonenClash.Tests
             StoryBattleSetup ombre = s.PrepareBattle();
             Assert.That(ombre.ArenaId, Is.EqualTo("noyau"));
             Assert.That(ombre.OpponentId, Is.EqualTo("ombre_noyau"));
-            Assert.That(ombre.AiLevel, Is.EqualTo(AiLevel.Hard));
+            Assert.That(ombre.AiLevel, Is.EqualTo(AiLevel.Normal));
             Assert.That(ombre.OpponentDamageFactor, Is.EqualTo(0.9f));
             Assert.That(s.Profile.IsSkillUnlocked("noyau_forme_finale"), Is.True, "la forme finale précède l'Ombre");
         }
