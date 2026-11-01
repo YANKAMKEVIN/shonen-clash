@@ -165,6 +165,7 @@ namespace ShonenClash.Game.Net
             _runner.MatchEnded += OnSessionMatchEnded;
             _session.RematchRequested += OnRemoteRematch;
 
+            if (match.Hud != null) match.Hud.SetLocalSlot(LocalSlot); // panneau du joueur local à gauche
             BuildOverlay();
             HijackPauseButton();
             Debug.Log($"[ShonenClash][Net] Arène réseau : {(IsHost ? "hôte" : "client")}, slot local {LocalSlot}, état {_session.State}");
