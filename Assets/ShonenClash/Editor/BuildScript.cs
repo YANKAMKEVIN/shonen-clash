@@ -19,6 +19,7 @@ namespace ShonenClash.EditorTools
     {
         const string ScenePath = "Assets/ShonenClash/Scenes/Arena.unity";
         const string MaterialPath = "Assets/ShonenClash/Materials/Base.mat";
+        const string MenuScenePath = "Assets/ShonenClash/Scenes/Menu.unity";
         const string BundleId = "com.kevinyankam.shonenclash";
 
         [MenuItem("Shonen Clash/Configurer le projet")]
@@ -105,8 +106,19 @@ namespace ShonenClash.EditorTools
                 }
             }
 
-            var scenes = EditorBuildSettings.scenes.Where(s => File.Exists(s.path)).ToList();
-            if (!scenes.Any(s => s.path == ScenePath)) scenes.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
+            if (!File.Exists(MenuScenePath))
+            {
+                var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                var app = new GameObject("ShonenClashMenu");
+                var boot = app.AddComponent<ShonenClash.Game.Flow.MenuBootstrap>();
+                boot.BaseMaterial = mat;
+                EditorSceneManager.SaveScene(scene, MenuScenePath);
+            }
+
+            // Ordre : Menu (scène 0, point d'entrée), puis Arena.
+            var scenes = EditorBuildSettings.scenes.Where(s => File.Exists(s.path) && s.path != ScenePath && s.path != MenuScenePath).ToList();
+            scenes.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
+            scenes.Insert(0, new EditorBuildSettingsScene(MenuScenePath, true));
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
