@@ -86,6 +86,8 @@ namespace ShonenClash.Game.Flow
             GameSession.ButtonScale = o.ButtonScale;
             GameSession.Vibration = o.VibrationEnabled;
             AudioDirector.SfxVolume = o.SfxVolume;
+            MusicDirector.Volume = o.MusicVolume;
+            MusicDirector.Enabled = o.MusicVolume > 0.001f;
             // Relais vers l'arène (le HUD et les vibrations lisent ces réglages statiques).
             HudController.ButtonScale = o.ButtonScale;
             HudController.ShowFps = GameSession.ShowFps;
@@ -147,6 +149,7 @@ namespace ShonenClash.Game.Flow
             MenuPrefs.EnsureLoaded();
             ApplyOptions();
             AudioDirector.Warmup();
+            MusicDirector.Play(MusicThemes.Menu, 0.5f);
             BuildMenu();
         }
 

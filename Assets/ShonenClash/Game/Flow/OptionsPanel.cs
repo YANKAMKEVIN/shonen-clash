@@ -16,7 +16,7 @@ namespace ShonenClash.Game.Flow
         const float PreviewBase = 150f;
 
         static UiToggle _vibration, _fps;
-        static UiSlider _buttonSize, _volume;
+        static UiSlider _buttonSize, _volume, _music;
         static RectTransform _previewDisc;
         static Text _previewText;
 
@@ -72,6 +72,17 @@ namespace ShonenClash.Game.Flow
                 });
             StretchFull(_volume.Row);
 
+            _music = UiKit.Slider(list.AddItem("Musique", 96f), "Slider", "MUSIQUE", 0f, 100f, Mathf.Round(o.MusicVolume * 100f), true,
+                v => ((int)v).ToString(CultureInfo.InvariantCulture) + " %",
+                v =>
+                {
+                    MenuBootstrap.Profile.Options.MusicVolume = v / 100f;
+                    MenuBootstrap.ApplyOptions();
+                    MenuBootstrap.MarkProfileDirty();
+                },
+                () => MenuBootstrap.SaveProfile());
+            StretchFull(_music.Row);
+
             _fps = UiKit.Toggle(list.AddItem("Fps", 96f), "Toggle", "AFFICHER LES FPS", GameSession.ShowFps, v =>
             {
                 GameSession.ShowFps = v;
@@ -123,6 +134,7 @@ namespace ShonenClash.Game.Flow
             _vibration.SetValue(o.VibrationEnabled);
             _buttonSize.SetValue(Mathf.Round(o.ButtonScale * 20f), false);
             _volume.SetValue(Mathf.Round(o.SfxVolume * 100f), false);
+            _music.SetValue(Mathf.Round(o.MusicVolume * 100f), false);
             _fps.SetValue(GameSession.ShowFps);
             ApplyPreview();
             MenuBootstrap.SetBackgroundAccent(UiKit.Accent);

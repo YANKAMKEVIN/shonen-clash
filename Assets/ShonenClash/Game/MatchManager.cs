@@ -208,6 +208,8 @@ namespace ShonenClash.Game
             AudioDirector.Sfx(winner < 0 ? SfxId.Ko : winner == LocalSlot ? SfxId.Victory : SfxId.Defeat, 1f, 0f);
             Debug.Log($"[ShonenClash] Fin du set : {Describe()} ; manches {outcome.P1Rounds}-{outcome.P2Rounds} ; {outcome.DurationSeconds:0.0} s");
             _resultDelay = 1.6f;
+            if (outcome.Draw) MusicDirector.Stop(0.5f);
+            else MusicDirector.Play((outcome.P1Won ? 0 : 1) == LocalSlot ? MusicThemes.Victory : MusicThemes.Defeat, 0.3f);
             Finished?.Invoke(outcome);
         }
 

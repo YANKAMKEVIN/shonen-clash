@@ -69,9 +69,11 @@ namespace ShonenClash.Core.Progression
         public const float MaxButtonScale = 1.3f;
         public const float DefaultButtonScale = 1f;
         public const float DefaultSfxVolume = 0.8f;
+        public const float DefaultMusicVolume = 0.5f;
 
         float _buttonScale = DefaultButtonScale;
         float _sfxVolume = DefaultSfxVolume;
+        float _musicVolume = DefaultMusicVolume;
 
         public bool VibrationEnabled { get; set; } = true;
 
@@ -87,6 +89,13 @@ namespace ShonenClash.Core.Progression
         {
             get => _sfxVolume;
             set => _sfxVolume = Clamp(value, 0f, 1f, DefaultSfxVolume);
+        }
+
+        /// <summary>Volume de la musique (0 = coupée).</summary>
+        public float MusicVolume
+        {
+            get => _musicVolume;
+            set => _musicVolume = Clamp(value, 0f, 1f, DefaultMusicVolume);
         }
 
         static float Clamp(float value, float min, float max, float fallback)

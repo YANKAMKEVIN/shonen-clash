@@ -82,6 +82,7 @@ namespace ShonenClash.Game
 
             // --- Arène ------------------------------------------------------------------
             Arena = ArenaBuilder.Build(ArenaTheme.ForId(arenaId), ArenaHalfSize, BaseMaterial);
+            MusicDirector.Play(GameSession.Mode == GameMode.Story && GameSession.StoryChapterId == "final" ? MusicThemes.Final : arenaId, 1f);
 
             // --- Combattants --------------------------------------------------------------
             FighterModel m1 = d1.CreateFighter(FighterController.ToPlanar(SpawnA));
