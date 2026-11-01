@@ -96,7 +96,8 @@ namespace ShonenClash.Tests
         public void Guard_reduces_damage_and_keeps_guard()
         {
             var f = NewFighter();
-            f.Tick(new FighterIntent { GuardHeld = true }, Forward, Dt);
+            // Garde maintenue au-delà de la fenêtre de garde parfaite (0,12 s).
+            Advance(f, new FighterIntent { GuardHeld = true }, 0.3f);
             Assert.That(f.State, Is.EqualTo(FighterState.Guard));
             var outcome = f.ReceiveHit(100f, -Forward, 3f); // coup venant de devant
             Assert.That(outcome, Is.EqualTo(HitOutcome.Blocked));
