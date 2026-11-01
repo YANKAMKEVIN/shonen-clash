@@ -45,6 +45,8 @@ avec captures. Ce qui n'a pas pu l'être est listé en fin de document pour les 
   sauvegarde identiques, 0 erreur Unity (`Logs/story-w3`). Relance après correctifs et nouvelle courbe d'XP
   (`Logs/story-w3b`) : `ok`, 8/8 et 13/13 nœuds, héros niveau 12 avec 11 points de compétence en fin d'arc 1,
   22 allers-retours de sauvegarde, écran Histoire final correct (chapitres terminés, « Arc 2 : bientôt »).
+- Dernière passe après l'équilibrage du roster (`Logs/story-final2`) : `ok`, 1 seule relance (arc1_c4) ; le combat 5 de
+  l'arc 1 (Goku) a été ramené en IA Normal car l'IA Difficile le perdait 4 fois de suite après l'équilibrage.
 - Correctifs issus du test : rapport d'autotest, écran Histoire vide au retour d'arène (menu), scène de dialogue
   opaque, courbe d'XP (le héros atteignait le plafond du chapitre dès le premier combat).
 
