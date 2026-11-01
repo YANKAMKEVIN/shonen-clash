@@ -36,6 +36,12 @@ namespace ShonenClash.Game.Story
         /// <summary>Stockage du profil propre au directeur (seulement si <see cref="UseMenuProfile"/> est faux).</summary>
         public static Func<ISaveStore> SaveStoreFactory = () => new InMemorySaveStore();
 
+        /// <summary>
+        /// Stockage imposé (autotest d'histoire) : prioritaire sur <see cref="SaveStoreFactory"/>, que le menu remplace
+        /// à chaque chargement. Avec <see cref="UseMenuProfile"/> = faux, la vraie sauvegarde n'est jamais touchée.
+        /// </summary>
+        public static ISaveStore StoreOverride;
+
         public const int OverlaySortingOrder = 100;
 
         static StoryRunner _instance;
@@ -73,6 +79,29 @@ namespace ShonenClash.Game.Story
                 return _session;
             }
         }
+        /// <summary>Dépôt du profil propre (null tant qu'il n'est pas chargé ou si le profil du menu est utilisé).</summary>
+        public ProfileRepository OwnRepository => _repository;
+
+        /// <summary>Racine de la surimpression (écrans du directeur), null avant le premier écran.</summary>
+        public RectTransform OverlayRoot => _overlay;
+
+        /// <summary>
+        /// Clique (par code) sur le premier bouton actif de la surimpression dont le nom figure dans la liste
+        /// (autotest). Renvoie le nom du bouton cliqué, ou null.
+        /// </summary>
+        public string ClickOverlayButton(params string[] names)
+        {
+            if (_overlay == null) return null;
+            foreach (string name in names)
+                foreach (UnityEngine.UI.Button b in _overlay.GetComponentsInChildren<UnityEngine.UI.Button>(false))
+                    if (b.name == name && b.interactable)
+                    {
+                        b.onClick.Invoke();
+                        return name;
+                    }
+            return null;
+        }
+
         /// <summary>Un écran du directeur (dialogue, récompense, résultat) est affiché.</summary>
         public bool IsShowingOverlay
         {
@@ -122,8 +151,9 @@ namespace ShonenClash.Game.Story
 
         void LoadProfile()
         {
-            ISaveStore store = null;
-            try { store = SaveStoreFactory?.Invoke(); }
+            ISaveStore store = StoreOverride;
+            if (store == null)
+                try { store = SaveStoreFactory?.Invoke(); }
             catch (Exception e) { Debug.LogWarning("[Histoire] Stockage indisponible, sauvegarde en mémoire : " + e.Message); }
             _repository = new ProfileRepository(store ?? new InMemorySaveStore());
             ProfileLoadResult loaded = _repository.Load();

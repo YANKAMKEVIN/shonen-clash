@@ -82,6 +82,33 @@ Agent p3-story, vague 2. Contenu (prologue, arc 1) : `Core/Story/*Content.cs` et
 - **Sons** : `UiTap` sur tous les boutons, `UiConfirm`, `UiBack`, `DialogueBlip`, `LevelUp`, `Victory`, `Defeat`
   (via `AudioDirector.Sfx`, sans effet en mode silencieux).
 
+## Autotest du mode histoire (`StoryAutotest.cs`)
+
+```
+ShonenClash.app/Contents/MacOS/ShonenClash -shonen-story-autotest <dossier> \
+    [-shonen-story-chapter prologue|arc1_dragonball|all] -logFile <dossier>.log
+```
+
+- Défaut : `prologue`. `all` = prologue puis arc 1 à la suite. Un chapitre seul autre que le prologue y saute par
+  `AdvanceChapter()` (héros au niveau 1, sans les récompenses précédentes).
+- Profil neuf **en mémoire** (`StoryRunner.UseMenuProfile = false`, `StoryRunner.StoreOverride = new InMemorySaveStore()`) :
+  la sauvegarde PlayerPrefs n'est ni lue ni écrite par l'histoire.
+- Enchaînement : écran Histoire → `Continue()` ; répliques avancées toutes les 0,4 s (log : nœud, n° de réplique,
+  locuteur, nombre de caractères) ; tutoriel joué par `TutorialAutoPilot` (déplacement, garde, garde parfaite calée sur
+  le startup du coup du mannequin, dash, combo, technique), étape passée de force après 20 s simulées (avertissement) ;
+  combats : héros piloté par `GameBootstrap.AiFactory` en Hard, `Time.timeScale = 3`, défaite → « Réessayer » au plus
+  3 fois ; récompenses, résultats et fin de chapitre validés en cliquant (par code) leurs boutons.
+- À chaque nœud validé : `ProfileSerializer` aller-retour (relu = identique), dépôt du directeur relu (= profil courant),
+  aucune régression (chapitre, nœud, XP, combats gagnés, compétences). Log `[ShonenClash][Story]`.
+- Captures : `01-dialogue.png`, `02-tutoriel.png`, `03-phase2.png` (si la phase 2 survient), `04-recompense.png`,
+  `05-fin-chapitre.png`, `06-histoire-final.png`.
+- `story-results.json` : `ok`, `chapters` (id, terminé, nœuds parcourus / total, combats gagnés / perdus / relancés,
+  étapes de tutoriel passées de force, durée), `profileLevel`, `profileXp`, `skillsUnlocked`, `currentChapter`,
+  `saveRoundTrips`, `saveRoundTripsOk`, `captures`, `warnings`, `errors` (erreurs et exceptions Unity). Sortie 0 si ok, 1 sinon.
+- Non couvert : interactions tactiles réelles (boutons cliqués par code, pas de raycast), arbre de compétences et
+  équipement (aucun achat), « Quitter » du tutoriel, relance de l'appli (la persistance testée est celle du
+  `ISaveStore` en mémoire, pas PlayerPrefs sur disque), lisibilité des écrans (à juger sur les captures).
+
 ## À vérifier à l'exécution (pas vu dans Unity)
 
 - Prologue de bout en bout : dialogue → tutoriel (5 étapes, la garde parfaite de l'arc 1 avec les coups lourds du
