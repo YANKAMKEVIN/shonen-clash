@@ -25,7 +25,7 @@ avec captures. Ce qui n'a pas pu l'être est listé en fin de document pour les 
   touches simulées, aucune exception (captures `a17-arena1`, `a17-atk`, `a17-garde`).
 - Aperçu visuel : 5 arènes thématisées, 11 mannequins, poses lisibles (`Logs/preview-w1`).
 
-## P2 — versus IA (vérifié en partie)
+## P2 — versus IA (vérifié)
 
 - Menus sur A17 : accueil, sélection (grille 9 persos, IA, arène, manches, timer), options, écran PvP ; retour d'arène
   avec panneau « Dernier combat ».
@@ -33,7 +33,9 @@ avec captures. Ce qui n'a pas pu l'être est listé en fin de document pour les 
   (voir `Core/Ai/README.md`).
 - Endurance Mac (`-shonen-autotest-soak`, ×3) : 20 sets IA contre IA sur les 9 persos et les 5 arènes, 20/20 terminés,
   0 erreur, mémoire stable 175–182 Mo, 59,4 fps (`Logs/soak-mac`).
-- Endurance sur le Galaxy A17 (vitesse réelle) : voir `Logs/soak-a17`.
+- Endurance sur le Galaxy A17 (vitesse réelle, ~10 min) : 20/20 sets terminés, 0 erreur, 60,1 fps de moyenne (creux
+  au chargement de scène), mémoire 146–164 Mo stable (`Logs/soak-a17`). Mêmes vainqueurs et mêmes durées simulées
+  que sur Mac : la simulation est déterministe entre appareils.
 
 ## P3 — histoire (vérifié)
 
