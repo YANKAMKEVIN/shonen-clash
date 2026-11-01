@@ -29,8 +29,9 @@ avec captures. Ce qui n'a pas pu l'être est listé en fin de document pour les 
 
 - Menus sur A17 : accueil, sélection (grille 9 persos, IA, arène, manches, timer), options, écran PvP ; retour d'arène
   avec panneau « Dernier combat ».
-- IA par archétype : 3 niveaux, Difficile bat Facile 20/20 pour chaque perso ; équilibrage des fiches en cours
-  (voir `Core/Ai/README.md`).
+- IA par archétype : 3 niveaux, Difficile bat Facile 20/20 pour chaque perso. Fiches du roster rééquilibrées par
+  simulation (100 sets par paire) : tous les persos entre 46 et 58 % en Normal (Gaara 12 % → 49 %, Naruto 71 % → 48 %),
+  aucune paire au-delà de 70/30, set moyen 73 s (`Core/Ai/README.md`). Difficile et Facile ne sont équilibrés qu'à moitié.
 - Endurance Mac (`-shonen-autotest-soak`, ×3) : 20 sets IA contre IA sur les 9 persos et les 5 arènes, 20/20 terminés,
   0 erreur, mémoire stable 175–182 Mo, 59,4 fps (`Logs/soak-mac`).
 - Endurance sur le Galaxy A17 (vitesse réelle, ~10 min) : 20/20 sets terminés, 0 erreur, 60,1 fps de moyenne (creux
