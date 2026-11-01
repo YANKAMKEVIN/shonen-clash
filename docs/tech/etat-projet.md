@@ -35,10 +35,26 @@ Fan game perso (jamais publié) de combat **arène 3D** mobile réunissant Drago
 Assets/ShonenClash/
   Core/    ShonenClash.Core   C# pur, sans UnityEngine : Planar, FighterIntent/IIntentSource,
                               FighterStats, FighterModel (FSM), CombatResolver, MatchModel, SimpleAi
-  Game/    ShonenClash.Game   Unity : GameBootstrap (construit tout au lancement), FighterController,
-                              PlayerIntentSource (Input System, chemins <Gamepad> + clavier),
-                              ArenaCamera (Cinemachine), HudController (uGUI + OnScreenStick/Button),
-                              MatchManager, PerfLogger, AutotestRunner, CharacterDef (SO)
+  Game/    ShonenClash.Game   Unity :
+    *.cs (racine)             GameBootstrap (lit GameSession, construit arène + persos du roster + caméra + HUD,
+                              AiFactory, OnMatchCreated), MatchManager (SetModel à pas fixe dans Update,
+                              événements -> retours, pause, fin de set, SimulationEnabled pour le client PvP),
+                              FighterController (mannequin + animateur, aura, traînée, ApplyExternalState),
+                              PlayerIntentSource (Input System : stick, ATK, DASH, GARDE, T1-T3, ULTI),
+                              ArenaCamera (Cinemachine, recul sur projectiles), PerfLogger (fps, draw calls),
+                              AutotestRunner, PreviewRunner, CharacterDef (SO, inutilisé depuis P1)
+    Combat/                   ProjectileView (boules / rayons, pool), UltimateDirector (cinématique d'ultime :
+                              séquenceur piloté par CinematicProgress, caméra dédiée, ralenti de rendu),
+                              CombatEventRouter (MatchEvent -> VFX, sons, vibrations, HUD), FighterSetup
+                              (techniques équipées, facteurs PV/dégâts), Haptics, CombatPalette
+    Hud/                      HudController (barres, ultime 3 crans, garde, combo/rang, timer, bannières,
+                              bandeau d'ultime, pause, résultat ; ShowBanner/ShowHint/SetControlsVisible),
+                              FighterPanel, TouchControls (stick flottant FloatingStick, ATK/DASH/GARDE,
+                              T1-T3, ULTI), UiKit (namespace ShonenClash.Game.Ui)
+    Visual/                   mannequin procédural (MannequinRig, MannequinAnimator, MannequinActionMapper…)
+    Art/                      shaders toon, ArenaBuilder/ArenaTheme, HitVfx, AuraFactory, EnergyBeam
+    Audio/                    sons synthétisés (AudioDirector, SfxId)
+    Flow/                     GameSession (contrat menu <-> arène), MenuShell, MenuBootstrap
   Editor/  ShonenClash.Editor BuildScript (Setup, BuildAndroid, BuildMac)
   Scenes/Arena.unity          un seul objet « ShonenClash » avec GameBootstrap + matériau de référence
   Materials/Base.mat          URP Lit de référence (garantit le shader dans le build)
@@ -70,8 +86,17 @@ $U -batchmode -quit -projectPath ~/dev/shonen-clash -buildTarget Android -execut
 ~/Library/Android/sdk/platform-tools/adb -s <serial> logcat -s Unity | grep ShonenClash   # fps toutes les 5 s, fin de round
 ```
 
-Options de lancement : `-shonen-ai easy|normal|hard` (niveau de l'IA adverse), `-shonen-autotest <dossier>` (deux IA, Mac).
-Clavier sur Mac : WASD ou flèches = déplacement, J = attaque, K = dash, L = garde.
+Options de lancement (ignorées quand le menu a configuré `GameSession`) :
+- `-shonen-ai easy|normal|hard` : niveau de l'IA adverse (P2).
+- `-shonen-p1 <id>`, `-shonen-p2 <id>` : persos du roster (défaut `kevin` contre `goku`).
+- `-shonen-arena <id>` : `noyau` (défaut), `terres_ki`, `foret_ninja`, `soul_society`, `pont_navire`.
+- `-shonen-autotest <dossier>` : deux IA du roster sur un set complet accéléré ×3, captures (`01-intro`, `02-combat`,
+  `03-technique`, `04-ultime` si une cinématique survient, `05-resultat`), `results.json` (ok, erreurs, vainqueur, manches,
+  techniques, ultimes lancés/réussis, cinématiques, fps min, draw calls max) et code de sortie 0/1.
+- `-shonen-preview <dossier>` : captures des 5 arènes et des mannequins, sans combat.
+
+Clavier sur Mac : WASD ou flèches = déplacement, J = attaque (maintenir = coup lourd), K = dash (pendant un hitstun :
+substitution), L = garde, U / I / O = techniques T1 / T2 / T3, P = ultime.
 
 ### Pièges connus
 

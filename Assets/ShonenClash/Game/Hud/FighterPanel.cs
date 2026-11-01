@@ -132,7 +132,11 @@ namespace ShonenClash.Game.Ui
             if (full != _ultiFull)
             {
                 _ultiFull = full;
-                for (int i = 0; i < 3; i++) _ulti[i].color = full ? UltiOn : UltiOff;
+                for (int i = 0; i < 3; i++)
+                {
+                    _ulti[i].color = full ? UltiOn : UltiOff;
+                    _ulti[i].canvasRenderer.SetColor(Color.white);
+                }
             }
             if (full)
             {

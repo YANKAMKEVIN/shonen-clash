@@ -67,8 +67,8 @@ namespace ShonenClash.Game.Ui
             zone.offsetMax = Vector2.zero;
             var hit = zone.gameObject.AddComponent<Image>();
             hit.sprite = UiKit.White;
+            // Transparente mais rendue (sans cullTransparentMesh) : le GraphicRaycaster ignore les graphiques non dessinés.
             hit.color = new Color(1f, 1f, 1f, 0f);
-            hit.canvasRenderer.cullTransparentMesh = true;
             hit.raycastTarget = true;
 
             Vector2 rest = new Vector2(250f, 230f) * s;

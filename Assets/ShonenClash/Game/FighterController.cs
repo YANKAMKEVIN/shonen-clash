@@ -158,7 +158,8 @@ namespace ShonenClash.Game
             // (contour compris) pour que chaque emplacement de couleur soit cel-shadé. Repli URP Lit si le shader manque.
             MannequinLook look = CharacterLook.ForId(CharacterId, EnergyColor);
             Material template = ToonMaterials.Toon(Color.white, null, OutlineWidth, baseMaterial);
-            Rig = MannequinRig.Create(transform, look, template != null ? template : baseMaterial);
+            ToonMaterials.SetOutlineColor(template, new Color(0.04f, 0.03f, 0.07f, 1f));
+            Rig =MannequinRig.Create(transform, look, template != null ? template : baseMaterial);
             if (template != null) Destroy(template);
             _height = Rig != null ? Rig.Height : 1.8f;
             if (Rig != null)
