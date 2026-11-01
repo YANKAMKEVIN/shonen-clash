@@ -1,6 +1,6 @@
 # Shonen Clash — état du projet
 
-Dernière mise à jour : 1er novembre 2026 (fin de l'exécution autonome P1 → P4, en attente des retours de Kevin).
+Dernière mise à jour : 1er novembre 2026 (P1 → P4 livrés, puis phase « suite » : arcs 2 à 4 + final, compétences du héros, polish, musique, iOS simulateur ; en attente des retours de Kevin).
 
 ## En une phrase
 
@@ -43,14 +43,16 @@ Assets/ShonenClash/
                               TechniqueDef (Projectile/Zone/Rush), ProjectileModel, CombatResolver, MatchModel
                               (round, projectiles, cinématique d'ultime, événements), SetModel (manches, mort subite),
                               MatchEvent, CharacterData + Roster (9 persos + 2 boss), HeroTechniques (arbre du héros),
+                              HeroSkillEffects (effets réels des compétences : aura, forme libérée, haki, forme finale…),
                               SimpleAi (repli)
     Ai/                       ArchetypeAi (5 archétypes × 3 niveaux, boss phase 2), AiSettings, MatchSimulator (lots)
     Net/                      UdpChannel/LoopbackNetwork, NetProtocol/NetWriter/NetReader, IntentCodec, NetMatchState,
                               NetStateBuilder, HostSession/ClientSession, StateInterpolator, LanDiscovery/LanBeacon
     Progression/              PlayerProfile, XpCurve, LevelCaps, XpRewards, SkillTree, ISaveStore, ProfileSerializer
                               (JSON maison), ProfileRepository
-    Story/                    StoryCatalog (prologue + arc 1), nœuds (Dialogue, Battle, Tutorial, Reward, ChapterEnd),
-                              StorySession, TutorialEvaluator, TrainingDummyIntent
+    Story/                    StoryCatalog (6 chapitres : prologue, arcs 1 à 4, final ; un fichier *Content.cs chacun),
+                              nœuds (Dialogue, Battle, Tutorial, Reward, ChapterEnd), StorySession, TutorialEvaluator,
+                              TrainingDummyIntent
   Game/    ShonenClash.Game   Unity, tout construit par code
     *.cs (racine)             GameBootstrap (lit GameSession, construit arène + persos + caméra + HUD, AiFactory,
                               OnMatchCreated), MatchManager (pas fixe dans Update, événements, pause, fin de set,
@@ -58,16 +60,19 @@ Assets/ShonenClash/
                               PlayerIntentSource (stick, ATK, DASH, GARDE, T1-T3, ULTI ; substitution = DASH en hitstun),
                               ArenaCamera, PerfLogger, AutotestRunner, PreviewRunner
     Combat/                   ProjectileView, UltimateDirector (séquenceur de cinématique), CombatEventRouter,
-                              FighterSetup, Haptics, CombatPalette
+                              FighterSetup, Haptics, CombatPalette, FeelDirector + FeelSettings (hit-stop visuel,
+                              secousses, ralenti K.O., plans d'intro/victoire ; FeelSettings.Enabled pour tout couper)
     Hud/                      HudController (miroir pour le slot B, zones sûres), FighterPanel, TouchControls, HudKit
     Visual/                   mannequin procédural (MannequinRig, PoseLibrary, MannequinAnimator, CharacterLook, Preview)
     Art/                      ToonMaterials, ArenaBuilder/ArenaTheme (5 thèmes), HitVfx, AuraFactory, EnergyBeam
-    Audio/                    SfxSynth, SfxBank (25 effets), AudioDirector
+    Audio/                    SfxSynth, SfxBank (25 effets), AudioDirector ; MusicSynth/MusicThemes/MusicDirector
+                              (musique procédurale : menu, 5 arènes, final, jingles ; option de volume)
     Flow/                     GameSession (contrat menu <-> arène), MenuShell (registre d'écrans), MenuBootstrap,
                               UiKit, HomePanel, SelectPanel, OptionsPanel, LastFightPanel, MenuPrefs, MenuBackground
     Save/                     PlayerPrefsSaveStore
-    Story/                    StoryRunner (directeur), StoryPanel, DialogueBox, StoryScreens, StoryBattleBridge
-                              (tutoriel, indices, phase 2), StoryAutotest
+    Story/                    StoryRunner (directeur), StoryPanel (6 chapitres, rejeu), DialogueBox, StoryScreens
+                              (carte-titre, récompense, fin d'histoire), StoryBattleBridge (tutoriel, indices, boss 2 phases,
+                              compétences du héros), StoryReplay, StoryAutotest
     Net/                      NetRunner, LocalPvpPanel, NetMatchBridge (hôte/client dans l'arène), NetAutotest,
                               LocalNetworkInfo
   Editor/  ShonenClash.Editor BuildScript (Setup, BuildAndroid, BuildMac, scènes Menu + Arena, matériaux de
@@ -155,11 +160,13 @@ Clavier sur Mac : WASD/flèches = déplacement, J = attaque (maintenir = coup lo
 - [x] **iOS** : build simulateur fonctionnel (menu + combat), `BuildIosDevice` prêt pour un iPhone.
 - [x] **P4** : PvP local Wi-Fi maison (découverte, lobby, hôte/client, interpolation, revanche, déconnexion) vérifié entre le Mac et l'A17 (RTT 33 ms, scores identiques, revanche OK).
 
+- [x] **Suite (1er nov. soir)** : arcs 2 à 4 et final écrits et jouables (47 nœuds, boss à deux phases, autotest 6 chapitres), compétences du héros à effet réel avec leurs visuels, polish du ressenti (hit-stop, caméra, bannières anime, VFX), musique procédurale, build iOS simulateur.
+
 ## Prochaine tâche
 
 1. Retours de Kevin au doigt (voir « Non vérifié » dans `docs/qa/p1-p4-playtest.md`) : ressenti tactile, difficulté, lisibilité, PvP entre deux téléphones.
 2. Confirmer ou revoir les décisions prises sans lui (`docs/tech/plan-p1-p4.md` section 1), en particulier mannequins procéduraux vs Mixamo/VRoid.
-3. Ensuite, selon le GDD : arcs 2 à 4, roster complet jouable en histoire, polish (DA, musique ?), puis iOS.
+3. Ensuite : équilibrage fin d'après ses retours (IA Difficile/Facile par archétype, XP des arcs 2 à 4), iOS sur un vrai iPhone (`BuildIosDevice` + signature), puis éventuellement vrais rigs (Mixamo/VRoid) derrière `IFighterAnimator`.
 
 ## Prompt de reprise (à copier dans une session neuve)
 
