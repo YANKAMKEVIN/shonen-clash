@@ -58,6 +58,16 @@ avec captures. Ce qui n'a pas pu l'être est listé en fin de document pour les 
 - Revanche (`rematch` des deux côtés) : deux sets d'affilée sur la même session, scores identiques des deux côtés,
   RTT 30–32 ms, 0 désynchronisation côté hôte, 3 recalages côté client (remises en place), sortie propre (`Logs/net-w3r`).
 
+## Suite : arcs 2 à 4, final, compétences, polish, musique (vérifié)
+
+- Autotest histoire sur les **six chapitres** (`Logs/story-w7`) : 58 nœuds parcourus, 30 combats gagnés avec 2 relances
+  (boss Byakuya et Ombre du Noyau perdus une fois), héros niveau 40 avec les 9 compétences d'histoire, 0 erreur Unity,
+  captures de la carte-titre et de l'écran de fin. Difficulté retenue : combats hors boss en Normal au plus, boss en
+  Normal (deux phases) sauf Luffy en Difficile atténué.
+- Combat avec le polish du ressenti (hit-stop visuel, secousses, bannières anime, VFX, musique) : autotest Mac vert ;
+  Galaxy A17 : 6 sets IA contre IA à 60 fps, mémoire 164–172 Mo, 0 erreur (`Logs/soak-a17-w6`).
+- Non vu en jeu : visuels des formes du héros (aura, forme libérée, forme finale) et musique à l'oreille.
+
 ## iOS (simulateur, vérifié)
 
 - `BuildScript.BuildIosSimulator` → projet Xcode `Builds/iOS-sim`, compilé avec `xcodebuild` (SDK simulateur, sans
