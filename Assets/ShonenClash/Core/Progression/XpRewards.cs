@@ -51,9 +51,9 @@ namespace ShonenClash.Core.Progression
     /// <summary>XP d'un combat : victoire/défaite, rang de combo, PV restants, niveau d'IA, bonus de première victoire.</summary>
     public static class XpRewards
     {
-        public const int VictoryBase = 100;
-        public const int DefeatBase = 25;
-        public const int FirstVictoryBonusXp = 50;
+        public const int VictoryBase = 70;
+        public const int DefeatBase = 20;
+        public const int FirstVictoryBonusXp = 30;
         /// <summary>Bonus maximal de PV restants, en pourcentage de la base (atteint à 100 % de PV).</summary>
         public const int MaxHpBonusPercent = 25;
 

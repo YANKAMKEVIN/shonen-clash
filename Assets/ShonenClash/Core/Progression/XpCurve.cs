@@ -2,7 +2,7 @@ namespace ShonenClash.Core.Progression
 {
     /// <summary>
     /// Courbe d'XP du héros : niveaux 1 à 40. Courbe douce (quadratique légère), en entiers pour rester déterministe.
-    /// Le total pour atteindre le niveau 40 (~6 600 XP) correspond à une trentaine de combats d'histoire.
+    /// Le total pour atteindre le niveau 40 (7 464 XP) correspond aux 6 chapitres joués (combats et récompenses de nœuds).
     /// </summary>
     public static class XpCurve
     {
@@ -18,7 +18,21 @@ namespace ShonenClash.Core.Progression
                 _cumulative[level + 1] = _cumulative[level] + Raw(level);
         }
 
-        static int Raw(int level) => 25 + 4 * level + level * level / 8;
+        // Réglage : le plafond de chaque chapitre doit être atteint à peu près au boss du chapitre (voir ProgressionPacingTests).
+        // Rampe douce de 20 XP (niveau 1) à 228 XP (niveau 8), +30 XP par niveau ; plateau jusqu'au niveau 12 (arc 1, avec
+        // ses récompenses de 150/250/300 XP) ; ensuite les arcs suivants, plus généreux (IA difficile), se contentent de 205.
+        const int RampStart = 20;
+        const int RampStep = 30;
+        const int Plateau = 228;
+        const int PlateauLastLevel = 12;
+        const int LaterFloor = 205;
+        const int LaterDecline = 9;
+
+        static int Raw(int level)
+        {
+            if (level <= PlateauLastLevel) return System.Math.Min(RampStart + RampStep * (level - 1), Plateau);
+            return System.Math.Max(LaterFloor, Plateau - LaterDecline * (level - PlateauLastLevel));
+        }
 
         /// <summary>XP à gagner pour passer du niveau donné au suivant. 0 au niveau maximal ou hors bornes.</summary>
         public static int XpToNext(int level) => level >= 1 && level < MaxLevel ? Raw(level) : 0;
