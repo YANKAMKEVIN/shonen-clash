@@ -39,7 +39,15 @@ namespace ShonenClash.Core.Net
         /// <summary>Technique ou ultime en cours (null sinon).</summary>
         public string ActiveTechniqueId;
 
+        // Format 3 (compétences du héros, HeroSkillEffects)
+        public bool AuraActive;
+        public float AuraTimeLeft;
+        public bool IsReleased;
+        public float ReleasedTimeLeft;
+        public bool HasFinalForm;
+
         const byte FlagUltimateReady = 1, FlagInvulnerable = 2, FlagPhaseTwo = 4;
+        const byte FlagAura = 1, FlagReleased = 2, FlagFinalForm = 4;
 
         /// <summary>Tout ce que porte la vue (P0 + P1). <see cref="ComboIndex"/> et <see cref="ComboRank"/> n'y sont pas : voir <see cref="FromFighter"/>.</summary>
         public static NetFighterState FromView(in FighterView view)
@@ -66,6 +74,11 @@ namespace ShonenClash.Core.Net
                 TechniqueReadyMask = view.TechniqueReadyMask,
                 ActiveTechniqueId = view.ActiveTechniqueId,
                 PhaseTwoReached = view.PhaseTwoReached,
+                AuraActive = view.AuraActive,
+                AuraTimeLeft = view.AuraTimeLeft,
+                IsReleased = view.IsReleased,
+                ReleasedTimeLeft = view.ReleasedTimeLeft,
+                HasFinalForm = view.HasFinalForm,
                 ComboIndex = -1,
             };
         }
@@ -84,7 +97,8 @@ namespace ShonenClash.Core.Net
         {
             return new FighterView(Position, Facing, State, Phase, Hp, MaxHp, Stamina, StaminaMax, radius, attackReach,
                 Energy, EnergyMax, Ultimate, UltimateReady, GuardGauge, GuardGaugeMax, Combo, Invulnerable, StateTime,
-                TechniqueReadyMask, ActiveTechniqueId, PhaseTwoReached);
+                TechniqueReadyMask, ActiveTechniqueId, PhaseTwoReached,
+                AuraActive, AuraTimeLeft, IsReleased, ReleasedTimeLeft, HasFinalForm);
         }
 
         /// <summary>Vue reconstruite avec le rayon et la portée de la fiche du perso.</summary>
@@ -123,6 +137,14 @@ namespace ShonenClash.Core.Net
             if (PhaseTwoReached) flags |= FlagPhaseTwo;
             w.WriteByte(flags);
             w.WriteString(ActiveTechniqueId, 32);
+            // Format 3 : compétences du héros (9 octets).
+            byte skillFlags = 0;
+            if (AuraActive) skillFlags |= FlagAura;
+            if (IsReleased) skillFlags |= FlagReleased;
+            if (HasFinalForm) skillFlags |= FlagFinalForm;
+            w.WriteByte(skillFlags);
+            w.WriteFloat(AuraTimeLeft);
+            w.WriteFloat(ReleasedTimeLeft);
             // Nouveaux champs : ici, à la fin.
             w.EndBlock(block);
         }
@@ -170,6 +192,19 @@ namespace ShonenClash.Core.Net
             {
                 string id = r.ReadString();
                 s.ActiveTechniqueId = id.Length == 0 ? null : id;
+            }
+            // Format 3 : compétences du héros.
+            if (r.Has(end, 1))
+            {
+                byte skillFlags = r.ReadByte();
+                s.AuraActive = (skillFlags & FlagAura) != 0;
+                s.IsReleased = (skillFlags & FlagReleased) != 0;
+                s.HasFinalForm = (skillFlags & FlagFinalForm) != 0;
+            }
+            if (r.Has(end, 8))
+            {
+                s.AuraTimeLeft = r.ReadFloat();
+                s.ReleasedTimeLeft = r.ReadFloat();
             }
             // Nouveaux champs : ici, chacun gardé par r.Has(end, taille).
             r.EndBlock(end);

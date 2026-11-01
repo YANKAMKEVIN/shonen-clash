@@ -44,8 +44,8 @@ namespace ShonenClash.Core
                 Knockback = 5f, Teleport = true,
             });
 
-            // Aura : explosion courte autour de soi, presque immédiate. Le « buff » est représenté par une zone qui
-            // repousse et remplit la garde adverse (le noyau n'a pas de modificateur de stats temporaire).
+            // Aura : explosion courte autour de soi, presque immédiate, qui repousse et remplit la garde adverse. Avec la
+            // compétence appliquée (HeroSkillEffects), elle lance en plus un buff temporaire à l'ouverture de sa fenêtre.
             Add(new TechniqueDef
             {
                 Id = KiAura, DisplayName = "Aura de ki", Kind = TechniqueKind.Zone, EnergyCost = 30f,
@@ -61,7 +61,8 @@ namespace ShonenClash.Core
                 Knockback = 5f, GuardFill = 25f,
             });
 
-            // Lame libérée : onde de lame à distance, rapide, qui perce un peu la garde.
+            // Lame libérée : onde de lame à distance, rapide, qui perce un peu la garde. Avec la compétence appliquée
+            // (HeroSkillEffects), l'emplacement lance d'abord la libération (BladeRelease), puis l'onde en forme libérée.
             Add(new TechniqueDef
             {
                 Id = ReleasedBlade, DisplayName = "Onde de lame libérée", Kind = TechniqueKind.Projectile, EnergyCost = 35f,
@@ -77,11 +78,28 @@ namespace ShonenClash.Core
                 Knockback = 9f, GuardPierce = 0.3f, Knockdown = true,
             });
 
+            // Libération de la lame (forme libérée) : courte onde de choc qui dégage l'adversaire collé. Même id que l'onde
+            // (événement TechniqueStarted « zanpakuto_liberee », conditions de tutoriel) ; hors de _own et de All.
+            BladeRelease = new TechniqueDef
+            {
+                Id = ReleasedBlade, DisplayName = "Libération de la lame", Kind = TechniqueKind.Zone,
+                EnergyCost = HeroSkillEffects.ReleaseEnergyCost,
+                Startup = 0.25f, Active = 0.1f, Recovery = 0.3f, Damage = 40f, Range = 2.2f, Speed = 0f, Radius = 2.2f,
+                Knockback = 7f,
+            };
+
             _all = new TechniqueDef[Ids.Length];
             for (int i = 0; i < Ids.Length; i++) _all[i] = Get(Ids[i]);
         }
 
         static void Add(TechniqueDef def) => _own.Add(def.Id, def);
+
+        /// <summary>
+        /// Libération de la lame : ce que lance l'emplacement <c>zanpakuto_liberee</c> hors forme libérée quand la
+        /// compétence est appliquée (<see cref="FighterModel.EffectiveTechnique"/>). Zone courte, coût 45 ; à l'ouverture de
+        /// sa fenêtre, le combattant passe en forme libérée. Pas dans <see cref="All"/> (ce n'est pas une technique à équiper).
+        /// </summary>
+        public static readonly TechniqueDef BladeRelease;
 
         /// <summary>Toutes les techniques équipables du héros, dans l'ordre de <see cref="Ids"/>.</summary>
         public static IReadOnlyList<TechniqueDef> All => _all;
