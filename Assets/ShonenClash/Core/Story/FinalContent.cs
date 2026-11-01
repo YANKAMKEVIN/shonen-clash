@@ -63,7 +63,7 @@ namespace ShonenClash.Core.Story
 
                 // 6. Boss : Hard, mais dégâts atténués
                 AsBoss(
-                    Battle("final_boss", "ombre_noyau", "Ombre du Noyau", AiLevel.Hard, Arena,
+                    Battle("final_boss", "ombre_noyau", "Ombre du Noyau", AiLevel.Normal, Arena,
                         new BattleRules { TimerSeconds = 150f, OpponentDamageFactor = 0.9f },
                         "L'Ombre emprunte les quatre mondes : change de rythme.",
                         "Elle tire vite : esquive de côté et ferme l'écart."),
