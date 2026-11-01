@@ -63,6 +63,7 @@ namespace ShonenClash.Game.Net
         }
 
         NetRunner _runner;
+        System.Action _previousBack;
         View _view;
         bool _loadingArena;
         float _anim;
@@ -122,7 +123,6 @@ namespace ShonenClash.Game.Net
         }
 
         static readonly Vector2 Center = new Vector2(0.5f, 0.5f);
-        static readonly Vector2 BottomLeft = Vector2.zero;
 
         void BuildHome(RectTransform v)
         {
@@ -133,7 +133,6 @@ namespace ShonenClash.Game.Net
             NetUi.Button(v, "Join", "REJOINDRE", 52, Center, new Vector2(310f, -40f), new Vector2(540f, 150f), NetUi.Blue, OnJoinClicked);
             NetUi.Text(v, "Hint", "Les deux téléphones doivent être sur le même réseau Wi-Fi (ou sur le point d'accès de l'un des deux).",
                 32, TextAnchor.MiddleCenter, Center, new Vector2(0f, -220f), new Vector2(1300f, 100f)).color = NetUi.Muted;
-            NetUi.Button(v, "Back", "RETOUR", 38, BottomLeft, new Vector2(40f, 40f), new Vector2(280f, 100f), NetUi.Neutral, OnBackToMenu);
         }
 
         void BuildWaiting(RectTransform v)
@@ -174,7 +173,6 @@ namespace ShonenClash.Game.Net
             _joinOwnIp.color = NetUi.Muted;
 
             _joinStatus = NetUi.Text(v, "Status", "", 40, TextAnchor.MiddleCenter, Center, new Vector2(0f, -330f), new Vector2(1300f, 70f));
-            NetUi.Button(v, "Back", "RETOUR", 38, BottomLeft, new Vector2(40f, 40f), new Vector2(280f, 100f), NetUi.Neutral, OnLeaveClicked);
         }
 
         void BuildLobby(RectTransform v)
@@ -219,7 +217,6 @@ namespace ShonenClash.Game.Net
 
             _lobbyStatus = NetUi.Text(v, "Status", "", 36, TextAnchor.MiddleCenter, Center, new Vector2(520f, -170f), new Vector2(700f, 60f));
             _readyButton = NetUi.Button(v, "Ready", "PRÊT", 54, Center, new Vector2(520f, -300f), new Vector2(520f, 130f), NetUi.Green, OnReadyClicked);
-            NetUi.Button(v, "Leave", "QUITTER", 38, BottomLeft, new Vector2(40f, 40f), new Vector2(280f, 100f), NetUi.Neutral, OnLeaveClicked);
         }
 
         void BuildStarting(RectTransform v)
@@ -240,6 +237,12 @@ namespace ShonenClash.Game.Net
         void OnEnable()
         {
             _runner = NetRunner.Ensure();
+            // Le retour de la coquille passe par nous tant que l'écran est affiché.
+            if (MenuShell.BackHandler != (System.Action)OnShellBack)
+            {
+                _previousBack = MenuShell.BackHandler;
+                MenuShell.BackHandler = OnShellBack;
+            }
             _runner.Disconnected += OnDisconnected;
             _runner.MatchStart += OnMatchStart;
             _loadingArena = false;
@@ -272,7 +275,10 @@ namespace ShonenClash.Game.Net
 
         void OnDisable()
         {
+            if (MenuShell.BackHandler == (System.Action)OnShellBack)
+                MenuShell.BackHandler = _previousBack != null && !(_previousBack.Target is Object o && o == null) ? _previousBack : null;
             if (_runner == null) return;
+            if (_nameField != null) SavePlayerName(_nameField.text);
             _runner.Disconnected -= OnDisconnected;
             _runner.MatchStart -= OnMatchStart;
             // L'écran se ferme sans lancer de match : on ne laisse pas de socket ouverte.
@@ -345,11 +351,35 @@ namespace ShonenClash.Game.Net
             UpdateJoin();
         }
 
-        void OnBackToMenu()
+        /// <summary>
+        /// « &lt; RETOUR » de la coquille du menu (seul bouton retour de l'écran) : sur un sous-écran (attente, recherche,
+        /// lobby, message) il annule proprement (Bye + fermeture des sockets) et revient à l'accueil du PvP ; sur l'accueil
+        /// il rend la main à la coquille. Pendant le chargement de l'arène, il est ignoré.
+        /// </summary>
+        void OnShellBack()
         {
-            SavePlayerName(_nameField.text);
-            _runner.Shutdown();
-            MenuShell.Back();
+            switch (_view)
+            {
+                case View.Home:
+                    SavePlayerName(_nameField.text);
+                    _runner.Shutdown();
+                    InvokePreviousBack();
+                    break;
+                case View.Starting:
+                    break;
+                default:
+                    OnLeaveClicked();
+                    break;
+            }
+        }
+
+        void InvokePreviousBack()
+        {
+            System.Action previous = _previousBack;
+            if (previous == null) return;
+            // Gestionnaire d'une coquille détruite (changement de scène) : on ne l'appelle pas.
+            if (previous.Target is Object o && o == null) return;
+            previous();
         }
 
         // ---- Attente (hôte) --------------------------------------------------------------------------------------
