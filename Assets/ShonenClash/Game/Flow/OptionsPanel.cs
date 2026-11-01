@@ -7,7 +7,8 @@ using UnityEngine.UI;
 namespace ShonenClash.Game.Flow
 {
     /// <summary>
-    /// Écran Options : vibration, taille des boutons (avec aperçu), volume des effets, fps, réinitialisation.
+    /// Écran Options : vibration, taille des boutons (avec aperçu), volume des effets, musique, difficulté de l'histoire, fps,
+    /// réinitialisation.
     /// Les valeurs sont écrites dans <c>PlayerProfile.Options</c> (sauvegardées par <see cref="MenuBootstrap.SaveProfile"/>)
     /// et recopiées dans <see cref="GameSession"/> / <see cref="AudioDirector"/> par <see cref="MenuBootstrap.ApplyOptions"/>.
     /// </summary>
@@ -17,6 +18,7 @@ namespace ShonenClash.Game.Flow
 
         static UiToggle _vibration, _fps;
         static UiSlider _buttonSize, _volume, _music;
+        static UiChoice _storyDifficulty;
         static RectTransform _previewDisc;
         static Text _previewText;
 
@@ -83,6 +85,19 @@ namespace ShonenClash.Game.Flow
                 () => MenuBootstrap.SaveProfile());
             StretchFull(_music.Row);
 
+            // Difficulté du mode histoire (PV et dégâts des adversaires, appliqués par StoryRunner).
+            Image diffRow = UiKit.Panel9(list.AddItem("StoryDifficulty", 96f), "Row", UiKit.PanelLight);
+            StretchFull(diffRow.rectTransform);
+            Text diffCap = UiKit.Label(diffRow.transform, "Caption", "DIFFICULTÉ HISTOIRE", 34, TextAnchor.MiddleLeft, UiKit.TextMain, FontStyle.Bold);
+            diffCap.rectTransform.anchorMax = new Vector2(0.4f, 1f); diffCap.rectTransform.offsetMin = new Vector2(28f, 0f);
+            _storyDifficulty = UiKit.Choice(diffRow.transform, "Choice", new[] { "FACILE", "NORMAL", "DIFFICILE" }, (int)o.StoryDifficulty, i =>
+            {
+                MenuBootstrap.Profile.Options.StoryDifficulty = (StoryDifficulty)i;
+                MenuBootstrap.SaveProfile();
+            }, 30);
+            _storyDifficulty.Rect.anchorMin = new Vector2(0.4f, 0f); _storyDifficulty.Rect.anchorMax = Vector2.one;
+            _storyDifficulty.Rect.offsetMin = Vector2.zero; _storyDifficulty.Rect.offsetMax = Vector2.zero;
+
             _fps = UiKit.Toggle(list.AddItem("Fps", 96f), "Toggle", "AFFICHER LES FPS", GameSession.ShowFps, v =>
             {
                 GameSession.ShowFps = v;
@@ -135,6 +150,7 @@ namespace ShonenClash.Game.Flow
             _buttonSize.SetValue(Mathf.Round(o.ButtonScale * 20f), false);
             _volume.SetValue(Mathf.Round(o.SfxVolume * 100f), false);
             _music.SetValue(Mathf.Round(o.MusicVolume * 100f), false);
+            if (_storyDifficulty != null) _storyDifficulty.SetValue((int)o.StoryDifficulty);
             _fps.SetValue(GameSession.ShowFps);
             ApplyPreview();
             MenuBootstrap.SetBackgroundAccent(UiKit.Accent);

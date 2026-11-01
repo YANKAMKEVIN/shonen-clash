@@ -77,6 +77,9 @@ namespace ShonenClash.Core.Progression
 
         public bool VibrationEnabled { get; set; } = true;
 
+        /// <summary>Difficulté du mode histoire (PV et dégâts des adversaires), Normal par défaut.</summary>
+        public StoryDifficulty StoryDifficulty { get; set; } = StoryDifficulty.Normal;
+
         /// <summary>Taille des boutons tactiles, de 0,8 à 1,3.</summary>
         public float ButtonScale
         {

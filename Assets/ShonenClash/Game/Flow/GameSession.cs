@@ -3,7 +3,8 @@ using ShonenClash.Core;
 
 namespace ShonenClash.Game.Flow
 {
-    public enum GameMode { Quick, Versus, Story, LocalPvpHost, LocalPvpClient }
+    /// <summary>Mode du match. Valeurs ajoutées à la suite uniquement (Arcade, Survie, Entraînement : Game/Modes).</summary>
+    public enum GameMode { Quick, Versus, Story, LocalPvpHost, LocalPvpClient, Arcade, Survival, Training }
 
     /// <summary>
     /// Contrat partagé entre les écrans (menu, sélection, histoire, réseau) et l'arène.
@@ -39,6 +40,9 @@ namespace ShonenClash.Game.Flow
         public static string StoryChapterId;
         public static string StoryNodeId;
 
+        // Modes Arcade / Survie : PV de départ de P1 (part des PV max), appliqués par le pont du mode (Game/Modes).
+        public static float P1StartHpRatio = 1f;
+
         // Réseau : HostSession ou ClientSession (ShonenClash.Core.Net), null hors PvP local.
         public static object NetSession;
         public static string LocalPlayerName = "Joueur";
@@ -61,7 +65,7 @@ namespace ShonenClash.Game.Flow
             P1CharacterId = "kevin"; P2CharacterId = "goku"; P1DisplayName = null; P2DisplayName = null;
             HeroEquippedTechniqueIds = null; AiLevel = AiLevel.Normal; ArenaId = "noyau";
             RoundsToWin = 2; RoundSeconds = 90f; OpponentHpFactor = 1f; OpponentDamageFactor = 1f; HeroHpCapped = true;
-            StoryChapterId = null; StoryNodeId = null; NetSession = null;
+            StoryChapterId = null; StoryNodeId = null; NetSession = null; P1StartHpRatio = 1f;
         }
     }
 

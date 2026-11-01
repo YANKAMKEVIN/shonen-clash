@@ -351,12 +351,22 @@ namespace ShonenClash.Game.Story
             GameSession.ArenaId = s.ArenaId;
             GameSession.RoundsToWin = s.RoundsToWin;
             GameSession.RoundSeconds = s.RoundSeconds;
-            GameSession.OpponentHpFactor = s.OpponentHpFactor;
-            GameSession.OpponentDamageFactor = s.OpponentDamageFactor;
+            // Difficulté choisie dans les options (Facile ×0,8 PV / ×0,7 dégâts, Difficile ×1,15 / ×1,2).
+            float hpFactor = s.OpponentHpFactor, damageFactor = s.OpponentDamageFactor;
+            ShonenClash.Core.Modes.StoryDifficultyRules.Apply(CurrentDifficulty(), ref hpFactor, ref damageFactor);
+            GameSession.OpponentHpFactor = hpFactor;
+            GameSession.OpponentDamageFactor = damageFactor;
             GameSession.HeroHpCapped = s.HeroHpCapped;
             GameSession.StoryChapterId = s.ChapterId;
             GameSession.StoryNodeId = s.NodeId;
             GameSession.LastOutcome = default;
+        }
+
+        /// <summary>Difficulté d'histoire du profil courant (Normal si aucun profil n'est disponible).</summary>
+        static StoryDifficulty CurrentDifficulty()
+        {
+            PlayerProfile p = _instance != null ? _instance.Profile : UseMenuProfile ? MenuBootstrap.Profile : null;
+            return p != null ? p.Options.StoryDifficulty : StoryDifficulty.Normal;
         }
 
         // ---------- Retour de l'arène ----------

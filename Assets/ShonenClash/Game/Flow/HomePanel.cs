@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace ShonenClash.Game.Flow
 {
-    /// <summary>Écran d'accueil : titre, cinq boutons, carte du profil, version et mention « fan game ».</summary>
+    /// <summary>Écran d'accueil : titre, boutons des modes (dont Arcade et Entraînement côte à côte), carte du profil, version et mention « fan game ».</summary>
     public static class HomePanel
     {
         static Text _profileText;
@@ -37,6 +37,9 @@ namespace ShonenClash.Game.Flow
             y = AddButton(col, "QuickFight", "COMBAT RAPIDE", UiKit.Accent, 54, 140f, y, QuickFight, SfxId.UiConfirm);
             y = AddButton(col, "VersusAi", "VERSUS IA", UiKit.Neutral, 44, 112f, y, () => MenuShell.ShowPanel(MenuShell.Select), SfxId.UiConfirm);
             y = AddButton(col, "Story", "HISTOIRE", new Color(0.55f, 0.28f, 0.85f, 1f), 44, 112f, y, () => MenuShell.ShowPanel(MenuShell.Story), SfxId.UiConfirm);
+            // Modes Arcade (Tour des mondes, Survie) et Entraînement, côte à côte (Game/Modes).
+            AddButton(col, "Arcade", "ARCADE", new Color(0.80f, 0.22f, 0.30f, 1f), 40, 112f, y, () => MenuShell.ShowPanel(Modes.ModeSession.ArcadePanelId), SfxId.UiConfirm, 0f, 0.5f);
+            y = AddButton(col, "Training", "ENTRAÎNEMENT", new Color(0.18f, 0.55f, 0.42f, 1f), 36, 112f, y, () => MenuShell.ShowPanel(Modes.ModeSession.TrainingPanelId), SfxId.UiConfirm, 0.5f, 1f);
             y = AddButton(col, "LocalPvp", "PVP LOCAL", new Color(0.12f, 0.50f, 0.78f, 1f), 44, 112f, y, () => MenuShell.ShowPanel(MenuShell.LocalPvp), SfxId.UiConfirm);
             AddButton(col, "Options", "OPTIONS", UiKit.Neutral, 40, 104f, y, () => MenuShell.ShowPanel(MenuShell.Options), SfxId.UiTap);
 
@@ -50,12 +53,14 @@ namespace ShonenClash.Game.Flow
             return root.gameObject;
         }
 
-        static float AddButton(RectTransform col, string name, string text, Color color, int font, float height, float y, System.Action onClick, SfxId sfx)
+        /// <summary>Bouton sur une ligne de la colonne ; <paramref name="xMin"/>/<paramref name="xMax"/> : part de la largeur (deux boutons par ligne).</summary>
+        static float AddButton(RectTransform col, string name, string text, Color color, int font, float height, float y, System.Action onClick, SfxId sfx,
+            float xMin = 0f, float xMax = 1f)
         {
             UiButton b = UiKit.Button(col, name, text, color, onClick, font, sfx);
             RectTransform rt = b.Rect;
-            rt.anchorMin = new Vector2(0f, 1f); rt.anchorMax = new Vector2(1f, 1f); rt.pivot = new Vector2(0.5f, 1f);
-            rt.offsetMin = new Vector2(0f, -(y + height)); rt.offsetMax = new Vector2(0f, -y);
+            rt.anchorMin = new Vector2(xMin, 1f); rt.anchorMax = new Vector2(xMax, 1f); rt.pivot = new Vector2(0.5f, 1f);
+            rt.offsetMin = new Vector2(xMin > 0f ? 9f : 0f, -(y + height)); rt.offsetMax = new Vector2(xMax < 1f ? -9f : 0f, -y);
             return y + height + 18f;
         }
 
