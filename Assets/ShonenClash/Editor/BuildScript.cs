@@ -26,6 +26,7 @@ namespace ShonenClash.EditorTools
         {
             EnsureScene();
             ConfigurePlayer();
+            EnsureAlwaysIncludedShaders();
             AssetDatabase.SaveAssets();
             Debug.Log("[ShonenClash] Projet configuré");
         }
@@ -107,6 +108,29 @@ namespace ShonenClash.EditorTools
             var scenes = EditorBuildSettings.scenes.Where(s => File.Exists(s.path)).ToList();
             if (!scenes.Any(s => s.path == ScenePath)) scenes.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
             EditorBuildSettings.scenes = scenes.ToArray();
+        }
+
+        // Les shaders maison ne sont référencés par aucun asset sauvegardé : sans cette liste,
+        // le build les retire et Shader.Find renvoie null sur l'appareil (repli URP Lit sans toon).
+        static void EnsureAlwaysIncludedShaders()
+        {
+            string[] names = { "ShonenClash/Toon", "ShonenClash/Aura", "ShonenClash/EnergyBeam", "ShonenClash/Sky", "GUI/Text Shader" };
+            var gs = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>("ProjectSettings/GraphicsSettings.asset");
+            var so = new SerializedObject(gs);
+            SerializedProperty list = so.FindProperty("m_AlwaysIncludedShaders");
+            foreach (string n in names)
+            {
+                Shader s = Shader.Find(n);
+                if (s == null) { Debug.LogError("[ShonenClash] Shader introuvable : " + n); continue; }
+                bool present = false;
+                for (int i = 0; i < list.arraySize; i++)
+                    if (list.GetArrayElementAtIndex(i).objectReferenceValue == s) { present = true; break; }
+                if (present) continue;
+                list.arraySize++;
+                list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = s;
+                Debug.Log("[ShonenClash] Shader toujours inclus : " + n);
+            }
+            so.ApplyModifiedProperties();
         }
 
         static void ConfigurePlayer()
