@@ -7,7 +7,11 @@ namespace ShonenClash.Game.Art
     {
         Bam,
         Krak,
-        Doom
+        Doom,
+        /// <summary>Garde parfaite.</summary>
+        Pare,
+        /// <summary>Substitution (nuage de fumée).</summary>
+        Pouf
     }
 
     /// <summary>
@@ -127,7 +131,7 @@ namespace ShonenClash.Game.Art
             return new Item { Kind = Kind.Wave, T = go.transform, R = r, M = m };
         }
 
-        static readonly string[] Words = { "BAM", "KRAK", "DOOM" };
+        static readonly string[] Words = { "BAM", "KRAK", "DOOM", "PARÉ", "POUF" };
 
         Item MakeText(OnomatopoeiaKind kind)
         {
@@ -275,7 +279,8 @@ namespace ShonenClash.Game.Art
         {
             if (_items == null) return;
             if (_cam == null) _cam = Camera.main;
-            float dt = UseUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
+            // Ralenti de K.O. : les effets ralentissent avec le rendu des combattants (FeelVfx.EffectTimeScale).
+            float dt = UseUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime * FeelVfx.EffectTimeScale;
             for (int i = 0; i < _items.Length; i++)
             {
                 Item it = _items[i];

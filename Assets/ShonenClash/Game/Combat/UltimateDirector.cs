@@ -227,6 +227,12 @@ namespace ShonenClash.Game.Combat
                     }
                     AudioDirector.Sfx(SfxId.HeavyHit, 1f, 0f);
                     if (_match != null && _match.IsLocalSlot(vic.Slot)) Haptics.Pulse(90);
+                    // Impact : gel bref puis secousse (rendu seulement, la cinématique suit le temps du noyau).
+                    if (FeelDirector.Instance != null)
+                    {
+                        FeelDirector.Instance.HitStop(FeelSettings.HitStopMax);
+                        FeelDirector.Instance.Shake(0.7f);
+                    }
                     break;
                 case 3:
                     if (_beam != null) _beam.Stop();

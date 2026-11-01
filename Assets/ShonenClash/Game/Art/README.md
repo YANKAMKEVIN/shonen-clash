@@ -20,6 +20,7 @@ Les shaders n'ont **pas pu être compilés** par l'agent qui les a écrits (Unit
 | `AuraFactory.cs` | Pose une aura autour d'un corps |
 | `EnergyBeam.cs` | Rayon d'énergie réutilisable |
 | `HitVfx.cs` | Flash, onde de choc, onomatopée, traînée de dash |
+| `FeelVfx.cs` | Éclats, traits de vitesse, silhouette de substitution, anneau de charge d'ultime (voir « Ressenti ») |
 
 ## Shaders et paramètres
 
@@ -178,6 +179,32 @@ trail.emitting = true;                          // pendant le dash seulement
 ```
 
 Pools fixes créés dans `Create` (6 flashs, 4 ondes, 3 TextMesh par mot) : aucune allocation pendant le jeu, aucune création de GameObject. Si le pool est plein, le plus ancien effet est recyclé. `HitVfx.UseUnscaledTime = true` laisse tourner les effets pendant un hit-stop. Les onomatopées sont des `TextMesh` (police intégrée, texte fixé par mot et préparé à l'avance) avec une ombre noire derrière ; elles se tournent vers la caméra.
+
+## Ressenti du combat (hit-stop, caméra, bannières, VFX)
+
+Couche purement visuelle : le noyau et la boucle de `MatchManager` ne sont pas modifiés. Réglages regroupés dans
+`Combat/FeelSettings.cs` (champs statiques) ; `FeelSettings.Enabled = false` coupe tout (mesures stables), le mode endurance
+(`-shonen-autotest-soak` ou session en cours) le coupe tout seul, et `GameSession.ReducedMotion` est lu par réflexion s'il existe
+(garde hit-stop et flashs, retire secousses, ralenti, travellings, défilements, pulsations d'échelle).
+
+| Élément | Où | Principe |
+|---|---|---|
+| Hit-stop 40–90 ms | `Combat/FeelDirector` + `FighterController.UpdateVisual` | Horloge visuelle `FeelDirector.VisualScale` (0 = gel). Le mannequin ne s'anime plus et reste sur place (décalage du nœud `Mannequin` sous le corps) pendant que la simulation continue ; rattrapage en ~0,1 s. La caméra rend la pose de la dernière frame non gelée |
+| Ralenti de K.O. 0,3× / 0,8 s | idem | Même horloge à 0,3 ; `FeelVfx.EffectTimeScale` ralentit aussi `HitVfx` et `FeelVfx`. Jamais `Time.timeScale` (il ralentirait les ticks, et l'autotest le fixe à 3) |
+| Secousse | `ArenaCamera.AddShake` | Trauma amorti, bruit de Perlin, appliqué à la caméra Unity dans `beginCameraRendering` puis annulé après le rendu (Cinemachine ne le voit pas) ; marche aussi pendant les plans d'ultime |
+| Zoom de K.O., intro, victoire | `ArenaCamera.KoZoom / PlayIntro / PlayVictory` | Zoom = facteur de FOV au rendu ; intro = Bézier du trois-quarts adversaire au trois-quarts joueur pendant « PRÊT ? », coupe franche au début, retour amorti sur « COMBAT ! » ; victoire = orbite lente autour du vainqueur |
+| Bannières | `HudController.ShowBanner / ShowUltimateBanner`, sprites `HudKit.CutBand`, `Stripes`, `SpeedLines` | Bandeau taillé 9-slice, bande d'accent, bandes diagonales qui défilent, « slam » 1,4 → 1 + flash + secousse pour COMBAT / K.O. / MANCHE / MORT SUBITE / PHASE ; ultime plein écran avec deux couches de traits de vitesse. Canvas imbriqués |
+| Aura liée à l'énergie | `FighterController` | Éteinte sous 35 %, puis 0,22 → 0,8, pulsée au plein |
+| Charge d'ultime | `FeelVfx.ChargeRing` + `FeelDirector` | Anneau pulsant au sol et secousse entretenue pendant le startup et le plan rapproché |
+| Garde parfaite / brisée | `CombatEventRouter` | Éclat bleu + « PARÉ » + quelques éclats / gerbe d'éclats de verre (un seul maillage dynamique) |
+| Substitution | idem | « POUF » + silhouette d'aura qui monte et s'estompe au point de départ |
+| Projectiles | `ProjectileView` | Traînée (TrailRenderer en pool) aux couleurs du lanceur, éclair de départ, impact agrandi |
+| Ruées | `FighterController` → `FeelVfx.EmitStreaks` | Traits de vitesse orientés vers la caméra (un seul maillage dynamique) pendant dash, ruée, substitution |
+| Boutons | `Hud/TouchControls` | T1-T3 / ULTI pulsent (échelle + halo) quand ils deviennent disponibles ; halo ATK qui clignote pendant la fenêtre d'enchaînement (`FighterController.ComboChainOpen`) |
+
+Budget : au plus ~12 draw calls ajoutés en même temps (éclats 1, traits 1, silhouettes 2, anneaux 2, traînées de projectiles
+1 par tir, onomatopées nouvelles 2 par mot affiché, bannières 4 à 6 seulement pendant leur affichage). Aucune allocation par
+frame (pools fixes, maillages dynamiques réutilisés, textures et sprites générés une fois), aucun `Find` par frame, pas de post-process.
 
 ## Points à vérifier dans le log Unity (première ouverture)
 

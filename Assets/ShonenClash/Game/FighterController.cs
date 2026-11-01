@@ -55,6 +55,28 @@ namespace ShonenClash.Game
         // ------------------------------------------------------------------ affichage (HUD, réseau)
 
         public FighterState State => ExternallyDriven ? _ext.State : (Model != null ? Model.State : FighterState.Neutral);
+        /// <summary>Phase du coup ou de la technique en cours (suit le mode courant).</summary>
+        public AttackPhase Phase => ExternallyDriven ? _ext.Phase : (Model != null ? Model.Phase : AttackPhase.Startup);
+        /// <summary>Index du coup dans la chaîne légère (-1 si inconnu côté client PvP).</summary>
+        public int ComboIndex => ExternallyDriven ? _ext.ComboIndex : (Model != null ? Model.ComboIndex : -1);
+        /// <summary>
+        /// Fenêtre d'enchaînement ouverte : coup léger en phase active ou de récupération, avec une suite possible dans la chaîne
+        /// (même condition que le noyau pour accepter l'appui suivant). Lu par le clignotement du bouton ATK.
+        /// </summary>
+        public bool ComboChainOpen
+        {
+            get
+            {
+                if (Model == null || State != FighterState.Attack || Phase == AttackPhase.Startup) return false;
+                int i = ComboIndex;
+                AttackStep[] chain = Model.Stats.LightChain;
+                return i >= 0 && chain != null && i + 1 < chain.Length;
+            }
+        }
+        /// <summary>Vrai pendant la charge d'un ultime (startup, puis plan rapproché de la cinématique).</summary>
+        public bool IsChargingUltimate =>
+            (State == FighterState.Ultimate && Phase == AttackPhase.Startup && !_cinematicOverride)
+            || (_cinematicOverride && _cinematicAction == MannequinAction.UltimateCharge);
         public float Hp => ExternallyDriven ? _ext.Hp : (Model != null ? Model.Hp : 0f);
         public float MaxHp => Model != null ? Model.Stats.MaxHp : 1f;
         public float HpRatio => MaxHp > 0f ? Mathf.Clamp01(Hp / MaxHp) : 0f;
@@ -119,6 +141,13 @@ namespace ShonenClash.Game
         bool _cinematicAura;
         bool _victory;
 
+        // Ressenti (FeelDirector) : retard visuel du mannequin pendant un gel ou un ralenti, anneau de charge, traits de vitesse.
+        Transform _rigRoot;
+        Vector3 _visualOffset, _lastBodyPos;
+        bool _offsetApplied;
+        FeelVfx.ChargeRing _chargeRing;
+        float _streakAccumulator;
+
         // ------------------------------------------------------------------ construction
 
         /// <summary>
@@ -178,14 +207,19 @@ namespace ShonenClash.Game
             _trail = HitVfx.AttachDashTrail(trailHost, EnergyColor, 0.22f, 0.6f, baseMaterial);
             _trailMaterial = _trail != null ? _trail.sharedMaterial : null;
 
+            _chargeRing = new FeelVfx.ChargeRing(transform, EnergyColor, baseMaterial);
+            _rigRoot = Rig != null && Rig.transform != transform ? Rig.transform : null;
+
             _prevState = model != null ? model.State : FighterState.Neutral;
             _lastVisualPos = transform.position;
+            _lastBodyPos = transform.position;
             LastTeleportFrom = transform.position;
         }
 
         void OnDestroy()
         {
             if (_trailMaterial != null) Destroy(_trailMaterial);
+            if (_chargeRing != null) _chargeRing.Dispose();
         }
 
         /// <summary>
@@ -338,6 +372,19 @@ namespace ShonenClash.Game
         {
             if (Model == null) return;
 
+            // Horloge visuelle du ressenti : 0 pendant un hit-stop (pose figée), 0,3 pendant le ralenti de K.O.
+            // La simulation n'est pas concernée : seul le rendu du mannequin est gelé ou ralenti.
+            float vscale = FeelSettings.Active ? FeelDirector.VisualScale : 1f;
+            if (vscale <= 0f && _pendingImpulse <= 0f && !_teleportedVisual)
+            {
+                if (ExternallyDriven) _extClock += dt;
+                _lastVisualPos = transform.position;
+                UpdateVisualOffset(dt, 0f);
+                return;
+            }
+            // Pas d'animation : 0 à la première frame d'un gel (le flash de coup s'allume, la pose ne bouge pas).
+            float adt = dt * vscale;
+
             FighterState state;
             AttackPhase phase;
             float stateTime;
@@ -415,7 +462,7 @@ namespace ShonenClash.Game
             if (_getUpTimer > 0f)
             {
                 if (state != FighterState.Neutral || speed > 1.5f) _getUpTimer = 0f;
-                else _getUpTimer -= dt;
+                else _getUpTimer -= adt;
             }
 
             if (_cinematicOverride) { input.Action = _cinematicAction; input.ActionProgress = -1f; }
@@ -431,25 +478,30 @@ namespace ShonenClash.Game
                 input.HitWasBlocked = _pendingBlocked;
                 _pendingImpulse = 0f;
             }
-            if (Animator != null) Animator.Apply(in input, dt);
+            if (Animator != null) Animator.Apply(in input, adt);
 
             // --- Orientation ----------------------------------------------------
             if (facing.Magnitude > 1e-4f)
             {
                 Quaternion target = Quaternion.LookRotation(new Vector3(facing.X, 0f, facing.Z), Vector3.up);
                 transform.rotation = _snapRotation || _teleportedVisual ? target
-                    : Quaternion.Slerp(transform.rotation, target, 1f - Mathf.Exp(-30f * dt));
+                    : Quaternion.Slerp(transform.rotation, target, 1f - Mathf.Exp(-30f * adt));
                 _snapRotation = false;
             }
 
             // --- Aura -------------------------------------------------------------
-            if (_auraBurst > 0f) _auraBurst -= dt;
+            if (_auraBurst > 0f) _auraBurst -= adt;
             float auraTarget = _cinematicAura ? 2.4f
                 : state == FighterState.Ultimate ? 1.9f
                 : _auraBurst > 0f ? 1.4f
                 : _phaseTwoAura ? 0.7f
                 : 0f;
-            _auraLevel = Mathf.MoveTowards(_auraLevel, auraTarget, dt * 7f);
+            if (FeelSettings.Active && state != FighterState.Dead)
+            {
+                float fromEnergy = EnergyAuraLevel(EnergyRatio);
+                if (fromEnergy > auraTarget) auraTarget = fromEnergy;
+            }
+            _auraLevel = Mathf.MoveTowards(_auraLevel, auraTarget, adt * 7f);
             if (_aura != null)
             {
                 bool on = _auraLevel > 0.02f;
@@ -469,8 +521,59 @@ namespace ShonenClash.Game
                                && kind == TechniqueKind.Rush && animPhase == AttackPhase.Startup;
                 bool emit = !_cinematicOverride && (state == FighterState.Dash || state == FighterState.Substitute || rushing);
                 if (_trail.emitting != emit) _trail.emitting = emit;
+
+                // Traits de vitesse autour du corps pendant les ruées.
+                if (emit && FeelSettings.Active && adt > 0f && FeelVfx.Instance != null)
+                    FeelVfx.Instance.EmitStreaks(transform.position, _height, new Vector3(velocity.X, 0f, velocity.Z), EnergyColor,
+                        FeelSettings.StreakRate, adt, ref _streakAccumulator);
             }
+
+            // --- Charge d'ultime : anneau pulsant au sol ---------------------------
+            if (_chargeRing != null)
+                _chargeRing.Update(FeelSettings.Active && state != FighterState.Dead && IsChargingUltimate, adt,
+                    FeelSettings.ChargeRingPeriod, FeelSettings.ChargeRingFrom, FeelSettings.ChargeRingTo);
+
+            UpdateVisualOffset(dt, vscale);
             _teleportedVisual = false;
+        }
+
+        /// <summary>Intensité d'aura liée à l'énergie (0..100) : éteinte sous le seuil, puis croissante, pulsée au plein.</summary>
+        static float EnergyAuraLevel(float ratio)
+        {
+            float threshold = FeelSettings.AuraEnergyThreshold;
+            if (ratio < threshold) return 0f;
+            float k = threshold < 1f ? (ratio - threshold) / (1f - threshold) : 1f;
+            float level = Mathf.Lerp(FeelSettings.AuraEnergyMin, FeelSettings.AuraEnergyMax, k);
+            if (ratio >= 0.999f) level += FeelSettings.AuraFullPulse * (0.5f + 0.5f * Mathf.Sin(Time.time * 9f));
+            return level;
+        }
+
+        /// <summary>
+        /// Retard visuel du mannequin sur le corps de gameplay : pendant un gel (échelle 0) le mannequin reste sur place pendant
+        /// que le corps simulé continue ; pendant le ralenti, il n'avance qu'au rythme de l'échelle ; ensuite il rattrape le corps
+        /// en douceur. Remis à zéro sur une téléportation (substitution, reset de manche) ou si le ressenti est coupé.
+        /// </summary>
+        void UpdateVisualOffset(float dt, float vscale)
+        {
+            if (_rigRoot == null) return;
+            Vector3 body = transform.position;
+            Vector3 delta = body - _lastBodyPos;
+            _lastBodyPos = body;
+            if (!FeelSettings.Active || _teleportedVisual || delta.sqrMagnitude > 4f) _visualOffset = Vector3.zero;
+            else
+            {
+                _visualOffset -= delta * (1f - vscale);
+                // Rattrapage franc à vitesse normale, très doux pendant le ralenti (sinon le ralenti ne se verrait pas).
+                float catchUp = vscale >= 0.999f ? 1f : vscale * vscale * 0.5f;
+                if (catchUp > 0f && dt > 0f) _visualOffset *= Mathf.Exp(-FeelSettings.VisualCatchUp * catchUp * dt);
+                float m = _visualOffset.sqrMagnitude;
+                if (m > 2.25f) _visualOffset *= 1.5f / Mathf.Sqrt(m);
+                else if (m < 1e-6f) _visualOffset = Vector3.zero;
+            }
+            bool has = _visualOffset != Vector3.zero;
+            if (!has && !_offsetApplied) return;
+            _rigRoot.localPosition = has ? transform.InverseTransformVector(_visualOffset) : Vector3.zero;
+            _offsetApplied = has;
         }
 
         void OnStateChanged(FighterState from, FighterState to)

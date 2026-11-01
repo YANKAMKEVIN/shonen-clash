@@ -1,5 +1,6 @@
 using ShonenClash.Core;
 using ShonenClash.Game.Audio;
+using ShonenClash.Game.Combat;
 using ShonenClash.Game.Flow;
 using ShonenClash.Game.Ui;
 using UnityEngine;
@@ -55,17 +56,28 @@ namespace ShonenClash.Game
         int _fpsShown = -1;
         float _fpsRefresh;
 
-        // Bannière centrale.
-        RectTransform _banner;
-        Image _bannerBand;
+        // Bannière centrale (style anime : bandeau taillé, bandes diagonales, « slam »). Canvas imbriqué : son animation
+        // ne reconstruit pas le reste du HUD.
+        RectTransform _banner, _bannerGroup;
+        Image _bannerAccent, _bannerBand, _bannerFrame, _bannerFlash, _bannerLineTop, _bannerLineBottom;
+        RawImage _bannerStripes;
         Text _bannerText;
         float _bannerLeft, _bannerTotal;
+        bool _bannerSlam;
+        Vector2 _bannerStripeTiles;
 
-        // Bandeau d'ultime.
-        RectTransform _ultiBanner;
-        Image _ultiBand;
+        // Bandeau d'ultime plein écran (voile, traits de vitesse animés, bandeau au nom de l'ultime).
+        RectTransform _ultiBanner, _ultiGroup;
+        Image _ultiDim, _ultiAccent, _ultiBand, _ultiFrame;
+        RawImage _ultiLines, _ultiLinesFar, _ultiStripes;
         Text _ultiName, _ultiOwner;
         float _ultiLeft, _ultiTotal;
+        Vector2 _ultiLinesTiles, _ultiLinesFarTiles;
+
+        const float BannerY = 120f;
+        const float UltiBandY = -230f;
+        const float BannerTilt = -4f;
+        const float UltiTilt = 4f;
 
         // Messages courts par côté.
         readonly Text[] _callouts = new Text[2];
@@ -200,21 +212,72 @@ namespace ShonenClash.Game
 
         void BuildBanners()
         {
-            // Bannière centrale : bande inclinée + texte.
-            _banner = HudKit.Rect(_root, "Banner", new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(2600f, 170f), new Vector2(0.5f, 0.5f));
-            _bannerBand = HudKit.Image(_banner, "Band", new Color(0f, 0f, 0f, 0.6f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(2600f, 170f), null, new Vector2(0.5f, 0.5f));
-            _bannerBand.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -3f);
-            _bannerText = HudKit.Text(_banner, "Text", "", 110, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1800f, 170f), null, true);
+            // --- Bannière centrale : bandeau taillé incliné, bande d'accent décalée, bandes diagonales, cadre, filets ---
+            _banner = HudKit.Rect(_root, "Banner", new Vector2(0.5f, 0.5f), new Vector2(0f, BannerY), new Vector2(1700f, 240f), new Vector2(0.5f, 0.5f));
+            _banner.gameObject.AddComponent<Canvas>();
+            _bannerGroup = HudKit.Rect(_banner, "Group", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1700f, 240f), new Vector2(0.5f, 0.5f));
+            _bannerGroup.localRotation = Quaternion.Euler(0f, 0f, BannerTilt);
+            _bannerLineTop = HudKit.Image(_bannerGroup, "LineTop", Color.white, new Vector2(0.5f, 0.5f), new Vector2(0f, 128f), new Vector2(2800f, 6f), null, new Vector2(0.5f, 0.5f));
+            _bannerLineBottom = HudKit.Image(_bannerGroup, "LineBottom", Color.white, new Vector2(0.5f, 0.5f), new Vector2(0f, -128f), new Vector2(2800f, 6f), null, new Vector2(0.5f, 0.5f));
+            _bannerAccent = HudKit.CutImage(_bannerGroup, "Accent", Color.white, new Vector2(18f, -14f), new Vector2(1600f, 200f));
+            _bannerBand = HudKit.CutImage(_bannerGroup, "Band", new Color(0.05f, 0.04f, 0.1f, 0.94f), Vector2.zero, new Vector2(1600f, 190f));
+            _bannerStripeTiles = new Vector2(1560f / 56f, 150f / 56f);
+            _bannerStripes = HudKit.Tiled(_bannerGroup, "Stripes", HudKit.Stripes, new Color(1f, 1f, 1f, 0.1f), Vector2.zero, new Vector2(1540f, 150f), _bannerStripeTiles);
+            _bannerFrame = HudKit.CutImage(_bannerGroup, "Frame", Color.white, Vector2.zero, new Vector2(1600f, 190f), true);
+            _bannerFlash = HudKit.CutImage(_bannerGroup, "Flash", Color.white, Vector2.zero, new Vector2(1600f, 190f));
+            _bannerFlash.canvasRenderer.SetAlpha(0f);
+            _bannerText = HudKit.Text(_banner, "Text", "", 110, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1600f, 190f), null, true);
+            _bannerText.fontStyle = FontStyle.BoldAndItalic;
             _bannerText.alignByGeometry = true;
+            AddOutline(_bannerText, 4f);
             _banner.gameObject.SetActive(false);
 
-            // Bandeau d'ultime : bande colorée qui traverse l'écran.
-            _ultiBanner = HudKit.Rect(_root, "UltimateBanner", new Vector2(0.5f, 0.5f), new Vector2(0f, -250f), new Vector2(2600f, 190f), new Vector2(0.5f, 0.5f));
-            _ultiBand = HudKit.Image(_ultiBanner, "Band", Color.white, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(2600f, 150f), null, new Vector2(0.5f, 0.5f));
-            _ultiBand.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 4f);
-            _ultiName = HudKit.Text(_ultiBanner, "Name", "", 92, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), new Vector2(1800f, 120f), null, true);
-            _ultiOwner = HudKit.Text(_ultiBanner, "Owner", "", 34, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 62f), new Vector2(1200f, 44f), new Color(1f, 1f, 1f, 0.9f), true);
+            // --- Bandeau d'ultime plein écran : voile, deux couches de traits de vitesse, bandeau taillé au nom de l'ultime ---
+            _ultiBanner = HudKit.Stretch(_root, "UltimateBanner");
+            _ultiBanner.gameObject.AddComponent<Canvas>();
+            _ultiDim = HudKit.StretchImage(_ultiBanner, "Dim", new Color(0f, 0f, 0f, 0.32f));
+            _ultiLinesFarTiles = new Vector2(3200f / 700f, 1500f / 150f);
+            _ultiLinesFar = HudKit.Tiled(_ultiBanner, "SpeedLinesFar", HudKit.SpeedLines, new Color(1f, 1f, 1f, 0.22f), Vector2.zero, new Vector2(3200f, 1500f), _ultiLinesFarTiles);
+            _ultiLinesFar.rectTransform.localRotation = Quaternion.Euler(0f, 0f, UltiTilt);
+            _ultiLinesTiles = new Vector2(3200f / 1100f, 1500f / 260f);
+            _ultiLines = HudKit.Tiled(_ultiBanner, "SpeedLines", HudKit.SpeedLines, new Color(1f, 1f, 1f, 0.5f), Vector2.zero, new Vector2(3200f, 1500f), _ultiLinesTiles);
+            _ultiLines.rectTransform.localRotation = Quaternion.Euler(0f, 0f, UltiTilt);
+            _ultiGroup = HudKit.Rect(_ultiBanner, "Group", new Vector2(0.5f, 0.5f), new Vector2(0f, UltiBandY), new Vector2(2000f, 240f), new Vector2(0.5f, 0.5f));
+            _ultiGroup.localRotation = Quaternion.Euler(0f, 0f, UltiTilt);
+            _ultiAccent = HudKit.CutImage(_ultiGroup, "Accent", Color.white, new Vector2(-20f, 16f), new Vector2(1900f, 196f));
+            _ultiBand = HudKit.CutImage(_ultiGroup, "Band", Color.black, Vector2.zero, new Vector2(1860f, 180f));
+            _ultiStripes = HudKit.Tiled(_ultiGroup, "Stripes", HudKit.Stripes, new Color(1f, 1f, 1f, 0.09f), Vector2.zero, new Vector2(1800f, 140f), new Vector2(1800f / 56f, 140f / 56f));
+            _ultiFrame = HudKit.CutImage(_ultiGroup, "Frame", Color.white, Vector2.zero, new Vector2(1860f, 180f), true);
+            _ultiName = HudKit.Text(_ultiGroup, "Name", "", 96, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -14f), new Vector2(1800f, 120f), null, true);
+            _ultiName.fontStyle = FontStyle.BoldAndItalic;
+            AddOutline(_ultiName, 4f);
+            _ultiOwner = HudKit.Text(_ultiGroup, "Owner", "", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(1200f, 44f), new Color(1f, 1f, 1f, 0.92f), true);
+            _ultiOwner.fontStyle = FontStyle.BoldAndItalic;
             _ultiBanner.gameObject.SetActive(false);
+        }
+
+        static void AddOutline(Text t, float distance)
+        {
+            var o = t.gameObject.AddComponent<Outline>();
+            o.effectColor = new Color(0.02f, 0.01f, 0.05f, 0.95f);
+            o.effectDistance = new Vector2(distance, -distance);
+        }
+
+        /// <summary>Couleur d'accent et force du « slam » d'une bannière selon son texte (comparaisons sans allocation).</summary>
+        static void BannerStyle(string text, out Color accent, out bool slam)
+        {
+            slam = true;
+            if (text.StartsWith("K.O.", System.StringComparison.Ordinal)) accent = new Color(1f, 0.2f, 0.15f);
+            else if (text.StartsWith("COMBAT", System.StringComparison.Ordinal)) accent = new Color(0.98f, 0.45f, 0.12f);
+            else if (text.StartsWith("MORT SUBITE", System.StringComparison.Ordinal)) accent = new Color(0.9f, 0.1f, 0.25f);
+            else if (text.StartsWith("PHASE", System.StringComparison.Ordinal)) accent = new Color(0.72f, 0.3f, 1f);
+            else if (text.StartsWith("MANCHE", System.StringComparison.Ordinal)) accent = new Color(1f, 0.8f, 0.22f);
+            else
+            {
+                slam = false;
+                accent = text.StartsWith("TEMPS", System.StringComparison.Ordinal) || text.StartsWith("ÉGALITÉ", System.StringComparison.Ordinal)
+                    ? new Color(0.55f, 0.7f, 0.95f) : new Color(0.3f, 0.85f, 1f);
+            }
         }
 
         // ------------------------------------------------------------------ zone sûre, miroir
@@ -303,10 +366,34 @@ namespace ShonenClash.Game
         public void ShowBanner(string text, float seconds)
         {
             if (_bannerText == null) return;
+            if (text == null) text = string.Empty;
             _bannerText.text = text;
             _bannerTotal = Mathf.Max(0.2f, seconds);
             _bannerLeft = _bannerTotal;
+
+            // Style (une fois par bannière : couleurs, taille du bandeau selon le texte).
+            BannerStyle(text, out Color accent, out _bannerSlam);
+            _bannerAccent.color = accent;
+            _bannerFrame.color = Color.Lerp(accent, Color.white, 0.35f);
+            Color line = new Color(accent.r, accent.g, accent.b, 0.85f);
+            _bannerLineTop.color = line;
+            _bannerLineBottom.color = line;
+            bool twoLines = text.IndexOf('\n') >= 0;
+            float h = twoLines ? 236f : 190f;
+            float w = Mathf.Clamp(_bannerText.preferredWidth + 260f, 900f, 2400f);
+            _bannerBand.rectTransform.sizeDelta = new Vector2(w, h);
+            _bannerFrame.rectTransform.sizeDelta = new Vector2(w, h);
+            _bannerFlash.rectTransform.sizeDelta = new Vector2(w, h);
+            _bannerAccent.rectTransform.sizeDelta = new Vector2(w, h + 10f);
+            _bannerStripeTiles = new Vector2((w - 60f) / 56f, (h - 40f) / 56f);
+            _bannerStripes.rectTransform.sizeDelta = new Vector2(w - 60f, h - 40f);
+            _bannerStripes.uvRect = new Rect(0f, 0f, _bannerStripeTiles.x, _bannerStripeTiles.y);
+            ((RectTransform)_bannerText.transform).sizeDelta = new Vector2(w, h);
+            _bannerLineTop.rectTransform.anchoredPosition = new Vector2(0f, h * 0.5f + 32f);
+            _bannerLineBottom.rectTransform.anchoredPosition = new Vector2(0f, -h * 0.5f - 32f);
+
             _banner.gameObject.SetActive(true);
+            ApplyBanner(0f);
         }
 
         /// <summary>Bandeau d'ouverture d'ultime : nom de l'ultime + nom du lanceur, aux couleurs de son énergie.</summary>
@@ -315,10 +402,16 @@ namespace ShonenClash.Game
             if (_ultiName == null) return;
             _ultiName.text = ultimateName;
             _ultiOwner.text = ownerName;
-            _ultiBand.color = new Color(color.r * 0.55f, color.g * 0.55f, color.b * 0.55f, 0.88f);
+            Color light = Color.Lerp(color, Color.white, 0.45f);
+            _ultiAccent.color = color;
+            _ultiBand.color = new Color(color.r * 0.22f, color.g * 0.22f, color.b * 0.22f, 0.94f);
+            _ultiFrame.color = light;
+            _ultiLines.color = new Color(light.r, light.g, light.b, 0.5f);
+            _ultiLinesFar.color = new Color(light.r, light.g, light.b, 0.22f);
             _ultiTotal = Mathf.Max(0.3f, seconds);
             _ultiLeft = _ultiTotal;
             _ultiBanner.gameObject.SetActive(true);
+            ApplyUltimateBanner(0f);
         }
 
         /// <summary>Message court sous le bloc d'un combattant (GARDE PARFAITE, SUBSTITUTION…).</summary>
@@ -453,26 +546,99 @@ namespace ShonenClash.Game
             if (_bannerLeft > 0f)
             {
                 _bannerLeft -= dt;
-                float t = _bannerTotal - _bannerLeft;
-                float pop = t < 0.12f ? Mathf.Lerp(1.35f, 1f, t / 0.12f) : 1f;
-                _banner.localScale = new Vector3(pop, pop, 1f);
-                float a = Mathf.Clamp01(_bannerLeft / 0.2f);
-                _bannerText.canvasRenderer.SetAlpha(a);
-                _bannerBand.canvasRenderer.SetAlpha(a);
                 if (_bannerLeft <= 0f) _banner.gameObject.SetActive(false);
+                else ApplyBanner(_bannerTotal - _bannerLeft);
             }
             if (_ultiLeft > 0f)
             {
                 _ultiLeft -= dt;
-                float t = _ultiTotal - _ultiLeft;
-                float slide = t < 0.15f ? Mathf.Lerp(-1400f, 0f, t / 0.15f) : 0f;
-                _ultiBanner.anchoredPosition = new Vector2(slide, -250f);
-                float a = Mathf.Clamp01(_ultiLeft / 0.25f);
-                _ultiBand.canvasRenderer.SetAlpha(a);
-                _ultiName.canvasRenderer.SetAlpha(a);
-                _ultiOwner.canvasRenderer.SetAlpha(a);
                 if (_ultiLeft <= 0f) _ultiBanner.gameObject.SetActive(false);
+                else ApplyUltimateBanner(_ultiTotal - _ultiLeft);
             }
+        }
+
+        /// <summary>
+        /// « Slam » : le bandeau s'écrase de <see cref="FeelSettings.SlamScale"/> à 1 en accélérant, flash blanc à l'impact,
+        /// secousse amortie, bandes qui défilent ; sortie en glissant vers la droite avec un fondu.
+        /// Bannières secondaires (PRÊT ?, TEMPS ÉCOULÉ…) : simple « pop ». Sans ressenti ou en mouvements réduits : pas de secousse.
+        /// </summary>
+        void ApplyBanner(float t)
+        {
+            bool motion = FeelSettings.MotionAllowed;
+            bool slam = _bannerSlam && FeelSettings.Active;
+            float slamT = Mathf.Max(0.01f, FeelSettings.SlamSeconds);
+            float scale;
+            if (slam)
+            {
+                float u = Mathf.Clamp01(t / slamT);
+                scale = Mathf.Lerp(FeelSettings.SlamScale, 1f, u * u);     // accélère jusqu'à l'impact
+            }
+            else scale = t < 0.12f ? Mathf.Lerp(1.35f, 1f, t / 0.12f) : 1f;
+            _banner.localScale = new Vector3(scale, scale, 1f);
+
+            Vector2 offset = Vector2.zero;
+            if (slam && motion && t > slamT)
+            {
+                float k = (t - slamT) / Mathf.Max(0.01f, FeelSettings.SlamShakeSeconds);
+                if (k < 1f)
+                {
+                    float amp = FeelSettings.SlamShakePixels * (1f - k) * (1f - k);
+                    offset = new Vector2(Mathf.Sin(t * 91f) * amp, Mathf.Sin(t * 73f + 1.7f) * amp * 0.6f);
+                }
+            }
+            float a = Mathf.Clamp01(_bannerLeft / 0.2f);
+            offset.x += (1f - a) * 260f;                                     // sortie vers la droite
+            _banner.anchoredPosition = new Vector2(offset.x, BannerY + offset.y);
+
+            float flash = slam ? Mathf.Clamp01(1f - (t - slamT * 0.6f) / 0.14f) : 0f;
+            if (t < slamT * 0.6f) flash = 0f;
+            _bannerFlash.canvasRenderer.SetAlpha(flash * 0.85f * a);
+            if (motion) _bannerStripes.uvRect = new Rect(-t * FeelSettings.StripeScroll, 0f, _bannerStripeTiles.x, _bannerStripeTiles.y);
+
+            _bannerText.canvasRenderer.SetAlpha(a);
+            _bannerBand.canvasRenderer.SetAlpha(a);
+            _bannerAccent.canvasRenderer.SetAlpha(a);
+            _bannerFrame.canvasRenderer.SetAlpha(a);
+            _bannerStripes.canvasRenderer.SetAlpha(a);
+            _bannerLineTop.canvasRenderer.SetAlpha(a);
+            _bannerLineBottom.canvasRenderer.SetAlpha(a);
+        }
+
+        /// <summary>Bandeau d'ultime : entrée glissée et écrasée, traits de vitesse qui défilent, fondu de sortie.</summary>
+        void ApplyUltimateBanner(float t)
+        {
+            bool motion = FeelSettings.MotionAllowed;
+            const float enter = 0.15f;
+            float u = Mathf.Clamp01(t / enter);
+            float slide = Mathf.Lerp(-1600f, 0f, 1f - (1f - u) * (1f - u));
+            float scale = FeelSettings.Active ? Mathf.Lerp(1.25f, 1f, u * u) : 1f;
+            Vector2 shake = Vector2.zero;
+            if (motion && t > enter && t < enter + FeelSettings.SlamShakeSeconds)
+            {
+                float k = (t - enter) / FeelSettings.SlamShakeSeconds;
+                float amp = FeelSettings.SlamShakePixels * 0.8f * (1f - k) * (1f - k);
+                shake = new Vector2(Mathf.Sin(t * 87f) * amp, Mathf.Sin(t * 69f + 0.9f) * amp * 0.6f);
+            }
+            _ultiGroup.anchoredPosition = new Vector2(slide + shake.x, UltiBandY + shake.y);
+            _ultiGroup.localScale = new Vector3(scale, scale, 1f);
+
+            if (motion)
+            {
+                float s = FeelSettings.SpeedLineScroll;
+                _ultiLines.uvRect = new Rect(-t * s, 0f, _ultiLinesTiles.x, _ultiLinesTiles.y);
+                _ultiLinesFar.uvRect = new Rect(-t * s * 0.55f, 0.37f, _ultiLinesFarTiles.x, _ultiLinesFarTiles.y);
+            }
+
+            float a = Mathf.Clamp01(_ultiLeft / 0.25f) * Mathf.Clamp01(t / 0.08f);
+            _ultiDim.canvasRenderer.SetAlpha(a);
+            _ultiLines.canvasRenderer.SetAlpha(a);
+            _ultiLinesFar.canvasRenderer.SetAlpha(a);
+            _ultiAccent.canvasRenderer.SetAlpha(a);
+            _ultiBand.canvasRenderer.SetAlpha(a);
+            _ultiStripes.canvasRenderer.SetAlpha(a);
+            _ultiFrame.canvasRenderer.SetAlpha(a);
+            _ultiName.canvasRenderer.SetAlpha(a);
+            _ultiOwner.canvasRenderer.SetAlpha(a);
         }
 
         void UpdateCallouts(float dt)

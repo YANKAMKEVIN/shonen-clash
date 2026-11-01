@@ -164,5 +164,140 @@ namespace ShonenClash.Game.Ui
             }
             return n >= 0 && n < _numbers.Length ? _numbers[n] : n.ToString();
         }
+
+        // ------------------------------------------------------------------ bannières anime (cadres taillés, bandes, traits)
+
+        const int CutSize = 64;
+        const int CutBorder = 24;
+        const float CutCorner = 20f;
+        const float CutRingWidth = 5f;
+        static Texture2D _cutTex, _stripeTex, _speedTex;
+        static Sprite _cutFill, _cutRing;
+
+        /// <summary>
+        /// Bandeau à coins taillés (en biais en haut à gauche et en bas à droite), sprite 9-slice plein : à utiliser avec
+        /// <c>Image.Type.Sliced</c>. Partage sa texture avec <see cref="CutBandRing"/> (les deux se regroupent en un draw call).
+        /// </summary>
+        public static Sprite CutBand { get { EnsureCut(); return _cutFill; } }
+        /// <summary>Contour du bandeau taillé (cadre), même découpe que <see cref="CutBand"/>.</summary>
+        public static Sprite CutBandRing { get { EnsureCut(); return _cutRing; } }
+
+        /// <summary>Bandes diagonales blanches répétables (RawImage + uvRect qui défile).</summary>
+        public static Texture2D Stripes
+        {
+            get
+            {
+                if (_stripeTex == null) _stripeTex = MakeStripes();
+                return _stripeTex;
+            }
+        }
+
+        /// <summary>Traits de vitesse horizontaux répétables (RawImage + uvRect qui défile), tête claire et queue estompée.</summary>
+        public static Texture2D SpeedLines
+        {
+            get
+            {
+                if (_speedTex == null) _speedTex = MakeSpeedLines();
+                return _speedTex;
+            }
+        }
+
+        static void EnsureCut()
+        {
+            if (_cutTex != null) return;
+            const int s = CutSize;
+            _cutTex = new Texture2D(s * 2, s, TextureFormat.RGBA32, false)
+                { name = "HudCutBand", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[s * 2 * s];
+            const float inv = 0.70710678f;
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    float fx = x + 0.5f, fy = y + 0.5f;
+                    float d = Mathf.Min(Mathf.Min(fx, fy), Mathf.Min(s - fx, s - fy));
+                    d = Mathf.Min(d, (fx + (s - fy) - CutCorner) * inv);   // coin haut gauche
+                    d = Mathf.Min(d, ((s - fx) + fy - CutCorner) * inv);   // coin bas droit
+                    float fill = Mathf.Clamp01(d);
+                    float ring = fill * (1f - Mathf.Clamp01(d - CutRingWidth));
+                    px[y * s * 2 + x] = new Color32(255, 255, 255, (byte)(fill * 255f));
+                    px[y * s * 2 + s + x] = new Color32(255, 255, 255, (byte)(ring * 255f));
+                }
+            }
+            _cutTex.SetPixels32(px);
+            _cutTex.Apply(false, true);
+            var border = new Vector4(CutBorder, CutBorder, CutBorder, CutBorder);
+            _cutFill = Sprite.Create(_cutTex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, border);
+            _cutRing = Sprite.Create(_cutTex, new Rect(s, 0, s, s), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, border);
+        }
+
+        static Texture2D MakeStripes()
+        {
+            const int s = 64;
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false)
+                { name = "HudStripes", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+            var px = new Color32[s * s];
+            for (int y = 0; y < s; y++)
+                for (int x = 0; x < s; x++)
+                {
+                    // Une bande sur deux, à 45°, bords adoucis d'un pixel ; période = s/2 (raccord parfait en répétition).
+                    float u = ((x + y) % (s / 2) + 0.5f) / (s / 2f);
+                    float a = Mathf.Clamp01((0.5f - Mathf.Abs(u - 0.5f) - 0.25f) * (s / 2f) + 0.5f);
+                    px[y * s + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return tex;
+        }
+
+        static Texture2D MakeSpeedLines()
+        {
+            const int w = 256, h = 64;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+                { name = "HudSpeedLines", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+            var alpha = new float[w * h];
+            var rng = new System.Random(1977);
+            for (int n = 0; n < 26; n++)
+            {
+                int y = rng.Next(0, h);
+                int x0 = rng.Next(0, w);
+                int len = rng.Next(40, 200);
+                float peak = 0.45f + (float)rng.NextDouble() * 0.55f;
+                bool thick = rng.NextDouble() < 0.35;
+                for (int i = 0; i < len; i++)
+                {
+                    int x = (x0 + i) % w;
+                    float k = (float)i / len;                  // 0 = queue, 1 = tête
+                    float a = peak * k * k;
+                    alpha[y * w + x] = Mathf.Max(alpha[y * w + x], a);
+                    if (thick) alpha[((y + 1) % h) * w + x] = Mathf.Max(alpha[((y + 1) % h) * w + x], a * 0.6f);
+                }
+            }
+            var px = new Color32[w * h];
+            for (int i = 0; i < px.Length; i++) px[i] = new Color32(255, 255, 255, (byte)(alpha[i] * 255f));
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return tex;
+        }
+
+        /// <summary>Image en bandeau taillé (9-slice) ; <paramref name="ring"/> = contour seul.</summary>
+        public static Image CutImage(Transform parent, string name, Color color, Vector2 pos, Vector2 size, bool ring = false)
+        {
+            Image img = Image(parent, name, color, new Vector2(0.5f, 0.5f), pos, size, ring ? CutBandRing : CutBand, new Vector2(0.5f, 0.5f));
+            img.type = UnityEngine.UI.Image.Type.Sliced;
+            return img;
+        }
+
+        /// <summary>RawImage centrée avec une texture répétée (bandes, traits de vitesse).</summary>
+        public static RawImage Tiled(Transform parent, string name, Texture texture, Color color, Vector2 pos, Vector2 size, Vector2 tiles)
+        {
+            RectTransform rt = Rect(parent, name, new Vector2(0.5f, 0.5f), pos, size, new Vector2(0.5f, 0.5f));
+            var raw = rt.gameObject.AddComponent<RawImage>();
+            raw.texture = texture;
+            raw.color = color;
+            raw.uvRect = new UnityEngine.Rect(0f, 0f, tiles.x, tiles.y);
+            raw.raycastTarget = false;
+            return raw;
+        }
     }
 }
