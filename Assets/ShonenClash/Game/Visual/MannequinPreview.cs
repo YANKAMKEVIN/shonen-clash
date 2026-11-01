@@ -39,6 +39,47 @@ namespace ShonenClash.Game.Visual
         public int CharacterCount => _animators == null ? 0 : _animators.Length;
         public MannequinRig[] Rigs { get; private set; }
 
+        string[] _ids;
+
+        /// <summary>Mannequin de l'identifiant demandé (« kevin », « gardien_noyau »...), ou null s'il n'est pas dans la ligne.</summary>
+        public MannequinRig GetRig(string id)
+        {
+            int i = IndexOf(id);
+            return i >= 0 ? Rigs[i] : null;
+        }
+
+        /// <summary>Position monde du pied d'un personnage de la ligne (le centre de la ligne n'est pas le héros).</summary>
+        public bool TryGetPosition(string id, out Vector3 position)
+        {
+            MannequinRig rig = GetRig(id);
+            position = rig != null ? rig.transform.position : transform.position;
+            return rig != null;
+        }
+
+        int IndexOf(string id)
+        {
+            if (_ids == null || Rigs == null) return -1;
+            return System.Array.IndexOf(_ids, id);
+        }
+
+        /// <summary>
+        /// Gros plan trois-quarts sur un personnage de la ligne : la caméra se place d'après la position réelle du mannequin et sa taille,
+        /// et le regarde au niveau de la poitrine. Renvoie faux (caméra inchangée) si l'identifiant n'est pas dans la ligne.
+        /// </summary>
+        public bool FrameCloseUp(Camera cam, string id, float distanceScale = 1f)
+        {
+            if (cam == null) return false;
+            MannequinRig rig = GetRig(id);
+            if (rig == null) return false;
+            Vector3 foot = rig.transform.position;
+            float h = rig.Height;
+            Vector3 look = foot + new Vector3(0f, h * 0.56f, 0f);
+            float dist = h * 1.9f * distanceScale;
+            cam.transform.position = look + new Vector3(dist * 0.28f, h * 0.2f, dist);
+            cam.transform.rotation = Quaternion.LookRotation(look - cam.transform.position, Vector3.up);
+            return true;
+        }
+
         MannequinAnimator[] _animators;
         float[] _clocks;
         int[] _stepIndex;
@@ -59,6 +100,7 @@ namespace ShonenClash.Game.Visual
         {
             BuildSteps();
             string[] ids = Lineup ? CharacterLook.Ids : new[] { SingleLookId };
+            _ids = ids;
             _animators = new MannequinAnimator[ids.Length];
             Rigs = new MannequinRig[ids.Length];
             _clocks = new float[ids.Length];

@@ -89,6 +89,12 @@ namespace ShonenClash.Game.Visual
         /// <summary>Émissivité des accents et des yeux (0 = aucune). Les boss monochromes l'utilisent.</summary>
         [Range(0f, 3f)] public float Glow = 0f;
 
+        /// <summary>
+        /// Émissivité de la seule couleur d'accent (liseré, gants, écharpe), le reste du corps restant mat. Garde un héros à tenue noire
+        /// lisible sur une arène sombre, où son contour sombre se confond avec l'étoffe. 0 = aucune ; sans effet si <see cref="Glow"/> est plus fort.
+        /// </summary>
+        [Range(0f, 3f)] public float AccentGlow = 0f;
+
         public bool Has(MannequinAccessory a) => (Accessories & a) != 0;
 
         public MannequinLook Clone() => (MannequinLook)MemberwiseClone();

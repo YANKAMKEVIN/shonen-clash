@@ -15,6 +15,10 @@ namespace ShonenClash.Game
     /// messages courts, indice de tutoriel, flash plein écran, bandes cinéma, contrôles tactiles (<see cref="TouchControls"/>),
     /// menu pause et écran de résultat du set.
     ///
+    /// Mise en page : tout le contenu interactif (barres, timer, pause, contrôles tactiles) vit dans la zone sûre de l'écran
+    /// (<see cref="Screen.safeArea"/>, encoche et coins arrondis) avec des ancres relatives ; les blocs de combattants rétrécissent
+    /// si la largeur manque (4:3). Miroir PvP : voir <see cref="MirrorPanels"/> et <see cref="SetLocalSlot"/>.
+    ///
     /// API pour les autres modules : <see cref="ShowBanner"/>, <see cref="ShowHint"/>, <see cref="HideHint"/>,
     /// <see cref="SetControlsVisible"/>, <see cref="ShowCallout"/>, <see cref="Flash"/>, <see cref="ShowUltimateBanner"/>.
     /// Tout le HUD tourne en temps réel (insensible au ralenti et à la pause).
@@ -25,10 +29,23 @@ namespace ShonenClash.Game
         public static float ButtonScale = 1f;
         /// <summary>Affiche le compteur d'images par seconde.</summary>
         public static bool ShowFps = true;
+        /// <summary>
+        /// Miroir PvP : le bloc du joueur local est toujours à gauche, même en slot B (l'adversaire est à droite). Sans effet quand le joueur
+        /// local est en slot A. Lue à la construction du HUD et à chaque <see cref="SetLocalSlot"/>.
+        /// </summary>
+        public static bool MirrorPanels = true;
+
+        const float TimerHalfWidth = 116f;   // chrono + marge entre le chrono et les barres
+        const float EdgeMargin = 24f;
 
         MatchManager _match;
         PerfLogger _perf;
-        RectTransform _root, _top;
+        RectTransform _root, _top, _touchHolder;
+        int _localSlot;
+        bool _mirrored;
+        Rect _safeShown = new Rect(-1f, -1f, 0f, 0f);
+        Vector2Int _screenShown;
+        float _panelScale = 1f;
         CanvasGroup _topGroup, _touchGroup;
         FighterPanel _panelA, _panelB;
         TouchControls _touch;
@@ -73,6 +90,12 @@ namespace ShonenClash.Game
         bool _extSuddenDeath, _extLive;
 
         public bool ControlsVisible => _controlsVisible;
+        /// <summary>Slot du joueur local tel que le HUD le connaît (voir <see cref="SetLocalSlot"/>).</summary>
+        public int LocalSlot => _localSlot;
+        /// <summary>Vrai si les blocs sont inversés (joueur local en slot B avec <see cref="MirrorPanels"/>).</summary>
+        public bool PanelsMirrored => _mirrored;
+        /// <summary>Vrai si le bloc de ce slot est dessiné au bord droit de l'écran (pour placer des repères à côté).</summary>
+        public bool IsPanelOnRight(int slot) => slot == 1 ? !_mirrored : _mirrored;
         public TouchControls Touch => _touch;
 
         static string[] _fpsTexts;
@@ -119,21 +142,27 @@ namespace ShonenClash.Game
             if (showTouchControls && _match != null)
             {
                 var touchHolder = HudKit.Stretch(_root, "TouchLayer");
+                _touchHolder = touchHolder;
                 touchHolder.gameObject.AddComponent<Canvas>();
                 touchHolder.gameObject.AddComponent<GraphicRaycaster>();
                 _touchGroup = touchHolder.gameObject.AddComponent<CanvasGroup>();
                 _touch = TouchControls.Build(touchHolder, _match.LocalFighter, ButtonScale);
             }
 
+            // Bannières sous le bloc du haut : le bouton pause et les barres ne sont jamais masqués par une bannière.
+            BuildBanners();
+
             // Bloc du haut (barres, timer, combo).
             _top = HudKit.Stretch(_root, "Top");
             _topGroup = _top.gameObject.AddComponent<CanvasGroup>();
             _topGroup.blocksRaycasts = true;
             int roundsToWin = _match != null && _match.Set != null ? _match.Set.Rules.RoundsToWin : 2;
+            _localSlot = _match != null && _match.LocalSlot == 1 ? 1 : 0;
+            _mirrored = MirrorPanels && _localSlot == 1;
             if (_match != null)
             {
-                _panelA = new FighterPanel(_top, _match.P1, false, roundsToWin);
-                _panelB = new FighterPanel(_top, _match.P2, true, roundsToWin);
+                _panelA = new FighterPanel(_top, _match.P1, _mirrored, roundsToWin);
+                _panelB = new FighterPanel(_top, _match.P2, !_mirrored, roundsToWin);
             }
             _timer = HudKit.Text(_top, "Timer", "90", 72, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(300f, 90f), null, true);
             _fps = HudKit.Text(_top, "Fps", "", 22, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(300f, 28f), new Color(1f, 1f, 1f, 0.55f));
@@ -141,14 +170,36 @@ namespace ShonenClash.Game
                 new Color(0f, 0f, 0f, 0.4f), OnPausePressed, HudKit.Circle);
             _ = pause;
 
+            // Messages courts sous le bloc de chaque combattant (côté réglé par PlaceCallouts selon le miroir).
             for (int i = 0; i < 2; i++)
             {
-                Vector2 a = i == 0 ? new Vector2(0f, 1f) : new Vector2(1f, 1f);
-                _callouts[i] = HudKit.Text(_top, "Callout" + i, "", 40, i == 0 ? TextAnchor.UpperLeft : TextAnchor.UpperRight, a,
-                    new Vector2(i == 0 ? 140f : -140f, -168f), new Vector2(600f, 50f), new Color(1f, 0.95f, 0.6f), true);
+                _callouts[i] = HudKit.Text(_top, "Callout" + i, "", 38, TextAnchor.UpperLeft, new Vector2(0f, 1f),
+                    new Vector2(140f, -160f), new Vector2(600f, 44f), new Color(1f, 0.95f, 0.6f), true);
                 _callouts[i].canvasRenderer.SetAlpha(0f);
             }
+            PlaceCallouts();
 
+            // Indice de tutoriel : en haut au centre sous le chrono (en bas il passait sous les boutons GARDE / DASH).
+            _hintBg = HudKit.Image(_top, "Hint", new Color(0f, 0f, 0f, 0.6f), new Vector2(0.5f, 1f), new Vector2(0f, -216f), new Vector2(1000f, 100f), null, new Vector2(0.5f, 1f));
+            _hint = HudKit.Text(_hintBg.transform, "Text", "", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(960f, 90f), null, true);
+            _hint.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _hintBg.gameObject.SetActive(false);
+
+            // Bandes cinéma et flash.
+            _barTop = HudKit.Image(_root, "LetterboxTop", Color.black, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(4000f, 0f), null, new Vector2(0.5f, 1f));
+            _barBottom = HudKit.Image(_root, "LetterboxBottom", Color.black, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(4000f, 0f), null, new Vector2(0.5f, 0f));
+            _barTop.gameObject.SetActive(false);
+            _barBottom.gameObject.SetActive(false);
+            _flash = HudKit.StretchImage(_root, "Flash", Color.white);
+            _flash.gameObject.SetActive(false);
+
+            ApplySafeArea();
+
+            if (_match != null && _match.Set != null && _match.Set.Match.Phase == MatchPhase.Intro) ShowBanner("PRÊT ?", 1.2f);
+        }
+
+        void BuildBanners()
+        {
             // Bannière centrale : bande inclinée + texte.
             _banner = HudKit.Rect(_root, "Banner", new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(2600f, 170f), new Vector2(0.5f, 0.5f));
             _bannerBand = HudKit.Image(_banner, "Band", new Color(0f, 0f, 0f, 0.6f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(2600f, 170f), null, new Vector2(0.5f, 0.5f));
@@ -164,22 +215,86 @@ namespace ShonenClash.Game
             _ultiName = HudKit.Text(_ultiBanner, "Name", "", 92, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), new Vector2(1800f, 120f), null, true);
             _ultiOwner = HudKit.Text(_ultiBanner, "Owner", "", 34, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 62f), new Vector2(1200f, 44f), new Color(1f, 1f, 1f, 0.9f), true);
             _ultiBanner.gameObject.SetActive(false);
+        }
 
-            // Indice de tutoriel, en bas au centre.
-            _hintBg = HudKit.Image(_root, "Hint", new Color(0f, 0f, 0f, 0.6f), new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(1000f, 100f), null, new Vector2(0.5f, 0f));
-            _hint = HudKit.Text(_hintBg.transform, "Text", "", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(960f, 90f), null, true);
-            _hint.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _hintBg.gameObject.SetActive(false);
+        // ------------------------------------------------------------------ zone sûre, miroir
 
-            // Bandes cinéma et flash.
-            _barTop = HudKit.Image(_root, "LetterboxTop", Color.black, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(4000f, 0f), null, new Vector2(0.5f, 1f));
-            _barBottom = HudKit.Image(_root, "LetterboxBottom", Color.black, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(4000f, 0f), null, new Vector2(0.5f, 0f));
-            _barTop.gameObject.SetActive(false);
-            _barBottom.gameObject.SetActive(false);
-            _flash = HudKit.StretchImage(_root, "Flash", Color.white);
-            _flash.gameObject.SetActive(false);
+        /// <summary>
+        /// Cale le bloc du haut et les contrôles tactiles dans <see cref="Screen.safeArea"/> et adapte la taille des blocs de
+        /// combattants à la largeur utile (16:9 : 1, 20:9 : 1, 4:3 : environ 0,75). Appelée à la construction puis à chaque changement.
+        /// </summary>
+        void ApplySafeArea()
+        {
+            int w = Screen.width, h = Screen.height;
+            if (w <= 0 || h <= 0) return;
+            Rect sa = Screen.safeArea;
+            if (sa.width <= 0f || sa.height <= 0f) sa = new Rect(0f, 0f, w, h);
+            if (sa == _safeShown && w == _screenShown.x && h == _screenShown.y) return;
+            _safeShown = sa;
+            _screenShown = new Vector2Int(w, h);
 
-            if (_match != null && _match.Set != null && _match.Set.Match.Phase == MatchPhase.Intro) ShowBanner("PRÊT ?", 1.2f);
+            var min = new Vector2(sa.xMin / w, sa.yMin / h);
+            var max = new Vector2(sa.xMax / w, sa.yMax / h);
+            SetAnchors(_top, min, max);
+            SetAnchors(_touchHolder, min, max);
+
+            // Largeur utile du canvas en unités de référence (le CanvasScaler suit la hauteur).
+            float unit = h / MenuShell.ReferenceResolution.y;
+            float usable = sa.width / unit;
+            _panelScale = Mathf.Clamp((usable * 0.5f - TimerHalfWidth - EdgeMargin * 0.5f) / FighterPanel.ContentWidth, 0.55f, 1f);
+            if (_panelA != null) _panelA.SetScale(_panelScale);
+            if (_panelB != null) _panelB.SetScale(_panelScale);
+
+            // Indice de tutoriel : jamais plus large que l'espace entre les deux marges.
+            if (_hintBg != null)
+            {
+                float hw = Mathf.Clamp(usable - 2f * (EdgeMargin + 220f), 480f, 1000f);
+                _hintBg.rectTransform.sizeDelta = new Vector2(hw, 100f);
+                ((RectTransform)_hint.transform).sizeDelta = new Vector2(hw - 40f, 90f);
+            }
+        }
+
+        static void SetAnchors(RectTransform rt, Vector2 min, Vector2 max)
+        {
+            if (rt == null) return;
+            rt.anchorMin = min;
+            rt.anchorMax = max;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+        }
+
+        /// <summary>
+        /// Slot du joueur local (0 = A, 1 = B). Avec <see cref="MirrorPanels"/>, le bloc du joueur local passe à gauche et l'adversaire
+        /// à droite quand le slot est B. Idempotent : sans changement de côté, ne reconstruit rien. À appeler par le pont réseau
+        /// dès que le slot est connu (le HUD lit déjà <c>MatchManager.LocalSlot</c> à sa construction).
+        /// </summary>
+        public void SetLocalSlot(int slot)
+        {
+            _localSlot = slot == 1 ? 1 : 0;
+            bool mirrored = MirrorPanels && _localSlot == 1;
+            if (_panelA != null) _panelA.SetSide(mirrored);
+            if (_panelB != null) _panelB.SetSide(!mirrored);
+            _mirrored = mirrored;
+            if (_panelA != null) _panelA.SetScale(_panelScale);
+            if (_panelB != null) _panelB.SetScale(_panelScale);
+            PlaceCallouts();
+        }
+
+        /// <summary>Messages courts : sous le bloc de leur combattant, du bon côté, alignés vers l'intérieur.</summary>
+        void PlaceCallouts()
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                if (_callouts[i] == null) continue;
+                bool right = IsPanelOnRight(i);
+                RectTransform rt = _callouts[i].rectTransform;
+                Vector2 a = right ? new Vector2(1f, 1f) : new Vector2(0f, 1f);
+                rt.anchorMin = a;
+                rt.anchorMax = a;
+                rt.pivot = a;
+                rt.anchoredPosition = new Vector2(right ? -140f : 140f, -160f);
+                _callouts[i].alignment = right ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
+            }
         }
 
         // ------------------------------------------------------------------ API publique
@@ -291,6 +406,7 @@ namespace ShonenClash.Game
                 if (_externalScore) UpdateTimer(_extTimeLeft, _extLive, _extSuddenDeath);
                 else UpdateTimer(m.TimeLeft, m.IsLive, m.Phase == MatchPhase.SuddenDeath);
             }
+            ApplySafeArea();
             UpdateFps(dt);
             UpdateBanner(dt);
             UpdateCallouts(dt);

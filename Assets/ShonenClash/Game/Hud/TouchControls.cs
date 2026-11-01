@@ -45,7 +45,7 @@ namespace ShonenClash.Game.Ui
             var tc = root.gameObject.AddComponent<TouchControls>();
             tc._fighter = fighter;
             tc._energy = fighter != null ? fighter.UiColor : Color.white;
-            tc.Create(root, Mathf.Clamp(scale, 0.6f, 1.6f));
+            tc.Create(root, Mathf.Clamp(scale, 0.6f, 1.4f));   // au-delà de 1,4 le bouton T1 monterait sur le bloc de PV
             return tc;
         }
 

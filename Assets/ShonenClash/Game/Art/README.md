@@ -138,7 +138,7 @@ ArenaRoot arena = ArenaBuilder.Build(theme, ArenaHalfSize, BaseMaterial);
 - les colliders invisibles de murs aux mêmes positions qu'en P0 (faces intérieures à ±`halfSize`, 4 m de haut) ;
 - un liseré lumineux le long des murs et un anneau central de repère (couleur de l'anneau du thème, émissif qui pulse) ;
 - les murs visibles du thème (`LowWall` pour Soul Society, `Balustrade` pour le pont) ;
-- le décor, **combiné en un maillage par matériau** (cristaux, mesas, arbres, pagodes, mât et voiles…), sans collider, placé à plus de 1,8 fois la demi-largeur du centre pour ne jamais gêner la caméra ;
+- le décor, **combiné en un maillage par matériau** (cristaux, mesas, arbres, pagodes, mât et voiles…), sans collider, placé à plus de 1,8 fois la demi-largeur du centre pour ne jamais gêner la caméra. Règle de lisibilité : rien de plus haut que 6 m à moins de 2 fois la demi-largeur (hors mât et pylônes fins) ; les dalles flottantes du Noyau ont été retirées pour cette raison ;
 - le dôme de ciel (shader `Sky`), la lumière directionnelle `Sun` (ombres douces, orientée selon le thème), l'ambiance plate, le brouillard linéaire.
 
 `ArenaRoot.ApplyToCamera(cam)` règle la caméra en couleur unie (horizon du thème), repli propre si le dôme manque ; `Build` l'applique déjà à `Camera.main` s'il existe. Comme `ArenaCamera.Create` est appelé après l'arène dans `GameBootstrap`, appeler `arena.ApplyToCamera(Camera.main)` après la création de la caméra.

@@ -16,7 +16,7 @@ namespace ShonenClash.Game.Art
     /// <summary>Famille de décor construite autour de l'arène.</summary>
     public enum DecorKind
     {
-        /// <summary>Cristaux émissifs, dalles flottantes et pylônes (Noyau).</summary>
+        /// <summary>Cristaux émissifs et pylônes (Noyau).</summary>
         Crystals,
         /// <summary>Mesas, rochers et aiguilles rocheuses (Terres du Ki).</summary>
         Desert,

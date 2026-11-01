@@ -281,6 +281,9 @@ namespace ShonenClash.Game.Visual
                 _materials[s].name = "Mannequin_" + (MannequinSlot)s;
             }
 
+            if (look.AccentGlow > look.Glow)
+                SetEmission(S(MannequinSlot.Accent), look.Accent * look.AccentGlow);
+
             if (look.Glow > 0f)
             {
                 SetEmission(S(MannequinSlot.Accent), look.Accent * look.Glow);

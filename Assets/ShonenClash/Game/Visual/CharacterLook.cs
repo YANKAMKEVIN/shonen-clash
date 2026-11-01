@@ -50,12 +50,14 @@ namespace ShonenClash.Game.Visual
 
         static Color C(float r, float g, float b) => new Color(r, g, b);
 
-        // Héros : cheveux en pointes violet sombre, tenue noire à liseré violet.
+        // Héros : cheveux en pointes violet sombre, tenue noire à liseré violet. Gants, col, ceinture et écharpe sont émissifs
+        // (AccentGlow) : sur l'arène sombre du Noyau le contour noir se confondait avec la tenue, les mains et le liseré dessinent maintenant la silhouette.
         static MannequinLook Kevin() => new MannequinLook
         {
             Id = "kevin", Height = 1.78f, Build = 1.0f,
             Hair = HairStyle.Spiky, HairScale = 1.2f, Sleeves = SleeveStyle.Short,
-            Accessories = MannequinAccessory.Trim | MannequinAccessory.Scarf,
+            Accessories = MannequinAccessory.Trim | MannequinAccessory.Scarf | MannequinAccessory.Gloves,
+            AccentGlow = 1.5f,
             HairColor = C(0.24f, 0.09f, 0.38f), Outfit = C(0.09f, 0.09f, 0.13f), Pants = C(0.07f, 0.07f, 0.1f),
             Accent = C(0.62f, 0.25f, 1f), Accent2 = C(0.62f, 0.25f, 1f), Shoes = C(0.06f, 0.06f, 0.09f),
             Eyes = C(0.45f, 0.2f, 0.8f), Trail = C(0.65f, 0.35f, 1f),
