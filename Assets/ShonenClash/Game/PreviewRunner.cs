@@ -18,6 +18,9 @@ namespace ShonenClash.Game
         public Material BaseMaterial;
         public float ArenaHalfSize = 12f;
 
+        /// <summary>Personnages cadrés en gros plan après les arènes : le héros puis le boss du prologue.</summary>
+        static readonly string[] CloseUpIds = { "kevin", "gardien_noyau" };
+
         public static bool TryGetOutputDir(out string dir)
         {
             string[] args = Environment.GetCommandLineArgs();
@@ -69,13 +72,26 @@ namespace ShonenClash.Game
                 yield return Capture($"{++shot:00}-arene-{id}-b.png");
             }
 
-            // Gros plan sur le héros pour juger contours et poses.
-            cam.transform.position = new Vector3(0.8f, 1.4f, 3.2f);
-            cam.transform.rotation = Quaternion.LookRotation(new Vector3(0f, 1.0f, 0f) - cam.transform.position, Vector3.up);
-            for (int i = 0; i < 6; i++)
+            // Gros plans sur l'arène sombre du Noyau, là où la tenue noire du héros se confondait avec son contour.
+            // Le cadrage part de la position réelle du mannequin dans la ligne (le centre de la ligne n'est pas le héros).
+            if (arena != null) Destroy(arena.gameObject);
+            yield return null;
+            arena = ArenaBuilder.Build(ArenaTheme.ForId(ArenaTheme.NoyauId), ArenaHalfSize, BaseMaterial);
+            arena.ApplyToCamera(cam);
+
+            foreach (string id in CloseUpIds)
             {
-                yield return new WaitForSecondsRealtime(0.9f);
-                yield return Capture($"{++shot:00}-heros-{i}.png");
+                if (!preview.FrameCloseUp(cam, id))
+                {
+                    Debug.LogWarning($"[ShonenClash] Aperçu : « {id} » absent de la ligne, gros plan ignoré.");
+                    continue;
+                }
+                string tag = id == "kevin" ? "heros" : "boss";
+                for (int i = 0; i < 6; i++)
+                {
+                    yield return new WaitForSecondsRealtime(0.9f);
+                    yield return Capture($"{++shot:00}-{tag}-{id}-{i}.png");
+                }
             }
 
             Debug.Log($"[ShonenClash] Aperçu terminé : {shot} captures dans {OutputDir}");
