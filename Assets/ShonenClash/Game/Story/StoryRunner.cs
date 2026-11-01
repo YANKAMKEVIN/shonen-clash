@@ -1,0 +1,303 @@
+using System;
+using System.Collections;
+using ShonenClash.Core;
+using ShonenClash.Core.Progression;
+using ShonenClash.Core.Story;
+using ShonenClash.Game.Audio;
+using ShonenClash.Game.Flow;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace ShonenClash.Game.Story
+{
+    /// <summary>
+    /// Directeur du mode histoire (objet <c>DontDestroyOnLoad</c> créé à la demande par <see cref="Ensure"/>).
+    /// Tient le profil et la <see cref="StorySession"/>, joue le nœud courant et enchaîne :
+    /// <list type="bullet">
+    /// <item>Dialogue → <see cref="DialogueBox"/> puis nœud suivant ;</item>
+    /// <item>Récompense → XP, compétence, technique, écran de récompense ;</item>
+    /// <item>Combat / tutoriel → remplit <see cref="GameSession"/> (mode Story) et charge l'arène ;</item>
+    /// <item>retour au menu (scène rechargée) → lit <see cref="GameSession.LastOutcome"/> : victoire = XP, écran de
+    /// résultat, nœud suivant ; défaite = « Réessayer » / « Quitter » ; tutoriel réussi = nœud suivant ;</item>
+    /// <item>Fin de chapitre → chapitre suivant (plafond de niveau libéré), écran de fin.</item>
+    /// </list>
+    /// Sauvegarde après chaque nœud via <see cref="ProfileRepository"/> sur le <see cref="ISaveStore"/> donné par
+    /// <see cref="SaveStoreFactory"/>. Les écrans s'affichent dans une surimpression propre au directeur (ordre 100).
+    /// </summary>
+    public sealed class StoryRunner : MonoBehaviour
+    {
+        /// <summary>
+        /// Fabrique du stockage de sauvegarde, appelée une fois à la création du directeur.
+        /// En attendant le branchement de l'orchestrateur : stockage en mémoire (perdu à la fermeture).
+        /// À brancher sur <c>() =&gt; new PlayerPrefsSaveStore()</c> (Game/Save, agent p2-flow).
+        /// </summary>
+        public static Func<ISaveStore> SaveStoreFactory = () => new InMemorySaveStore();
+
+        public const int OverlaySortingOrder = 100;
+
+        static StoryRunner _instance;
+
+        /// <summary>Le directeur s'il existe déjà (sinon null) ; voir <see cref="Ensure"/>.</summary>
+        public static StoryRunner Instance => _instance;
+
+        ProfileRepository _repository;
+        PlayerProfile _profile;
+        StorySession _session;
+        RectTransform _overlay;
+        Canvas _overlayCanvas;
+
+        /// <summary>Profil, session ou progression modifiés : les écrans se rafraîchissent.</summary>
+        public event Action Changed;
+
+        public PlayerProfile Profile => _profile;
+        public StorySession Session => _session;
+        /// <summary>Un écran du directeur (dialogue, récompense, résultat) est affiché.</summary>
+        public bool IsShowingOverlay
+        {
+            get
+            {
+                if (_overlay == null) return false;
+                // Les écrans fermés sont désactivés avant leur destruction (différée à la fin de la frame).
+                for (int i = 0; i < _overlay.childCount; i++)
+                    if (_overlay.GetChild(i).gameObject.activeSelf) return true;
+                return false;
+            }
+        }
+
+        /// <summary>Crée le directeur au besoin (profil chargé depuis la sauvegarde) et le renvoie.</summary>
+        public static StoryRunner Ensure()
+        {
+            if (_instance != null) return _instance;
+            var go = new GameObject("StoryRunner");
+            DontDestroyOnLoad(go);
+            _instance = go.AddComponent<StoryRunner>();
+            return _instance;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            _instance = null;
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        void Awake()
+        {
+            if (_instance != null && _instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            _instance = this;
+            AudioDirector.Warmup();
+            LoadProfile();
+        }
+
+        void OnDestroy()
+        {
+            if (_instance == this) _instance = null;
+        }
+
+        void LoadProfile()
+        {
+            ISaveStore store = null;
+            try { store = SaveStoreFactory?.Invoke(); }
+            catch (Exception e) { Debug.LogWarning("[Histoire] Stockage indisponible, sauvegarde en mémoire : " + e.Message); }
+            _repository = new ProfileRepository(store ?? new InMemorySaveStore());
+            ProfileLoadResult loaded = _repository.Load();
+            _profile = loaded.Profile;
+            if (loaded.Status == ProfileLoadStatus.RecoveredFromCorruption)
+                Debug.LogWarning("[Histoire] Sauvegarde illisible, copie dans " + loaded.BackupKey + " ; nouveau profil.");
+            _session = new StorySession(_profile);
+        }
+
+        /// <summary>Sauvegarde le profil (après chaque nœud, chaque achat de compétence, chaque équipement).</summary>
+        public void Save()
+        {
+            try { _repository.Save(_profile); }
+            catch (Exception e) { Debug.LogError("[Histoire] Échec de la sauvegarde : " + e.Message); }
+        }
+
+        /// <summary>Sauvegarde et prévient les écrans (après une modification faite hors du directeur).</summary>
+        public void SaveAndNotify()
+        {
+            Save();
+            Changed?.Invoke();
+        }
+
+        /// <summary>Recommence l'histoire depuis zéro (profil neuf sauvegardé).</summary>
+        public void ResetProgress()
+        {
+            _profile = _repository.Reset();
+            _session = new StorySession(_profile);
+            Changed?.Invoke();
+        }
+
+        // ---------- Déroulement ----------
+
+        /// <summary>Joue le nœud courant (bouton « Continuer »). Sans effet si un écran est déjà affiché.</summary>
+        public void Continue()
+        {
+            if (IsShowingOverlay) return;
+            StoryNode node = _session.CurrentNode;
+            if (node == null)
+            {
+                Changed?.Invoke();
+                return;
+            }
+
+            switch (node.Kind)
+            {
+                case StoryNodeKind.Dialogue:
+                    DialogueBox.Show(Overlay(), ((DialogueNode)node).Lines, OnDialogueFinished);
+                    break;
+                case StoryNodeKind.Reward:
+                    RewardOutcome reward = _session.ClaimReward();
+                    SaveAndNotify();
+                    if (reward.LevelUp.LeveledUp) AudioDirector.Sfx(SfxId.LevelUp, 1f, 0f);
+                    StoryScreens.ShowReward(Overlay(), reward, Continue);
+                    break;
+                case StoryNodeKind.Battle:
+                case StoryNodeKind.Tutorial:
+                    LaunchBattle();
+                    break;
+                case StoryNodeKind.ChapterEnd:
+                    ChapterEndOutcome end = _session.CompleteChapter();
+                    SaveAndNotify();
+                    StoryScreens.ShowChapterEnd(Overlay(), end, Continue, () => Changed?.Invoke());
+                    break;
+            }
+        }
+
+        void OnDialogueFinished()
+        {
+            _session.CompleteDialogue();
+            SaveAndNotify();
+            Continue();
+        }
+
+        void LaunchBattle()
+        {
+            StoryBattleSetup setup = _session.PrepareBattle();
+            if (setup == null) return;
+            ApplyToGameSession(setup);
+            Save();
+            AudioDirector.Sfx(SfxId.UiConfirm, 1f, 0f);
+            HideOverlay();
+            SceneManager.LoadScene(GameSession.ArenaScene);
+        }
+
+        /// <summary>Recopie une configuration de combat d'histoire dans le contrat <see cref="GameSession"/>.</summary>
+        public static void ApplyToGameSession(StoryBattleSetup s)
+        {
+            GameSession.ResetToQuick();
+            GameSession.Mode = GameMode.Story;
+            GameSession.IsConfigured = true;
+            GameSession.P1CharacterId = s.HeroId;
+            GameSession.P2CharacterId = s.OpponentId;
+            GameSession.P1DisplayName = null;
+            GameSession.P2DisplayName = s.OpponentName;
+            GameSession.HeroEquippedTechniqueIds = (string[])s.HeroTechniqueIds.Clone();
+            GameSession.AiLevel = s.AiLevel;
+            GameSession.ArenaId = s.ArenaId;
+            GameSession.RoundsToWin = s.RoundsToWin;
+            GameSession.RoundSeconds = s.RoundSeconds;
+            GameSession.OpponentHpFactor = s.OpponentHpFactor;
+            GameSession.OpponentDamageFactor = s.OpponentDamageFactor;
+            GameSession.HeroHpCapped = s.HeroHpCapped;
+            GameSession.StoryChapterId = s.ChapterId;
+            GameSession.StoryNodeId = s.NodeId;
+            GameSession.LastOutcome = default;
+        }
+
+        // ---------- Retour de l'arène ----------
+
+        /// <summary>Vrai quand l'arène vient de rendre le résultat d'un combat d'histoire pas encore traité.</summary>
+        public static bool HasPendingOutcome =>
+            GameSession.Mode == GameMode.Story && GameSession.LastOutcome.Valid && !string.IsNullOrEmpty(GameSession.StoryNodeId);
+
+        static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.name != GameSession.MenuScene || !HasPendingOutcome) return;
+            StoryRunner runner = Ensure();
+            runner.StartCoroutine(runner.HandleReturn());
+        }
+
+        IEnumerator HandleReturn()
+        {
+            // Laisser la coquille du menu se construire (Awake/Start de la scène) avant d'ouvrir l'écran d'histoire.
+            yield return null;
+            MenuShell.ShowPanel(MenuShell.Story);
+            ProcessPendingOutcome();
+        }
+
+        /// <summary>Traite <see cref="GameSession.LastOutcome"/> s'il concerne le nœud courant (une seule fois).</summary>
+        public void ProcessPendingOutcome()
+        {
+            if (!HasPendingOutcome) return;
+            MatchOutcomeSummary outcome = GameSession.LastOutcome;
+            string nodeId = GameSession.StoryNodeId;
+            GameSession.LastOutcome.Valid = false;
+
+            StoryNode node = _session.CurrentNode;
+            if (node == null || node.Id != nodeId)
+            {
+                Debug.LogWarning($"[Histoire] Résultat ignoré : nœud {nodeId}, nœud courant {node?.Id ?? "aucun"}.");
+                Changed?.Invoke();
+                return;
+            }
+
+            if (node.Kind == StoryNodeKind.Tutorial)
+            {
+                // Le pont d'arène renvoie P1Won = vrai quand toutes les étapes sont réussies (ou passées).
+                if (outcome.P1Won)
+                {
+                    _session.CompleteTutorial();
+                    SaveAndNotify();
+                    // Dialogue ou récompense : on enchaîne ; un combat attend le bouton « Continuer » du panneau.
+                    StoryNodeKind? next = _session.CurrentNode?.Kind;
+                    if (next != StoryNodeKind.Battle && next != StoryNodeKind.Tutorial) Continue();
+                }
+                else Changed?.Invoke();
+                return;
+            }
+
+            if (node.Kind != StoryNodeKind.Battle) return;
+            var battle = (BattleNode)node;
+            BattleOutcome result = _session.ResolveBattle(ToBattleResult(outcome, battle.AiLevel));
+            SaveAndNotify();
+            StoryScreens.ShowBattleResult(Overlay(), result, onContinue: Continue, onRetry: Continue, onQuit: () => Changed?.Invoke());
+        }
+
+        /// <summary>Résumé de l'arène → résultat de progression (nul = défaite : l'histoire rejoue le combat).</summary>
+        public static BattleResult ToBattleResult(MatchOutcomeSummary o, AiLevel level)
+        {
+            bool won = o.P1Won && !o.Draw && !o.Disconnected;
+            var grade = (ComboGrade)Mathf.Clamp(o.P1ComboGrade, (int)ComboGrade.D, (int)ComboGrade.S);
+            return new BattleResult(won, grade, Mathf.Clamp01(o.P1HpRatioEnd), level, Mathf.Max(0, o.P1MaxCombo));
+        }
+
+        // ---------- Surimpression ----------
+
+        RectTransform Overlay()
+        {
+            if (_overlay == null)
+            {
+                _overlayCanvas = StoryUi.OverlayCanvas(transform, "HistoireSurimpression", OverlaySortingOrder);
+                _overlay = StoryUi.Stretch((RectTransform)_overlayCanvas.transform);
+            }
+            StoryUi.EnsureEventSystem();
+            _overlayCanvas.gameObject.SetActive(true);
+            return _overlay;
+        }
+
+        /// <summary>Ferme tout écran du directeur (avant de charger l'arène).</summary>
+        public void HideOverlay()
+        {
+            if (_overlay == null) return;
+            StoryUi.Clear(_overlay);
+            _overlayCanvas.gameObject.SetActive(false);
+        }
+    }
+}

@@ -1,0 +1,275 @@
+using System;
+using ShonenClash.Core;
+using ShonenClash.Core.Story;
+using ShonenClash.Game.Audio;
+using ShonenClash.Game.Flow;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace ShonenClash.Game.Story
+{
+    /// <summary>
+    /// Petite boîte à outils uGUI du mode histoire (même style que <c>HudController</c> : police intégrée, ombre portée,
+    /// images unies, ancres explicites). Indépendante de la coquille du menu pour ne dépendre d'aucun autre agent.
+    /// Référence 1920 × 1080 (<see cref="MenuShell.ReferenceResolution"/>), paysage.
+    /// </summary>
+    static class StoryUi
+    {
+        public static readonly Color Background = new Color(0.04f, 0.03f, 0.08f, 0.97f);
+        public static readonly Color Panel = new Color(0.10f, 0.08f, 0.17f, 0.95f);
+        public static readonly Color PanelLight = new Color(0.17f, 0.13f, 0.27f, 0.95f);
+        public static readonly Color Accent = new Color(0.62f, 0.35f, 1f, 1f);
+        public static readonly Color AccentDim = new Color(0.36f, 0.22f, 0.58f, 1f);
+        public static readonly Color Gold = new Color(1f, 0.82f, 0.3f, 1f);
+        public static readonly Color Success = new Color(0.35f, 0.85f, 0.5f, 1f);
+        public static readonly Color Danger = new Color(0.95f, 0.32f, 0.25f, 1f);
+        public static readonly Color Locked = new Color(0.3f, 0.3f, 0.34f, 1f);
+        public static readonly Color TextDim = new Color(0.78f, 0.75f, 0.85f, 1f);
+        public static readonly Color Dim = new Color(0f, 0f, 0f, 0.6f);
+
+        public static Font Font => MenuShell.DefaultFont;
+
+        static Sprite _white, _circle;
+
+        /// <summary>Sprite blanc (nécessaire au mode Filled des barres).</summary>
+        public static Sprite White => _white ??= Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 100f);
+
+        /// <summary>Disque antialiasé (portraits, pastilles).</summary>
+        public static Sprite Circle => _circle ??= MakeCircle(128);
+
+        // ---------- Construction ----------
+
+        public static RectTransform Rect(Transform parent, string name)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            return (RectTransform)go.transform;
+        }
+
+        /// <summary>Étire sur tout le parent, avec des marges (gauche, haut, droite, bas).</summary>
+        public static RectTransform Stretch(RectTransform rt, float left = 0f, float top = 0f, float right = 0f, float bottom = 0f)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.offsetMin = new Vector2(left, bottom);
+            rt.offsetMax = new Vector2(-right, -top);
+            return rt;
+        }
+
+        /// <summary>Place à une ancre (pivot = ancre, comme le HUD).</summary>
+        public static RectTransform Place(RectTransform rt, Vector2 anchor, Vector2 pos, Vector2 size)
+        {
+            rt.anchorMin = anchor;
+            rt.anchorMax = anchor;
+            rt.pivot = anchor;
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            return rt;
+        }
+
+        public static Image Image(Transform parent, string name, Color color, Vector2 anchor, Vector2 pos, Vector2 size)
+        {
+            RectTransform rt = Place(Rect(parent, name), anchor, pos, size);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.color = color;
+            return img;
+        }
+
+        public static Image FullImage(Transform parent, string name, Color color)
+        {
+            RectTransform rt = Stretch(Rect(parent, name));
+            var img = rt.gameObject.AddComponent<Image>();
+            img.color = color;
+            return img;
+        }
+
+        public static Text Text(Transform parent, string name, string text, int size, TextAnchor align,
+                                Vector2 anchor, Vector2 pos, Vector2 box, bool wrap = false)
+        {
+            RectTransform rt = Place(Rect(parent, name), anchor, pos, box);
+            var t = rt.gameObject.AddComponent<Text>();
+            t.font = Font;
+            t.fontSize = size;
+            t.alignment = align;
+            t.text = text;
+            t.color = Color.white;
+            t.supportRichText = false;
+            t.raycastTarget = false;
+            t.horizontalOverflow = wrap ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            var shadow = rt.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.8f);
+            shadow.effectDistance = new Vector2(2f, -2f);
+            return t;
+        }
+
+        /// <summary>Bouton plein avec libellé centré ; joue <see cref="SfxId.UiTap"/> au clic.</summary>
+        public static Button Button(Transform parent, string name, string label, int fontSize, Vector2 anchor, Vector2 pos,
+                                    Vector2 size, Color color, Action onClick)
+        {
+            Image img = Image(parent, name, color, anchor, pos, size);
+            var b = img.gameObject.AddComponent<Button>();
+            var colors = b.colors;
+            colors.disabledColor = new Color(0.55f, 0.55f, 0.55f, 0.6f);
+            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+            b.colors = colors;
+            b.onClick.AddListener(() =>
+            {
+                AudioDirector.Sfx(SfxId.UiTap, 0.8f, 0f);
+                onClick?.Invoke();
+            });
+            Text t = Text(img.transform, "Label", label, fontSize, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, size);
+            t.fontStyle = FontStyle.Bold;
+            return b;
+        }
+
+        public static void SetLabel(Button button, string label)
+        {
+            Text t = button.GetComponentInChildren<Text>();
+            if (t != null) t.text = label;
+        }
+
+        /// <summary>Barre horizontale remplie de gauche à droite ; renvoie l'image de remplissage.</summary>
+        public static Image Bar(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Color color, float fill)
+        {
+            Image bg = Image(parent, name + "_fond", new Color(0f, 0f, 0f, 0.6f), anchor, pos, size);
+            Image f = Image(bg.transform, name, color, new Vector2(0.5f, 0.5f), Vector2.zero, size - new Vector2(6f, 6f));
+            f.sprite = White;
+            f.type = UnityEngine.UI.Image.Type.Filled;
+            f.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
+            f.fillOrigin = (int)UnityEngine.UI.Image.OriginHorizontal.Left;
+            f.fillAmount = Mathf.Clamp01(fill);
+            f.raycastTarget = false;
+            return f;
+        }
+
+        public static void Clear(Transform t)
+        {
+            for (int i = t.childCount - 1; i >= 0; i--)
+            {
+                GameObject child = t.GetChild(i).gameObject;
+                child.SetActive(false); // la destruction est différée à la fin de la frame
+                UnityEngine.Object.Destroy(child);
+            }
+        }
+
+        /// <summary>Canvas plein écran en surimpression (ordre de tri donné), mis à l'échelle comme le HUD.</summary>
+        public static Canvas OverlayCanvas(Transform parent, string name, int sortingOrder)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = sortingOrder;
+            var scaler = go.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = MenuShell.ReferenceResolution;
+            scaler.matchWidthOrHeight = 1f;
+            go.AddComponent<GraphicRaycaster>();
+            return canvas;
+        }
+
+        /// <summary>Crée un EventSystem (Input System) dans la scène courante s'il n'y en a aucun.</summary>
+        public static void EnsureEventSystem()
+        {
+            if (UnityEngine.Object.FindFirstObjectByType<EventSystem>() != null) return;
+            var es = new GameObject("EventSystem");
+            es.AddComponent<EventSystem>();
+            es.AddComponent<InputSystemUIInputModule>();
+        }
+
+        // ---------- Couleurs et libellés ----------
+
+        public static Color ToColor(RgbColor c, float a = 1f) => new Color(c.R, c.G, c.B, a);
+
+        /// <summary>Couleur de pastille d'un locuteur : couleur d'énergie du roster, sinon une teinte dédiée.</summary>
+        public static Color SpeakerColor(string speakerId)
+        {
+            switch (speakerId)
+            {
+                case StorySpeakers.Noyau: return new Color(0.82f, 0.62f, 1f);
+                case StorySpeakers.Narrator: return new Color(0.6f, 0.6f, 0.66f);
+                case StorySpeakers.Soldier: return new Color(0.75f, 0.55f, 0.35f);
+            }
+            return Roster.TryGet(speakerId, out CharacterData data) ? ToColor(data.EnergyColor) : new Color(0.7f, 0.7f, 0.75f);
+        }
+
+        /// <summary>Couleur du cadre et du nom selon l'émotion de la réplique.</summary>
+        public static Color EmotionColor(DialogueEmotion emotion)
+        {
+            switch (emotion)
+            {
+                case DialogueEmotion.Anger: return new Color(1f, 0.3f, 0.25f);
+                case DialogueEmotion.Joy: return new Color(1f, 0.85f, 0.3f);
+                case DialogueEmotion.Surprise: return new Color(0.35f, 0.9f, 1f);
+                case DialogueEmotion.Determination: return new Color(1f, 0.55f, 0.15f);
+                case DialogueEmotion.Pain: return new Color(0.7f, 0.45f, 0.95f);
+                default: return new Color(0.85f, 0.85f, 0.92f);
+            }
+        }
+
+        public static Color UniverseColor(StoryUniverse universe)
+        {
+            switch (universe)
+            {
+                case StoryUniverse.DragonBall: return ToColor(Roster.UniverseColor(Universe.DragonBall));
+                case StoryUniverse.Naruto: return ToColor(Roster.UniverseColor(Universe.Naruto));
+                case StoryUniverse.Bleach: return ToColor(Roster.UniverseColor(Universe.Bleach));
+                case StoryUniverse.OnePiece: return ToColor(Roster.UniverseColor(Universe.OnePiece));
+                default: return ToColor(Roster.UniverseColor(Universe.Original));
+            }
+        }
+
+        public static string UniverseName(StoryUniverse universe)
+        {
+            switch (universe)
+            {
+                case StoryUniverse.DragonBall: return "Terres du ki";
+                case StoryUniverse.Naruto: return "Forêt ninja";
+                case StoryUniverse.Bleach: return "Soul Society";
+                case StoryUniverse.OnePiece: return "Grand Large";
+                default: return "Le Noyau";
+            }
+        }
+
+        public static string KindLabel(TechniqueDef def)
+        {
+            if (def == null) return "";
+            switch (def.Kind)
+            {
+                case TechniqueKind.Projectile: return "Projectile";
+                case TechniqueKind.Zone: return "Zone";
+                default: return def.Teleport ? "Téléportation" : "Ruée";
+            }
+        }
+
+        /// <summary>Initiale d'un nom pour la pastille de portrait.</summary>
+        public static string Initial(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return "?";
+            foreach (char c in name)
+                if (char.IsLetter(c)) return char.ToUpperInvariant(c).ToString();
+            return name.Substring(0, 1);
+        }
+
+        static Sprite MakeCircle(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            float r = size * 0.5f - 1f, c = size * 0.5f - 0.5f;
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c));
+                    float a = Mathf.Clamp01(r - d + 0.5f);
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+    }
+}
