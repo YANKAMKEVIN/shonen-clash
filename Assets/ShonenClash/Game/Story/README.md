@@ -24,12 +24,13 @@ Agent p3-story, vague 2. Contenu (prologue, arc 1) : `Core/Story/*Content.cs` et
 | `DialogueBox.cs` | Boîte de dialogue anime (portrait = pastille couleur + initiale, gauche/droite, machine à écrire avec `DialogueBlip`, cadre selon l'émotion, tap = finir la ligne puis suivante, « Passer »). |
 | `StoryScreens.cs` | Écrans de récompense, de résultat de combat (détail d'XP, barre de niveau animée, `LevelUp`), de fin de chapitre ; `LevelBar`. |
 | `StoryUi.cs` | Outils uGUI (style `HudController`), couleurs des locuteurs, émotions, univers. Aucune dépendance à `UiKit`. |
-| `StoryBattleBridge.cs` | **Vide (phase 2)** : la doc de la classe décrit tout ce qu'il devra faire dans l'arène. |
+| `StoryBattleBridge.cs` | Pont arène (créé par `GameBootstrap.OnMatchCreated` en mode Story) : héros (techniques exactes, bonus de l'arbre, plafond de PV), indices, phase 2 des boss, tutoriel (mannequin, évaluateur, superposition), fin et retour au menu. |
 
 ## Flux complet
 
-1. Menu → onglet Histoire : `StoryPanel.Build` crée (ou retrouve) le `StoryRunner`, qui charge le profil
-   (`ProfileRepository` sur `StoryRunner.SaveStoreFactory()`). La carte montre chaque chapitre écrit : verrouillé / en
+1. Menu → onglet Histoire : `StoryPanel.Build` crée (ou retrouve) le `StoryRunner`, qui travaille sur le profil du
+   menu (`MenuBootstrap.Profile`, sauvegardé par `MenuBootstrap.SaveProfile()` : une seule instance pour les options et
+   l'histoire ; `StoryRunner.UseMenuProfile = false` repasse sur un profil propre via `SaveStoreFactory`). La carte montre chaque chapitre écrit : verrouillé / en
    cours / terminé, titre, univers, combats gagnés x/N, barre de progression des nœuds ; le détail montre le résumé,
    le plafond de niveau, la prochaine étape et le bouton **COMMENCER / CONTINUER** (`StoryRunner.Continue()`).
 2. `Continue()` joue le nœud courant (`profile.Story.CurrentChapter` + `NextNodeIndex`) :
@@ -42,6 +43,20 @@ Agent p3-story, vague 2. Contenu (prologue, arc 1) : `Core/Story/*Content.cs` et
      `RoundsToWin = 1`, `RoundSeconds` (999 s pour un tutoriel), facteurs PV/dégâts, `HeroHpCapped`,
      `HeroEquippedTechniqueIds` (profil ; un tutoriel y ajoute les techniques qu'il exige), `StoryChapterId`,
      `StoryNodeId`, `LastOutcome = default` ; chargement de la scène `Arena`.
+   - **Dans l'arène** (`StoryBattleBridge`, abonné à `GameBootstrap.OnMatchCreated`, avant le premier tick) :
+     - héros : `HeroTechniques.Equip` (les ids d'arbre que `FighterSetup` ne connaît pas), PV × `HpMultiplier`,
+       énergie max × `EnergyMultiplier`, dégâts × `DamageMultiplier` (`FighterSetup.ApplyDamageFactor`), puis plafond
+       `BattleRules.HeroHpCap`. L'adversaire (PV, dégâts, nom) est déjà réglé par `GameBootstrap` / `FighterSetup` ;
+     - combat : `BattleNode.Hints` en rotation (`Hud.ShowHint`, 6 s, pause 3 s, 2 tours) ; boss : à `PhaseTwoReached`,
+       bannière « PHASE 2 », flash violet, puis bannière du nom de la signature, `Phase2Banner` + `Phase2Hints` en indices,
+       annonce (`ShowCallout`) à chaque lancer de la technique `Phase2SignatureSlot` ;
+     - tutoriel : `P2.Source = TrainingDummyIntent`, `TutorialEvaluator.Tick(Set.Events, P1.Model.View)` sur
+       `AfterTick`, superposition (titre + étape x/N, consigne ou éloge, barre et « 2/3 », « PASSER L'ÉTAPE »,
+       « QUITTER »), PV des deux combattants remis à fond sous 50 %, énergie pleine pendant une étape de technique ;
+       réussite → bannière « TUTORIEL RÉUSSI ! » puis `FinishExternal` (`P1Won = true`) ; « Quitter » →
+       `LastOutcome` invalide pour l'histoire (`Valid`, `P1Won = false`) ;
+     - fin : `ShowResultOnFinish = false` (l'écran de résultat est celui de l'histoire), retour au menu 2,8 s après la
+       fin d'un combat (0,3 s après un tutoriel).
    - **Fin de chapitre** → `CompleteChapter()` : chapitre suivant, `AdvanceChapter()` libère l'XP conservée sous l'ancien
      plafond ; écran de fin (« Chapitre suivant » ou « La suite arrive bientôt »).
 3. Retour de l'arène : la scène `Menu` se recharge ; un abonnement statique à `SceneManager.sceneLoaded` voit
@@ -59,22 +74,23 @@ Agent p3-story, vague 2. Contenu (prologue, arc 1) : `Core/Story/*Content.cs` et
 
 ## Branché / à brancher
 
-- **Sauvegarde** : `StoryRunner.SaveStoreFactory` vaut `() => new InMemorySaveStore()` (perdu à la fermeture).
-  L'orchestrateur doit écrire, après la fusion de p2-flow :
-  `StoryRunner.SaveStoreFactory = () => new PlayerPrefsSaveStore();` (avant la première ouverture de l'écran Histoire,
-  par exemple dans `MenuBootstrap.Awake`). Si un autre écran tient déjà un `PlayerProfile`, utiliser le même stockage.
-- **Coquille du menu** : le panneau suppose `MenuShell.ShowPanelHandler` / `BackHandler` branchés par p2-flow. Le bouton
-  « Retour » appelle `MenuShell.Back()`.
+- **Sauvegarde** : profil partagé avec le menu (`MenuBootstrap.Profile` / `SaveProfile`, PlayerPrefs). Deux instances
+  distinctes s'écraseraient (options contre avancement), d'où ce choix. `SaveStoreFactory` (réglé par `MenuBootstrap`)
+  ne sert que si `UseMenuProfile = false`.
+- **Coquille du menu** : `MenuBootstrap.OpenInitialPanel` ouvre déjà l'écran Histoire au retour d'un combat d'histoire ;
+  le retour est le bouton commun de la coquille (le panneau n'en dessine pas).
 - **Sons** : `UiTap` sur tous les boutons, `UiConfirm`, `UiBack`, `DialogueBlip`, `LevelUp`, `Victory`, `Defeat`
   (via `AudioDirector.Sfx`, sans effet en mode silencieux).
 
-## Attend la phase 2 (après la fusion de p1-unity)
+## À vérifier à l'exécution (pas vu dans Unity)
 
-`StoryBattleBridge` (voir sa doc) : application des techniques/bonus/plafond de PV du héros et des facteurs de
-l'adversaire dans l'arène, indices pendant le combat (`Hud.ShowHint`), bannière « PHASE 2 » + nom de l'attaque signature
-sur `PhaseTwo`, superposition du tutoriel (consigne, progression, éloge, passer), mannequin d'entraînement à la place
-de l'IA, remplissage de `GameSession.LastOutcome` et retour au menu. L'IA (agent ai) doit utiliser
-`BattleNode.Phase2SignatureSlot` (ou la technique 2 des boss) en phase 2.
+- Prologue de bout en bout : dialogue → tutoriel (5 étapes, la garde parfaite de l'arc 1 avec les coups lourds du
+  mannequin) → combats → boss (bannière PHASE 2 à 50 %) → récompense → fin de chapitre → arc 1.
+- Position de la superposition du tutoriel (haut centre, y = −215, 1200 × 200) par rapport au bouton pause et aux
+  blocs de vie du HUD ; lisibilité des indices en bas (au-dessus des contrôles tactiles ?).
+- Le menu pause « MENU » en plein combat d'histoire renvoie à l'accueil sans résultat (rien n'est enregistré).
+- L'IA de boss (agent ai) doit utiliser `BattleNode.Phase2SignatureSlot` (ou la technique 2 des boss) en phase 2 ;
+  sinon l'annonce de la signature n'apparaît que si l'IA lance cette technique.
 
 ## Limites connues
 

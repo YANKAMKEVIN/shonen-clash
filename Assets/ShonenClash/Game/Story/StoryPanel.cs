@@ -100,9 +100,8 @@ namespace ShonenClash.Game.Story
             _tabButtons.Clear();
             PlayerProfile p = _runner.Profile;
 
-            StoryUi.Button(_header, "Retour", "<  RETOUR", 30, TopLeft, new Vector2(40f, -30f), new Vector2(220f, 80f),
-                new Color(0f, 0f, 0f, 0.5f), () => { AudioDirector.Sfx(SfxId.UiBack, 0.8f, 0f); MenuShell.Back(); });
-            Text title = StoryUi.Text(_header, "Titre", "MODE HISTOIRE", 64, TextAnchor.MiddleLeft, TopLeft, new Vector2(290f, -30f), new Vector2(800f, 80f));
+            // Le bouton « < RETOUR » est celui de la coquille du menu (coin haut gauche, 280 × 96).
+            Text title = StoryUi.Text(_header, "Titre", "MODE HISTOIRE", 64, TextAnchor.MiddleLeft, TopLeft, new Vector2(330f, -30f), new Vector2(800f, 80f));
             title.fontStyle = FontStyle.Bold;
 
             LevelSnapshot level = LevelSnapshot.Of(p);
