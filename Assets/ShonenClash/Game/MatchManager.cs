@@ -150,6 +150,7 @@ namespace ShonenClash.Game
             P2.ApplyMotion(dt);
             DispatchEvents(Set.Events);
             AfterTick?.Invoke();
+            UpdateMusicIntensity();
         }
 
         /// <summary>
@@ -284,6 +285,18 @@ namespace ShonenClash.Game
         void OnDestroy()
         {
             if (IsPaused) Time.timeScale = 1f;
+        }
+
+        int _musicLevel = -1;
+        /// <summary>Palier d'intensité musicale selon les PV les plus bas et la mort subite (appel seulement au changement).</summary>
+        void UpdateMusicIntensity()
+        {
+            if (Model == null || P1 == null || P2 == null || P1.Model == null || P2.Model == null) return;
+            float low = Mathf.Min(P1.Model.View.HpRatio, P2.Model.View.HpRatio);
+            int level = Model.Phase == MatchPhase.SuddenDeath || low < 0.3f ? 2 : low < 0.6f ? 1 : 0;
+            if (level == _musicLevel) return;
+            _musicLevel = level;
+            MusicDirector.SetIntensity(level == 2 ? 1f : level == 1 ? 0.5f : 0f);
         }
     }
 }
