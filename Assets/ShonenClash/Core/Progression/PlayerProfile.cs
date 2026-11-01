@@ -55,6 +55,75 @@ namespace ShonenClash.Core.Progression
         NotATechnique,
     }
 
+    /// <summary>Difficulté du mode histoire (réglée dans les options). Valeurs ajoutées à la suite uniquement.</summary>
+    public enum StoryDifficulty { Easy, Normal, Hard }
+
+    /// <summary>
+    /// Records des modes de jeu hors histoire : meilleur score Arcade par personnage, tournées terminées,
+    /// meilleure série de Survie (victoires, puis dégâts infligés pour départager).
+    /// </summary>
+    public sealed class ModeRecords
+    {
+        readonly Dictionary<string, int> _arcadeBest = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        /// <summary>Meilleur score Arcade par identifiant de personnage.</summary>
+        public IReadOnlyDictionary<string, int> ArcadeBestScores => _arcadeBest;
+        /// <summary>Nombre de tournées Arcade terminées (8 victoires).</summary>
+        public int ArcadeClears { get; internal set; }
+
+        /// <summary>Meilleure série de Survie : nombre de victoires.</summary>
+        public int SurvivalBestWins { get; internal set; }
+        /// <summary>Dégâts infligés pendant la meilleure série de Survie.</summary>
+        public int SurvivalBestDamage { get; internal set; }
+        /// <summary>Personnage de la meilleure série de Survie (null si aucune).</summary>
+        public string SurvivalBestCharacter { get; internal set; }
+
+        /// <summary>Meilleur score Arcade du personnage (0 si aucun).</summary>
+        public int ArcadeBestFor(string characterId) =>
+            characterId != null && _arcadeBest.TryGetValue(characterId, out int s) ? s : 0;
+
+        /// <summary>
+        /// Propose un score Arcade (<paramref name="cleared"/> : tournée terminée, compte dans <see cref="ArcadeClears"/>).
+        /// Renvoie vrai si c'est un nouveau record pour ce personnage.
+        /// </summary>
+        public bool SubmitArcadeScore(string characterId, int score, bool cleared)
+        {
+            if (cleared) ArcadeClears++;
+            if (string.IsNullOrEmpty(characterId) || score <= 0) return false;
+            if (score <= ArcadeBestFor(characterId)) return false;
+            _arcadeBest[characterId] = score;
+            return true;
+        }
+
+        /// <summary>Propose une série de Survie. Renvoie vrai si elle bat le record (victoires, puis dégâts).</summary>
+        public bool SubmitSurvival(string characterId, int wins, int damage)
+        {
+            if (wins < 0) wins = 0;
+            if (damage < 0) damage = 0;
+            if (wins == 0 && damage == 0) return false;
+            if (wins < SurvivalBestWins || (wins == SurvivalBestWins && damage <= SurvivalBestDamage)) return false;
+            SurvivalBestWins = wins;
+            SurvivalBestDamage = damage;
+            SurvivalBestCharacter = characterId;
+            return true;
+        }
+
+        internal void SetArcadeBestRaw(string characterId, int score)
+        {
+            if (!string.IsNullOrEmpty(characterId) && score > 0) _arcadeBest[characterId] = score;
+        }
+
+        internal void Normalize()
+        {
+            if (ArcadeClears < 0) ArcadeClears = 0;
+            if (SurvivalBestWins < 0) SurvivalBestWins = 0;
+            if (SurvivalBestDamage < 0) SurvivalBestDamage = 0;
+            var bad = new List<string>();
+            foreach (KeyValuePair<string, int> pair in _arcadeBest) if (pair.Value <= 0) bad.Add(pair.Key);
+            foreach (string id in bad) _arcadeBest.Remove(id);
+        }
+    }
+
     /// <summary>
     /// Profil du joueur : niveau et XP, compétences, techniques équipées, avancement de l'histoire, statistiques, options.
     /// C# pur et déterministe ; l'écriture et la lecture passent par <see cref="ProfileSerializer"/>.
@@ -77,6 +146,8 @@ namespace ShonenClash.Core.Progression
         public StoryProgress Story { get; } = new StoryProgress();
         public PlayerStats Stats { get; } = new PlayerStats();
         public PlayerOptions Options { get; } = new PlayerOptions();
+        /// <summary>Records des modes Arcade et Survie.</summary>
+        public ModeRecords Modes { get; } = new ModeRecords();
 
         /// <summary>Profil d'un nouveau joueur : niveau 1, « noyau_tir » débloquée et équipée en T1.</summary>
         public static PlayerProfile CreateNew()
@@ -311,6 +382,7 @@ namespace ShonenClash.Core.Progression
             if (Stats.BattlesPlayed < 0) Stats.BattlesPlayed = 0;
             if (Stats.BattlesWon < 0) Stats.BattlesWon = 0;
             if (Stats.BestCombo < 0) Stats.BestCombo = 0;
+            Modes.Normalize();
         }
 
         // ---------- Accès réservé à la désérialisation ----------

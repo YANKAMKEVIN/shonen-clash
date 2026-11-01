@@ -71,6 +71,26 @@ namespace ShonenClash.Core.Progression
             w.Name("buttonScale"); w.Value(profile.Options.ButtonScale);
             w.Name("sfxVolume"); w.Value(profile.Options.SfxVolume);
             w.Name("musicVolume"); w.Value(profile.Options.MusicVolume);
+            w.Name("storyDifficulty"); w.Value(DifficultyName(profile.Options.StoryDifficulty));
+            w.EndObject();
+
+            ModeRecords modes = profile.Modes;
+            w.Name("modes");
+            w.BeginObject();
+            w.Name("arcadeBest");
+            w.BeginObject();
+            var characterIds = new List<string>(modes.ArcadeBestScores.Keys);
+            characterIds.Sort(StringComparer.Ordinal);
+            foreach (string id in characterIds)
+            {
+                w.Name(id);
+                w.Value(modes.ArcadeBestScores[id]);
+            }
+            w.EndObject();
+            w.Name("arcadeClears"); w.Value(modes.ArcadeClears);
+            w.Name("survivalWins"); w.Value(modes.SurvivalBestWins);
+            w.Name("survivalDamage"); w.Value(modes.SurvivalBestDamage);
+            w.Name("survivalCharacter"); w.Value(modes.SurvivalBestCharacter);
             w.EndObject();
 
             w.EndObject();
@@ -145,6 +165,20 @@ namespace ShonenClash.Core.Progression
                 result.Options.ButtonScale = ReadFloat(options, "buttonScale", PlayerOptions.DefaultButtonScale);
                 result.Options.SfxVolume = ReadFloat(options, "sfxVolume", PlayerOptions.DefaultSfxVolume);
                 result.Options.MusicVolume = ReadFloat(options, "musicVolume", PlayerOptions.DefaultMusicVolume);
+                result.Options.StoryDifficulty = ReadDifficulty(options, "storyDifficulty", StoryDifficulty.Normal);
+            }
+
+            if (root.TryGetValue("modes", out object modesNode) && modesNode is Dictionary<string, object> modes)
+            {
+                if (modes.TryGetValue("arcadeBest", out object bestNode) && bestNode is Dictionary<string, object> best)
+                {
+                    foreach (KeyValuePair<string, object> pair in best)
+                        if (pair.Value is double d) result.Modes.SetArcadeBestRaw(pair.Key, d >= int.MaxValue ? int.MaxValue : (int)d);
+                }
+                result.Modes.ArcadeClears = ReadInt(modes, "arcadeClears", 0);
+                result.Modes.SurvivalBestWins = ReadInt(modes, "survivalWins", 0);
+                result.Modes.SurvivalBestDamage = ReadInt(modes, "survivalDamage", 0);
+                result.Modes.SurvivalBestCharacter = modes.TryGetValue("survivalCharacter", out object who) ? who as string : null;
             }
 
             result.Normalize();
@@ -192,6 +226,29 @@ namespace ShonenClash.Core.Progression
         static bool ReadBool(Dictionary<string, object> node, string key, bool fallback)
         {
             return node.TryGetValue(key, out object value) && value is bool b ? b : fallback;
+        }
+
+        // Difficulté écrite en clair (pas d'Enum.ToString/Parse, comme les rangs).
+        static string DifficultyName(StoryDifficulty d)
+        {
+            switch (d)
+            {
+                case StoryDifficulty.Easy: return "easy";
+                case StoryDifficulty.Hard: return "hard";
+                default: return "normal";
+            }
+        }
+
+        static StoryDifficulty ReadDifficulty(Dictionary<string, object> node, string key, StoryDifficulty fallback)
+        {
+            if (!node.TryGetValue(key, out object value) || !(value is string name)) return fallback;
+            switch (name)
+            {
+                case "easy": return StoryDifficulty.Easy;
+                case "normal": return StoryDifficulty.Normal;
+                case "hard": return StoryDifficulty.Hard;
+                default: return fallback;
+            }
         }
 
         // Rangs écrits à la main (pas d'Enum.ToString/Parse : pas de dépendance aux métadonnées de types).
