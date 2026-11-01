@@ -120,6 +120,7 @@ namespace ShonenClash.Game.Combat
         void Begin(int owner, string techniqueId)
         {
             _playing = true;
+            ShonenClash.Game.Audio.MusicDirector.Duck(true);
             _owner = owner;
             _techniqueId = techniqueId;
             _progress = 0f;
@@ -245,6 +246,7 @@ namespace ShonenClash.Game.Combat
         void End()
         {
             _playing = false;
+            ShonenClash.Game.Audio.MusicDirector.Duck(false);
             _shot = -1;
             Time.timeScale = _savedTimeScale;
             if (_beam != null) _beam.Stop();
