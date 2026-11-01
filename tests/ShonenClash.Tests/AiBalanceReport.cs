@@ -17,7 +17,7 @@ namespace ShonenClash.Tests
         {
             var sw = Stopwatch.StartNew();
             var report = MatchSimulator.RunBatch(Roster.Playable, new[] { AiLevel.Easy, AiLevel.Normal, AiLevel.Hard },
-                10, SetRules.Versus, 12345, 400f);
+                30, SetRules.Versus, 12345, 400f);
             TestContext.Out.WriteLine(report.Summary());
             TestContext.Out.WriteLine($"({report.Results.Count} sets en {sw.Elapsed.TotalSeconds:0.0} s)");
         }

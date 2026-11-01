@@ -64,7 +64,7 @@ namespace ShonenClash.Core.Ai
                 case AiLevel.Easy:
                     return new AiLevelSettings
                     {
-                        ReactionMin = 0.35f, ReactionMax = 0.50f, DecisionMin = 0.35f, DecisionMax = 0.60f, Mistake = 0.25f,
+                        ReactionMin = 0.35f, ReactionMax = 0.50f, DecisionMin = 0.35f, DecisionMax = 0.60f, Mistake = 0.32f,
                         GuardSkill = 0.35f, PerfectGuard = 0f, Punish = 0.10f, TechniqueUse = 0.25f, UltimateWait = 0f,
                         Substitute = 0f, ChainRestMin = 1.0f, ChainRestMax = 1.8f, QuickRise = 0.10f, Cancel = 0f, Dodge = 0.30f,
                         Aggression = 0.60f, HeavyVsGuard = 0.10f, AvoidGuardBreak = false, Safety = 0f, StallLimit = 9f,
@@ -151,7 +151,7 @@ namespace ShonenClash.Core.Ai
                     return new AiStyle
                     {
                         RangeMin = 4.6f, RangeMax = 8.5f, KeepAway = true, MeleeEngage = 0.35f, ChainMax = 2, HeavyChance = 0.02f,
-                        TechniqueChance = 0.6f, DashIn = 0f, DashAwayAfterChain = 0.7f, RetreatAfterChain = 0.39f, Feint = 0f,
+                        TechniqueChance = 1f, DashIn = 0f, DashAwayAfterChain = 0.7f, RetreatAfterChain = 0.39f, Feint = 0f,
                         GuardResponse = 0.4f, DodgeResponse = 0.6f, SubstituteBias = 0.7f, PerfectBias = 0.8f, CancelChance = 0.59f, RestScale = 1.3f,
                     };
                 case Archetype.Technique:
@@ -168,7 +168,7 @@ namespace ShonenClash.Core.Ai
                     {
                         MeleeEngage = 1.0f, ChainMax = 3, HeavyChance = 0.04f, TechniqueChance = 0.48f, DashIn = 0.4f,
                         DashAwayAfterChain = 0.55f, RetreatAfterChain = 0.27f, Feint = 0.03f,
-                        GuardResponse = 0.55f, DodgeResponse = 0.45f, SubstituteBias = 0.5f, PerfectBias = 1f, CancelChance = 0.56f, RestScale = 0.48f,
+                        GuardResponse = 0.55f, DodgeResponse = 0.45f, SubstituteBias = 0.5f, PerfectBias = 1f, CancelChance = 0.7f, RestScale = 0.48f,
                     };
             }
         }

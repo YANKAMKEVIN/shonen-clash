@@ -13,35 +13,6 @@ namespace ShonenClash.Tests
         const int BalanceSeed = 20261101;
         const int SetsPerPair = 10;
 
-        /// <summary>
-        /// Écarts connus qui viennent des DONNÉES du roster (stats et techniques), pas de l'IA : ils ne sont pas corrigeables
-        /// côté IA (l'IA joue la même partition pour les deux, seul le contenu des fiches diffère). À retirer de la liste
-        /// quand le roster sera rééquilibré (voir le rapport de l'agent IA et README.md de Core/Ai).
-        /// Format : "idA|idB" (ordre indifférent).
-        /// </summary>
-        static readonly string[] KnownDataImbalances =
-        {
-            // Gaara perd contre presque tout le monde (12 % de victoires au total) : tir lent (15 m/s), zone à 40 d'énergie, corps à corps de 20 dégâts.
-            "gaara|kevin", "gaara|goku", "gaara|vegeta", "gaara|naruto", "gaara|byakuya", "gaara|luffy", "gaara|zoro", "gaara|ichigo",
-            // Byakuya perd nettement contre les combattants de mêlée (38 % au total) : énergie et PV insuffisants pour tenir à distance.
-            "byakuya|kevin", "byakuya|goku", "byakuya|vegeta", "byakuya|naruto", "byakuya|zoro",
-            // Naruto domine (71 % au total) : coûts de technique -20 %, +6 d'énergie par coup donné, substitution à 15 : l'archétype
-            // Technique enchaîne ses techniques deux fois plus vite que les autres. Écarts les plus nets avec Ichigo, Luffy et Zoro.
-            "naruto|ichigo", "naruto|luffy", "naruto|zoro", "naruto|kevin",
-            // Écarts moyens (70 à 75 % sur 100 sets) mais qui franchissent 75 % selon la graine.
-            "kevin|ichigo", "vegeta|zoro", "zoro|ichigo",
-        };
-
-        static bool IsKnown(string a, string b)
-        {
-            foreach (var k in KnownDataImbalances)
-            {
-                var p = k.Split('|');
-                if ((p[0] == a && p[1] == b) || (p[0] == b && p[1] == a)) return true;
-            }
-            return false;
-        }
-
         static BatchReport _normal;
 
         [OneTimeSetUp]
@@ -186,10 +157,10 @@ namespace ShonenClash.Tests
         // ---------------------------------------------------------------------------------------------
 
         [Test]
-        public void Normal_vs_normal_sets_last_between_25_and_80_seconds_on_average()
+        public void Normal_vs_normal_sets_last_between_45_and_75_seconds_on_average()
         {
             double avg = _normal.AverageDuration(AiLevel.Normal);
-            Assert.That(avg, Is.InRange(25.0, 80.0), $"durée moyenne {avg:0.0} s");
+            Assert.That(avg, Is.InRange(45.0, 75.0), $"durée moyenne {avg:0.0} s");
             // Et aucun personnage ne joue des sets interminables en moyenne.
             foreach (var c in Roster.Playable)
             {
@@ -210,13 +181,12 @@ namespace ShonenClash.Tests
         }
 
         /// <summary>
-        /// Critère : aucun matchup Normal contre Normal au-dessus de 75 % sur 10 sets par paire. Avec si peu de sets le hasard
-        /// dépasse parfois 75 % pour une paire équilibrée : les paires repérées sont donc confirmées sur 60 sets
-        /// supplémentaires (70 au total) avant d'être comptées. Les écarts venant des données du roster sont listés dans
-        /// <see cref="KnownDataImbalances"/>.
+        /// Critère : aucun matchup Normal contre Normal au-delà de 70/30. Dépistage sur 10 sets par paire (celui du lot partagé) ;
+        /// une paire en dehors de 25-75 % est confirmée sur 90 sets de plus (100 au total) et ne compte que si elle dépasse
+        /// 72/28 (tolérance statistique de 2 points : l'écart type d'un taux sur 100 sets est de 5 points).
         /// </summary>
         [Test]
-        public void Normal_vs_normal_no_matchup_above_75_percent_except_known_data_gaps()
+        public void Normal_vs_normal_no_matchup_beyond_70_30()
         {
             var bad = new List<string>();
             var roster = Roster.Playable;
@@ -226,9 +196,8 @@ namespace ShonenClash.Tests
                     string a = roster[i].Id, b = roster[j].Id;
                     double screen = _normal.WinRate(a, b, AiLevel.Normal);
                     if (screen <= 0.75 && screen >= 0.25) continue;
-                    if (IsKnown(a, b)) continue;
                     int wins = (int)Math.Round(screen * SetsPerPair);
-                    int extra = 60;
+                    int extra = 90;
                     for (int k = 0; k < extra; k++)
                     {
                         bool swap = (k & 1) == 1;
@@ -239,9 +208,86 @@ namespace ShonenClash.Tests
                         if (r.WinnerId == a) wins++;
                     }
                     double rate = wins / (double)(SetsPerPair + extra);
-                    if (rate > 0.75 || rate < 0.25) bad.Add($"{a} vs {b} : {rate * 100:0}% sur {SetsPerPair + extra} sets");
+                    if (rate > 0.72 || rate < 0.28) bad.Add($"{a} vs {b} : {rate * 100:0}% sur {SetsPerPair + extra} sets");
                 }
-            Assert.That(bad, Is.Empty, "matchups confirmés au-delà de 75 % (écart de données ? l'ajouter à KnownDataImbalances et le signaler) : " + string.Join(", ", bad));
+            Assert.That(bad, Is.Empty, "matchups confirmés au-delà de 72/28 : " + string.Join(", ", bad));
+        }
+
+        [Test]
+        public void Normal_vs_normal_each_character_wins_between_40_and_60_percent_overall()
+        {
+            // 40 sets par paire : un personnage joue 320 sets, l'écart type de son taux est d'environ 3 points (objectif 42-58 %).
+            BatchReport big = MatchSimulator.RunBatch(Roster.Playable, new[] { AiLevel.Normal }, 40, SetRules.Versus, BalanceSeed + 900000, 400f);
+            var outside = new List<string>();
+            foreach (var c in Roster.Playable)
+            {
+                double w = big.WinRate(c.Id, AiLevel.Normal);
+                if (w < 0.40 || w > 0.60) outside.Add($"{c.Id} {w * 100:0}%");
+            }
+            Assert.That(outside, Is.Empty, "taux globaux hors de 40-60 % : " + string.Join(", ", outside));
+            Assert.That(big.AverageDuration(AiLevel.Normal), Is.InRange(45.0, 75.0));
+        }
+
+        [Test]
+        public void Hard_ai_never_wins_more_than_80_percent_overall()
+        {
+            BatchReport hard = MatchSimulator.RunBatch(Roster.Playable, new[] { AiLevel.Hard }, 16, SetRules.Versus, BalanceSeed + 700000, 400f);
+            foreach (var c in Roster.Playable)
+                Assert.That(hard.WinRate(c.Id, AiLevel.Hard), Is.LessThanOrEqualTo(0.80), $"{c.Id} en Difficile");
+        }
+
+        [Test]
+        public void Easy_always_loses_to_normal_for_every_character()
+        {
+            foreach (var c in Roster.Playable)
+            {
+                var easy = AiKit.Play(c, AiLevel.Easy, c, AiLevel.Normal, 20, 1300);
+                Assert.That(easy.Wins, Is.EqualTo(0), $"{c.Id} : Facile gagne {easy.Wins}/20 contre Normal");
+            }
+        }
+
+        [Test]
+        public void Zoneurs_fire_at_least_eight_techniques_per_round()
+        {
+            foreach (var id in new[] { "gaara", "byakuya" })
+            {
+                int techniques = 0, rounds = 0;
+                foreach (var vs in new[] { "kevin", "goku", "vegeta", "naruto", "zoro" })
+                {
+                    var t = AiKit.Play(Roster.Get(id), AiLevel.Normal, Roster.Get(vs), AiLevel.Normal, 6, 1500);
+                    techniques += t.Techniques;
+                    rounds += t.Rounds;
+                }
+                Assert.That(techniques / (double)rounds, Is.GreaterThanOrEqualTo(8.0), $"{id} : techniques par manche");
+            }
+        }
+
+        [Test]
+        public void Archetype_identities_stay_readable_in_the_roster_data()
+        {
+            double maxOtherHp = 0, minLourdHp = double.MaxValue, maxOtherSpeed = 0, minRapideSpeed = double.MaxValue;
+            double maxOtherRegen = 0, minZoneurRegen = double.MaxValue, minOtherCost = double.MaxValue, maxTechCost = 0;
+            double maxZoneurMelee = 0, minOtherMelee = double.MaxValue;
+            foreach (var c in Roster.Playable)
+            {
+                var st = c.Stats;
+                double melee = 0;
+                foreach (var step in st.LightChain) melee += step.Damage;
+                switch (c.Archetype)
+                {
+                    case Archetype.Lourd: minLourdHp = Math.Min(minLourdHp, st.MaxHp); break;
+                    default: maxOtherHp = Math.Max(maxOtherHp, st.MaxHp); break;
+                }
+                if (c.Archetype == Archetype.Rapide) minRapideSpeed = Math.Min(minRapideSpeed, st.MoveSpeed); else maxOtherSpeed = Math.Max(maxOtherSpeed, st.MoveSpeed);
+                if (c.Archetype == Archetype.Zoneur) { minZoneurRegen = Math.Min(minZoneurRegen, st.EnergyRegenPerSecond); maxZoneurMelee = Math.Max(maxZoneurMelee, melee); }
+                else { maxOtherRegen = Math.Max(maxOtherRegen, st.EnergyRegenPerSecond); minOtherMelee = Math.Min(minOtherMelee, melee); }
+                if (c.Archetype == Archetype.Technique) maxTechCost = Math.Max(maxTechCost, st.TechniqueCostFactor); else minOtherCost = Math.Min(minOtherCost, st.TechniqueCostFactor);
+            }
+            Assert.That(minLourdHp, Is.GreaterThan(maxOtherHp), "Lourd : le plus de PV");
+            Assert.That(minRapideSpeed, Is.GreaterThan(maxOtherSpeed), "Rapide : le plus rapide");
+            Assert.That(minZoneurRegen, Is.GreaterThan(maxOtherRegen), "Zoneur : énergie abondante");
+            Assert.That(maxZoneurMelee, Is.LessThan(minOtherMelee), "Zoneur : mêlée plus faible que les autres");
+            Assert.That(maxTechCost, Is.LessThan(minOtherCost), "Technique : coûts réduits");
         }
 
         [Test]

@@ -81,7 +81,7 @@ namespace ShonenClash.Core
             switch (archetype)
             {
                 case Archetype.Rapide:
-                    s.MaxHp = 920f;
+                    s.MaxHp = 880f;
                     s.MoveSpeed = 5.8f;
                     s.DashSpeed = 16f;
                     s.DashCooldown = 0.1f;
@@ -119,21 +119,21 @@ namespace ShonenClash.Core
                     s.AttackReach = 2.2f;
                     s.LightChain = new[]
                     {
-                        Step(0.13f, 0.08f, 0.28f, 20f, 1.8f, 2.5f),
-                        Step(0.13f, 0.08f, 0.28f, 20f, 1.8f, 2.5f),
-                        Step(0.17f, 0.10f, 0.44f, 44f, 2.5f, 5.5f),
+                        Step(0.13f, 0.08f, 0.28f, 24f, 1.8f, 2.5f),
+                        Step(0.13f, 0.08f, 0.28f, 24f, 1.8f, 2.5f),
+                        Step(0.17f, 0.10f, 0.44f, 46f, 2.5f, 5.5f),
                     };
                     s.HeavyAttack = Heavy(0.36f, 0.10f, 0.48f, 65f, 3f, 6.5f, 0.25f, 30f);
-                    s.EnergyStart = 30f;
-                    s.EnergyRegenPerSecond = 3.5f;
+                    s.EnergyStart = 40f;
+                    s.EnergyRegenPerSecond = 5.6f;
                     break;
 
                 case Archetype.Technique:
                     s.MaxHp = 980f;
                     s.TechniqueCostFactor = 0.8f;
-                    s.SubstituteEnergyCost = 15f;
+                    s.SubstituteEnergyCost = 20f;
                     s.QuickRiseEnergyCost = 6f;
-                    s.EnergyOnHitDealt = 6f;
+                    s.EnergyOnHitDealt = 3f;
                     break;
             }
             return s;
@@ -204,6 +204,21 @@ namespace ShonenClash.Core
             return c;
         }
 
+        /// <summary>
+        /// Réglages de l'archétype ajustés pour un personnage (équilibrage mesuré par simulations IA contre IA,
+        /// voir Core/Ai/README.md) : PV propres et échelle des dégâts de la chaîne légère et du coup lourd.
+        /// </summary>
+        static FighterStats Tuned(Archetype archetype, float hp, float damageScale)
+        {
+            var s = StatsFor(archetype);
+            s.MaxHp = hp;
+            for (int i = 0; i < s.LightChain.Length; i++) s.LightChain[i].Damage *= damageScale;
+            var heavy = s.HeavyAttack;
+            heavy.Damage *= damageScale;
+            s.HeavyAttack = heavy;
+            return s;
+        }
+
         static Roster()
         {
             // Héros : techniques de départ du mode histoire (remplaçables via FighterModel.SetTechnique).
@@ -211,55 +226,55 @@ namespace ShonenClash.Core
                 Projectile("noyau_tir", "Tir de Noyau", 25f, 0.22f, 70f, 14f, 18f, 0.4f, 4f, recovery: 0.35f),
                 Rush("noyau_frappe", "Frappe convertie", 30f, 0.30f, 95f, 7f, 20f, 6f, pierce: 0.2f, fill: 20f),
                 Ulti("kevin_ulti", "Éclat de Noyau", TechniqueKind.Rush, 0.45f, 320f, 6f, 22f, 0.5f),
-                new RgbColor(0.62f, 0.35f, 1f));
+                new RgbColor(0.62f, 0.35f, 1f));   // réglages Polyvalent de base : le héros est équilibré par l'histoire (PV 1000)
 
             var goku = Make(Goku, "Goku", Universe.DragonBall, Archetype.Rapide,
-                Projectile("goku_t1", "Kaméhaméha", 35f, 0.40f, 110f, 16f, 22f, 0.6f, 6f),
-                Rush("goku_t2", "Téléportation + coup", 30f, 0.20f, 80f, 9f, 30f, 5f, teleport: true, recovery: 0.35f),
-                Ulti("goku_ulti", "Kaméhaméha amplifié", TechniqueKind.Projectile, 0.60f, 340f, 18f, 26f, 0.9f),
-                new RgbColor(1f, 0.85f, 0.25f));
+                Projectile("goku_t1", "Kaméhaméha", 35f, 0.40f, 115f, 16f, 22f, 0.6f, 6f),
+                Rush("goku_t2", "Téléportation + coup", 30f, 0.20f, 50f, 9f, 30f, 5f, teleport: true, recovery: 0.35f),
+                Ulti("goku_ulti", "Kaméhaméha amplifié", TechniqueKind.Projectile, 0.60f, 440f, 18f, 26f, 0.9f),
+                new RgbColor(1f, 0.85f, 0.25f), Tuned(Archetype.Rapide, 870f, 1.0475f));
 
             var vegeta = Make(Vegeta, "Vegeta", Universe.DragonBall, Archetype.Lourd,
                 Projectile("vegeta_t1", "Big Bang Attack", 35f, 0.35f, 120f, 14f, 17f, 0.7f, 7f, knockdown: true, recovery: 0.45f),
-                Projectile("vegeta_t2", "Galick Gun", 40f, 0.45f, 130f, 16f, 24f, 0.6f, 6f, recovery: 0.45f),
-                Ulti("vegeta_ulti", "Final Flash", TechniqueKind.Projectile, 0.70f, 360f, 18f, 24f, 1.0f),
-                new RgbColor(0.35f, 0.55f, 1f));
+                Projectile("vegeta_t2", "Galick Gun", 40f, 0.45f, 120f, 16f, 24f, 0.6f, 6f, recovery: 0.45f),
+                Ulti("vegeta_ulti", "Final Flash", TechniqueKind.Projectile, 0.70f, 320f, 18f, 24f, 1.0f),
+                new RgbColor(0.35f, 0.55f, 1f), Tuned(Archetype.Lourd, 1150f, 0.995f));
 
             var naruto = Make(Naruto, "Naruto", Universe.Naruto, Archetype.Technique,
-                Zone("naruto_t1", "Multiclonage : assaut", 30f, 0.35f, 90f, 3.2f, 5f, fill: 20f),
-                Rush("naruto_t2", "Rasengan", 35f, 0.30f, 115f, 6f, 18f, 8f, pierce: 0.3f, knockdown: true),
-                Ulti("naruto_ulti", "Rasenshuriken", TechniqueKind.Projectile, 0.60f, 340f, 16f, 18f, 1.0f),
-                new RgbColor(0.3f, 0.9f, 0.45f));
+                Zone("naruto_t1", "Multiclonage : assaut", 30f, 0.35f, 70f, 3.2f, 5f, fill: 20f),
+                Rush("naruto_t2", "Rasengan", 35f, 0.30f, 105f, 6f, 18f, 8f, pierce: 0.3f, knockdown: true),
+                Ulti("naruto_ulti", "Rasenshuriken", TechniqueKind.Projectile, 0.60f, 310f, 16f, 18f, 1.0f),
+                new RgbColor(0.3f, 0.9f, 0.45f), Tuned(Archetype.Technique, 930f, 1.1025f));
 
             var gaara = Make(Gaara, "Gaara", Universe.Naruto, Archetype.Zoneur,
-                Projectile("gaara_t1", "Sable offensif", 25f, 0.30f, 85f, 15f, 15f, 0.7f, 3f, fill: 20f, recovery: 0.35f),
-                Zone("gaara_t2", "Tsunami de sable", 40f, 0.50f, 120f, 4.5f, 7f, pierce: 0.3f, knockdown: true),
-                Ulti("gaara_ulti", "Funérailles du désert", TechniqueKind.Zone, 0.70f, 330f, 6f, 0f, 6f),
-                new RgbColor(0.6f, 0.85f, 0.4f));
+                Projectile("gaara_t1", "Sable offensif", 25f, 0.30f, 85f, 15f, 22f, 0.7f, 3f, fill: 20f, recovery: 0.35f),
+                Zone("gaara_t2", "Tsunami de sable", 30f, 0.50f, 110f, 4.5f, 7f, pierce: 0.3f, knockdown: true),
+                Ulti("gaara_ulti", "Funérailles du désert", TechniqueKind.Zone, 0.70f, 400f, 6f, 0f, 6f),
+                new RgbColor(0.6f, 0.85f, 0.4f), Tuned(Archetype.Zoneur, 1100f, 1.1f));
 
             var ichigo = Make(Ichigo, "Ichigo", Universe.Bleach, Archetype.Rapide,
                 Projectile("ichigo_t1", "Getsuga Tenshō", 30f, 0.30f, 100f, 14f, 24f, 0.6f, 5f, pierce: 0.2f),
-                Rush("ichigo_t2", "Shunpo + coup", 30f, 0.20f, 85f, 9f, 30f, 5f, teleport: true, recovery: 0.35f),
-                Ulti("ichigo_ulti", "Mugetsu", TechniqueKind.Rush, 0.50f, 360f, 9f, 30f, 0.5f, teleport: true),
-                new RgbColor(0.35f, 0.6f, 1f));
+                Rush("ichigo_t2", "Shunpo + coup", 30f, 0.20f, 80f, 9f, 30f, 5f, teleport: true, recovery: 0.35f),
+                Ulti("ichigo_ulti", "Mugetsu", TechniqueKind.Rush, 0.50f, 350f, 9f, 30f, 0.5f, teleport: true),
+                new RgbColor(0.35f, 0.6f, 1f), Tuned(Archetype.Rapide, 970f, 1.1025f));
 
             var byakuya = Make(Byakuya, "Byakuya", Universe.Bleach, Archetype.Zoneur,
-                Projectile("byakuya_t1", "Senbonzakura", 30f, 0.35f, 95f, 16f, 14f, 0.9f, 3f, fill: 25f, recovery: 0.35f),
-                Projectile("byakuya_t2", "Kidō : Byakurai", 25f, 0.25f, 90f, 18f, 30f, 0.3f, 4f, pierce: 0.2f, active: 0.08f, recovery: 0.3f),
-                Ulti("byakuya_ulti", "Senbonzakura Kageyoshi", TechniqueKind.Zone, 0.60f, 330f, 6.5f, 0f, 6.5f),
-                new RgbColor(0.55f, 0.7f, 1f));
+                Projectile("byakuya_t1", "Senbonzakura", 30f, 0.35f, 90f, 16f, 14f, 0.9f, 3f, fill: 25f, recovery: 0.35f),
+                Projectile("byakuya_t2", "Kidō : Byakurai", 25f, 0.25f, 90f, 18f, 22f, 0.3f, 4f, pierce: 0.2f, active: 0.08f, recovery: 0.3f),
+                Ulti("byakuya_ulti", "Senbonzakura Kageyoshi", TechniqueKind.Zone, 0.60f, 370f, 6.5f, 0f, 6.5f),
+                new RgbColor(0.55f, 0.7f, 1f), Tuned(Archetype.Zoneur, 960f, 1.0475f));
 
             var luffy = Make(Luffy, "Luffy", Universe.OnePiece, Archetype.Lourd,
-                Projectile("luffy_t1", "Pistol", 25f, 0.25f, 85f, 8f, 28f, 0.5f, 6f, recovery: 0.35f),
+                Projectile("luffy_t1", "Pistol", 25f, 0.25f, 70f, 8f, 28f, 0.5f, 6f, recovery: 0.35f),
                 Zone("luffy_t2", "Gatling", 35f, 0.30f, 110f, 3f, 5f, fill: 30f),
-                Ulti("luffy_ulti", "Gear Fourth : Kong Gun", TechniqueKind.Rush, 0.55f, 370f, 7f, 22f, 0.5f),
-                new RgbColor(1f, 0.42f, 0.2f));
+                Ulti("luffy_ulti", "Gear Fourth : Kong Gun", TechniqueKind.Rush, 0.55f, 350f, 7f, 22f, 0.5f),
+                new RgbColor(1f, 0.42f, 0.2f), Tuned(Archetype.Lourd, 1150f, 1.1025f));
 
             var zoro = Make(Zoro, "Zoro", Universe.OnePiece, Archetype.Technique,
                 Rush("zoro_t1", "Oni Giri", 30f, 0.25f, 100f, 7f, 24f, 6f, pierce: 0.35f, fill: 25f),
                 Zone("zoro_t2", "Tatsumaki", 35f, 0.40f, 110f, 3.5f, 8f, knockdown: true),
-                Ulti("zoro_ulti", "Asura", TechniqueKind.Rush, 0.50f, 360f, 6f, 22f, 0.5f),
-                new RgbColor(0.95f, 0.35f, 0.25f));
+                Ulti("zoro_ulti", "Asura", TechniqueKind.Rush, 0.50f, 350f, 6f, 22f, 0.5f),
+                new RgbColor(0.95f, 0.35f, 0.25f), Tuned(Archetype.Technique, 980f, 1.13f));
 
             // Boss : barre de vie en deux phases (FighterModel.PhaseTwoReached sous 50 % de PV).
             var gardienStats = StatsFor(Archetype.Lourd);

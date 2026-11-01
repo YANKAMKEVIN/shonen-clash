@@ -196,10 +196,10 @@ Champs : `Type`, `Fighter`, `Target`, `Amount`, `Position`, `TechniqueId`, `Slot
 
 | Archétype | Différences (vs Polyvalent 1000 PV) |
 |---|---|
-| Rapide | 920 PV, 5,8 m/s, dash 16 m/s pour 25 d'endurance, chaîne de 4 coups légers rapides |
+| Rapide | 880 PV (base, ajustée par personnage), 5,8 m/s, dash 16 m/s pour 25 d'endurance, chaîne de 4 coups légers rapides |
 | Lourd | 1150 PV, 4,4 m/s, coups +20 %, lourd 105 dégâts / perce 40 %, garde solide (remplissage 0,4, −75 %) |
-| Zoneur | 950 PV, corps à corps faible (20/20/44, portée 2,2 m), énergie 30 au départ et 3,5/s, tirs forts |
-| Technique | 980 PV, techniques −20 %, substitution 15, remontée 6, +6 énergie par coup |
+| Zoneur | 950 PV (base), corps à corps faible (24/24/46, portée 2,2 m), énergie 40 au départ et 5,6/s, tirs forts |
+| Technique | 980 PV, techniques −20 %, substitution 20, remontée 6, +3 énergie par coup |
 
 ## 9. Exemples par consommateur
 
@@ -301,4 +301,4 @@ var set = new SetModel(hero, boss, SetRules.Story);
 - Un seul coup par technique (pas de multi-touches type Gatling) ; un projectile ne poursuit pas sa cible.
 - Le visuel Unity doit honorer `TeleportedThisTick` et la `PlayerIntentSource` doit remplir `AttackHeld` et les
   nouveaux boutons ; tant que ce n'est pas fait, le jeu P0 compile et tourne à l'identique côté joueur.
-- Valeurs d'équilibrage initiales : à régler par simulations en lot (vague 3).
+- Équilibrage : les valeurs des fiches ont été réglées par simulations IA contre IA (Normal : 46 à 58 % de victoires par personnage, aucune paire au-delà de 70/30 mesuré) ; voir la section « Équilibrage des données du roster » de `Core/Ai/README.md`. Kevin (héros) garde la fiche Polyvalent de base.
