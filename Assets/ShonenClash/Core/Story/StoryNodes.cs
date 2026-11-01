@@ -118,6 +118,11 @@ namespace ShonenClash.Core.Story
         public float Phase2TelegraphSeconds { get; internal set; }
         /// <summary>Boss uniquement : bandeau affiché au passage en phase 2.</summary>
         public string Phase2Banner { get; internal set; } = "";
+        /// <summary>
+        /// Boss uniquement : emplacement (0 à 2) de la technique du roster qui joue l'attaque signature en phase 2
+        /// (Gardien : 1 = « Onde du Noyau » ; Vegeta : 0 = sa technique 1, lancée plus souvent). -1 hors boss.
+        /// </summary>
+        public int Phase2SignatureSlot { get; internal set; } = -1;
         /// <summary>Boss uniquement : conseils affichés en phase 2.</summary>
         public IReadOnlyList<string> Phase2Hints { get; internal set; } = Array.Empty<string>();
 

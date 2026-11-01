@@ -104,6 +104,7 @@ namespace ShonenClash.Core.Story
                         "Se téléporter dans son dos, esquiver de côté, ou garde parfaite.",
                     telegraphSeconds: 0.8f,
                     banner: "Vegeta libère toute sa puissance !",
+                    signatureSlot: 0,
                     phase2Hints: new[]
                     {
                         "Aura rouge ? Une sphère arrive : esquive de côté !",

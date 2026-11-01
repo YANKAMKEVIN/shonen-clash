@@ -267,8 +267,11 @@ namespace ShonenClash.Core
             gardienStats.BossPhases = 2;
             gardienStats.PhaseTwoHpRatio = 0.5f;
             var gardien = Make(GardienNoyau, "Gardien du Noyau", Universe.Original, Archetype.Lourd,
-                Zone("gardien_noyau_t1", "Onde du Gardien", 35f, 0.60f, 120f, 4f, 7f, knockdown: true),
-                Projectile("gardien_noyau_t2", "Éclat de pierre", 25f, 0.40f, 90f, 14f, 16f, 0.6f, 5f),
+                Projectile("gardien_noyau_t1", "Éclat de pierre", 25f, 0.40f, 90f, 14f, 16f, 0.6f, 5f),
+                // Signature de phase 2 (histoire, prologue_boss) : télégraphie ≥ 0,7 s (lueur au sol), large,
+                // longue récupération pour punir. L'IA la réserve à la phase 2 (FighterModel.PhaseTwoReached).
+                Zone("gardien_noyau_t2", "Onde du Noyau", 40f, 0.75f, 150f, 5.5f, 8f, pierce: 0.2f, fill: 30f,
+                    knockdown: true, active: 0.15f, recovery: 0.7f),
                 Ulti("gardien_noyau_ulti", "Effondrement du Noyau", TechniqueKind.Zone, 0.80f, 300f, 6f, 0f, 6f),
                 new RgbColor(0.7f, 0.45f, 1f), gardienStats, boss: true);
 
@@ -280,7 +283,9 @@ namespace ShonenClash.Core
             for (int i = 0; i < ombreStats.LightChain.Length; i++) ombreStats.LightChain[i].Damage *= 1.1f;
             var ombre = Make(OmbreNoyau, "Ombre du Noyau", Universe.Original, Archetype.Polyvalent,
                 Projectile("ombre_noyau_t1", "Tir d'ombre", 25f, 0.25f, 85f, 15f, 22f, 0.45f, 4f),
-                Rush("ombre_noyau_t2", "Pas de l'ombre", 30f, 0.25f, 95f, 10f, 28f, 6f, teleport: true),
+                // Signature de phase 2, équivalente à l'Onde du Noyau : télégraphie 0,8 s, large, punissable.
+                Zone("ombre_noyau_t2", "Éclipse noire", 40f, 0.80f, 160f, 5.5f, 8f, pierce: 0.2f, fill: 30f,
+                    knockdown: true, active: 0.15f, recovery: 0.7f),
                 Ulti("ombre_noyau_ulti", "Éclipse du Noyau", TechniqueKind.Projectile, 0.65f, 350f, 18f, 24f, 1.0f),
                 new RgbColor(0.4f, 0.15f, 0.6f), ombreStats, boss: true);
 
