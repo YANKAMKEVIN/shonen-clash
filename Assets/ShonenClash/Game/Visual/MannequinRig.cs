@@ -517,6 +517,8 @@ namespace ShonenClash.Game.Visual
             Art.ToonMaterials.SetOutline(_materials[S(MannequinSlot.Sclera)], 0f);
             Art.ToonMaterials.SetOutline(_materials[S(MannequinSlot.Brow)], 0f);
             Art.ToonMaterials.SetOutline(_materials[S(MannequinSlot.Mouth)], 0f);
+            // Mèches à facettes plates : contour radial (depuis le pivot de la tête) pour ne pas ouvrir de fentes aux arêtes.
+            Art.ToonMaterials.SetOutlineRadial(_materials[S(MannequinSlot.Hair)], true);
 
             if (look.AccentGlow > look.Glow)
                 SetEmission(S(MannequinSlot.Accent), look.Accent * look.AccentGlow);

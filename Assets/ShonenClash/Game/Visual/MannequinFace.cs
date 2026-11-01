@@ -142,6 +142,13 @@ namespace ShonenClash.Game.Visual
         {
             int n = pts.Count;
             if (n < 2) return;
+            if (closedLoop)
+            {
+                // Boucle toujours dans le sens trigonométrique : les deux yeux (miroir l'un de l'autre) se tracent pareil aux coins vifs.
+                float area = 0f;
+                for (int i = 0; i < n; i++) { Vector2 a = pts[i], b = pts[(i + 1) % n]; area += a.x * b.y - b.x * a.y; }
+                if (area < 0f) pts.Reverse();
+            }
             _left.Clear(); _right.Clear();
             int count = closedLoop ? n + 1 : n;
             for (int k = 0; k < count; k++)
@@ -166,7 +173,7 @@ namespace ShonenClash.Game.Visual
         {
             x = EyeX - EyeHalfW + 2f * EyeHalfW * s;
             float lift = tilt * (s - 0.5f) * 2f;
-            float sn = Mathf.Sin(Mathf.PI * s);
+            float sn = Mathf.Max(0f, Mathf.Sin(Mathf.PI * s));   // sin(π) est un flottant négatif minuscule : Pow donnerait NaN
             // Paupière haute plus bombée côté extérieur (forme en amande), basse plus plate.
             float skew = Mathf.Lerp(0.85f, 1.1f, s);
             top = EyeY + lift + 0.13f * open * Mathf.Pow(sn, 0.65f) * skew;
@@ -188,9 +195,10 @@ namespace ShonenClash.Game.Visual
             Ellipse(ref c, side, ic + new Vector2(0f, 0.008f), 0.042f * pupilScale, 0.062f * pupilScale, open, tilt, 0.03f, c.S.Dark);
             Ellipse(ref c, side, ic + new Vector2(side * 0.03f, 0.042f), 0.022f, 0.022f, open, tilt, 0.038f, c.S.Sclera);
 
-            // Trait de cils sur la paupière haute, plus épais vers l'extérieur, avec une petite pointe au coin.
+            // Trait de cils sur la paupière haute, plus épais vers l'extérieur, avec une petite pointe au coin
+            // (départ un cran après le coin intérieur, où la paupière monte trop vite pour un trait épais).
             _pts.Clear();
-            for (int i = 0; i <= N; i++) { Almond((float)i / N, open, tilt, out float x, out float t, out _); _pts.Add(new Vector2(side * x, t)); }
+            for (int i = 1; i <= N; i++) { Almond((float)i / N, open, tilt, out float x, out float t, out _); _pts.Add(new Vector2(side * x, t)); }
             Almond(1f, open, tilt, out float xo, out float to, out _);
             _pts.Add(new Vector2(side * (xo + 0.05f), to + 0.03f));
             Stroke(ref c, _pts, 0.026f, 0.05f, 0.042f, c.S.Dark);
@@ -250,8 +258,11 @@ namespace ShonenClash.Game.Visual
         {
             const int N = 10;
             _pts.Clear();
-            for (int i = 0; i <= N; i++) { Almond((float)i / N, 1.05f, tilt, out float x, out _, out float b); _pts.Add(new Vector2(side * x, b - 0.02f)); }
+            // Coins arrondis (on saute les pointes de l'amande) : un trait épais sur un coin vif se replierait sur lui-même.
+            for (int i = 1; i <= N - 1; i++) { Almond((float)i / N, 1.05f, tilt, out float x, out _, out float b); _pts.Add(new Vector2(side * x, b - 0.02f)); }
             for (int i = N - 1; i >= 1; i--) { Almond((float)i / N, 1.05f, tilt, out float x, out float t, out _); _pts.Add(new Vector2(side * x, t + 0.02f)); }
+            for (int i = 0; i < _pts.Count; i++)
+                if (i == 0 || i == N - 2 || i == N - 1 || i == _pts.Count - 1) _pts[i] += new Vector2(side * (i == 0 || i == _pts.Count - 1 ? -0.025f : 0.025f), 0f);
             Stroke(ref c, _pts, 0.06f, 0.06f, 0.008f, c.S.Dark, true);
         }
 

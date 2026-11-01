@@ -6,6 +6,8 @@ namespace ShonenClash.Game.Visual
     /// Démonstration : enchaîne toutes les actions en boucle sur un ou plusieurs mannequins (une ligne de tous les persos du plan).
     /// À activer par l'orchestrateur dans l'autotest pour une capture d'écran : <c>MannequinPreview.Spawn(baseMaterial)</c>, puis
     /// <c>FrameCamera(camera)</c>. Le composant pilote lui-même les animateurs dans Update (pas d'allocation par frame).
+    /// <see cref="HoldStep"/> fige la séquence sur une action (captures déterministes) ; <see cref="SpawnFaces"/> crée un trio de têtes
+    /// pour les gros plans du visage, dont <see cref="SetExpression"/> impose l'expression.
     /// </summary>
     public sealed class MannequinPreview : MonoBehaviour
     {
@@ -19,13 +21,19 @@ namespace ShonenClash.Game.Visual
             public float HitImpulse;    // impulsion envoyée à l'entrée du pas
             public bool Blocked;
             public int Combo;
+            public int Variant;
             public string Label;
         }
+
+        /// <summary>Têtes du gros plan « visages » par défaut : le héros, des marques de joues, des cernes.</summary>
+        public static readonly string[] DefaultFaceIds = { "kevin", "naruto", "gaara" };
 
         [Tooltip("Matériau de base URP Lit ; null = recherche par nom.")]
         public Material BaseMaterial;
         [Tooltip("Une silhouette par personnage du plan (sinon un seul mannequin).")]
         public bool Lineup = true;
+        [Tooltip("Identifiants imposés (remplacent la ligne complète si non vide).")]
+        public string[] CustomIds;
         public float Spacing = 1.7f;
         [Tooltip("Décalage de lecture entre deux personnages voisins (0 = tous synchronisés).")]
         public float StaggerSeconds = 0f;
@@ -38,8 +46,12 @@ namespace ShonenClash.Game.Visual
         public string CurrentLabel => _steps[ActionIndex].Label;
         public int CharacterCount => _animators == null ? 0 : _animators.Length;
         public MannequinRig[] Rigs { get; private set; }
+        public MannequinAnimator[] Animators => _animators;
+        /// <summary>Libellés de la séquence, dans l'ordre (pour <see cref="HoldStep"/>).</summary>
+        public static string[] StepLabels { get { BuildSteps(); var l = new string[_steps.Length]; for (int i = 0; i < l.Length; i++) l[i] = _steps[i].Label; return l; } }
 
         string[] _ids;
+        int _hold = -1;
 
         /// <summary>Mannequin de l'identifiant demandé (« kevin », « gardien_noyau »...), ou null s'il n'est pas dans la ligne.</summary>
         public MannequinRig GetRig(string id)
@@ -80,6 +92,26 @@ namespace ShonenClash.Game.Visual
             return true;
         }
 
+        /// <summary>Cadre les têtes de tous les mannequins de ce composant (trio de <see cref="SpawnFaces"/>), de face, légèrement au-dessus.</summary>
+        public void FrameFaces(Camera cam)
+        {
+            if (cam == null || Rigs == null || Rigs.Length == 0) return;
+            Vector3 min = Rigs[0].Head.position, max = min;
+            for (int i = 1; i < Rigs.Length; i++)
+            {
+                min = Vector3.Min(min, Rigs[i].Head.position);
+                max = Vector3.Max(max, Rigs[i].Head.position);
+            }
+            float r = MannequinProportions.HeadRadius * Rigs[0].Height;
+            Vector3 center = (min + max) * 0.5f + new Vector3(0f, r * 1.1f, 0f);
+            float width = (max.x - min.x) + r * 5f;
+            float halfH = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float halfW = halfH * Mathf.Max(0.5f, cam.aspect);
+            float dist = Mathf.Max(width * 0.5f / halfW, r * 6f / halfH);
+            cam.transform.position = center + new Vector3(0f, dist * 0.12f, dist);
+            cam.transform.rotation = Quaternion.LookRotation(center - cam.transform.position, Vector3.up);
+        }
+
         MannequinAnimator[] _animators;
         float[] _clocks;
         int[] _stepIndex;
@@ -96,10 +128,64 @@ namespace ShonenClash.Game.Visual
             return p;
         }
 
+        /// <summary>
+        /// Ligne personnalisée (identifiants et espacement imposés), placée en <paramref name="position"/> : le composant est ajouté sur un
+        /// objet inactif pour que les réglages précèdent la construction.
+        /// </summary>
+        public static MannequinPreview Spawn(Material baseMaterial, string[] ids, float spacing, Vector3 position, Transform parent = null)
+        {
+            var go = new GameObject("MannequinPreview");
+            go.SetActive(false);
+            if (parent != null) go.transform.SetParent(parent, false);
+            go.transform.position = position;
+            var p = go.AddComponent<MannequinPreview>();
+            p.BaseMaterial = baseMaterial;
+            p.CustomIds = ids;
+            p.Spacing = spacing;
+            go.SetActive(true);
+            return p;
+        }
+
+        /// <summary>Trio de têtes pour les gros plans du visage : corps au repos, expression imposée par <see cref="SetExpression"/>.</summary>
+        public static MannequinPreview SpawnFaces(Material baseMaterial, Vector3 position, string[] ids = null)
+        {
+            var p = Spawn(baseMaterial, ids ?? DefaultFaceIds, 0.62f, position);
+            p.AutoCycle = false;
+            p.ForcedAction = MannequinAction.Idle;
+            return p;
+        }
+
+        /// <summary>Impose une expression à tous les mannequins du composant (-1 = automatique).</summary>
+        public void SetExpression(int expression)
+        {
+            if (_animators == null) return;
+            for (int i = 0; i < _animators.Length; i++) _animators[i].ExpressionOverride = expression;
+        }
+
+        /// <summary>
+        /// Fige la séquence sur le pas de libellé <paramref name="label"/> (rejoué en boucle depuis le début) ; null = reprendre la séquence.
+        /// Renvoie faux si le libellé est inconnu.
+        /// </summary>
+        public bool HoldStep(string label)
+        {
+            BuildSteps();
+            if (label == null) { _hold = -1; return true; }
+            for (int s = 0; s < _steps.Length; s++)
+            {
+                if (_steps[s].Label != label) continue;
+                _hold = s;
+                if (_clocks != null)
+                    for (int i = 0; i < _clocks.Length; i++) { _clocks[i] = 0f; _stepIndex[i] = s; _pulse[i] = true; }
+                ActionIndex = s;
+                return true;
+            }
+            return false;
+        }
+
         void Awake()
         {
             BuildSteps();
-            string[] ids = Lineup ? CharacterLook.Ids : new[] { SingleLookId };
+            string[] ids = CustomIds != null && CustomIds.Length > 0 ? CustomIds : Lineup ? CharacterLook.Ids : new[] { SingleLookId };
             _ids = ids;
             _animators = new MannequinAnimator[ids.Length];
             Rigs = new MannequinRig[ids.Length];
@@ -152,12 +238,21 @@ namespace ShonenClash.Game.Visual
                     continue;
                 }
 
-                // Avance dans la séquence.
-                while (_clocks[i] >= _steps[_stepIndex[i]].Seconds)
+                if (_hold >= 0)
                 {
-                    _clocks[i] -= _steps[_stepIndex[i]].Seconds;
-                    _stepIndex[i] = (_stepIndex[i] + 1) % _steps.Length;
-                    _pulse[i] = true;
+                    // Pas figé : rejoué en boucle (nouvelle impulsion à chaque reprise).
+                    if (_clocks[i] >= _steps[_hold].Seconds) { _clocks[i] -= _steps[_hold].Seconds; _pulse[i] = true; }
+                    _stepIndex[i] = _hold;
+                }
+                else
+                {
+                    // Avance dans la séquence.
+                    while (_clocks[i] >= _steps[_stepIndex[i]].Seconds)
+                    {
+                        _clocks[i] -= _steps[_stepIndex[i]].Seconds;
+                        _stepIndex[i] = (_stepIndex[i] + 1) % _steps.Length;
+                        _pulse[i] = true;
+                    }
                 }
                 Play(i, ref _steps[_stepIndex[i]], _clocks[i], _pulse[i]);
                 _pulse[i] = false;
@@ -176,6 +271,7 @@ namespace ShonenClash.Game.Visual
             AnimatorInput input = AnimatorInput.Neutral;
             input.Action = step.Action;
             input.ComboIndex = step.Combo;
+            input.Variant = step.Variant;
             input.LocalForward = step.Forward;
             input.LocalRight = step.Right;
             input.ActionProgress = step.ProgressDriven ? Mathf.Clamp01(t / step.Seconds) : -1f;
@@ -189,11 +285,12 @@ namespace ShonenClash.Game.Visual
             if (_steps != null) return;
             _steps = new[]
             {
+                S(MannequinAction.Intro, 1.6f, "Intro"),
                 S(MannequinAction.Idle, 1.4f, "Idle"),
                 S(MannequinAction.Idle, 1.1f, "Marche avant", fwd: 2.6f),
                 S(MannequinAction.Idle, 0.9f, "Strafe gauche", right: -2.4f),
                 S(MannequinAction.Idle, 0.9f, "Strafe droite", right: 2.4f),
-                S(MannequinAction.Idle, 0.9f, "Marche arrière", fwd: -2.2f),
+                S(MannequinAction.Idle, 0.9f, "Marche arriere", fwd: -2.2f),
                 S(MannequinAction.Idle, 1.2f, "Course", fwd: 5f),
                 S(MannequinAction.Dash, 0.4f, "Dash", fwd: 14f),
                 S(MannequinAction.Guard, 0.9f, "Garde"),
@@ -211,13 +308,15 @@ namespace ShonenClash.Game.Visual
                 S(MannequinAction.TechRush, 0.9f, "Technique : rush"),
                 S(MannequinAction.UltimateCharge, 1.3f, "Ultime : concentration"),
                 S(MannequinAction.UltimateRelease, 1.1f, "Ultime : explosion"),
-                S(MannequinAction.Victory, 1.5f, "Victoire"),
-                S(MannequinAction.KO, 1.5f, "K.O."),
+                S(MannequinAction.Taunt, 1.5f, "Provocation"),
+                S(MannequinAction.Victory, 1.6f, "Victoire : poing leve", variant: 1),
+                S(MannequinAction.Victory, 1.6f, "Victoire : bras croises", variant: 2),
+                S(MannequinAction.KO, 2.0f, "K.O.", hit: 1f),
             };
         }
 
         static Step S(MannequinAction a, float seconds, string label, float fwd = 0f, float right = 0f, bool progress = false,
-            float hit = 0f, bool blocked = false, int combo = -1)
-            => new Step { Action = a, Seconds = seconds, Label = label, Forward = fwd, Right = right, ProgressDriven = progress, HitImpulse = hit, Blocked = blocked, Combo = combo };
+            float hit = 0f, bool blocked = false, int combo = -1, int variant = 0)
+            => new Step { Action = a, Seconds = seconds, Label = label, Forward = fwd, Right = right, ProgressDriven = progress, HitImpulse = hit, Blocked = blocked, Combo = combo, Variant = variant };
     }
 }

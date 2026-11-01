@@ -34,6 +34,8 @@ namespace ShonenClash.Game.Visual
         public IReadOnlyList<Vector3> Vertices => _vertices;
         public IReadOnlyList<int> Triangles(int slot) => _triangles[slot];
 
+        static readonly int[] Degenerate = { 0, 0, 0 };
+
         static readonly Vector3[] BoxN = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
         static readonly Vector3[] BoxU = { Vector3.up, Vector3.forward, Vector3.forward, Vector3.right, Vector3.right, Vector3.up };
         static readonly Vector3[] BoxV = { Vector3.forward, Vector3.up, Vector3.right, Vector3.forward, Vector3.up, Vector3.right };
@@ -322,7 +324,12 @@ namespace ShonenClash.Game.Visual
             var mesh = new Mesh { name = name };
             mesh.SetVertices(_vertices);
             mesh.subMeshCount = Mathf.Max(1, fixedSlots.Count);
-            for (int i = 0; i < fixedSlots.Count; i++) mesh.SetTriangles(_triangles[fixedSlots[i]], i);
+            for (int i = 0; i < fixedSlots.Count; i++)
+            {
+                // Sous-maillage vide (ex. iris d'une expression aux yeux fermés) : un triangle dégénéré, invisible, le garde valide.
+                if (_triangles[fixedSlots[i]].Count == 0 && _vertices.Count > 0) mesh.SetTriangles(Degenerate, i);
+                else mesh.SetTriangles(_triangles[fixedSlots[i]], i);
+            }
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return mesh;

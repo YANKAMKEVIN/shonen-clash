@@ -21,6 +21,19 @@ namespace ShonenClash.Game
         /// <summary>Personnages cadrés en gros plan après les arènes : le héros puis le boss du prologue.</summary>
         static readonly string[] CloseUpIds = { "kevin", "gardien_noyau" };
 
+        /// <summary>Pas de <see cref="MannequinPreview"/> figés pour les captures de la ligne : libellé, suffixe du fichier, délai avant capture (s).</summary>
+        static readonly (string label, string tag, float wait)[] LineupHolds =
+        {
+            ("Intro", "intro", 1.3f),
+            ("Garde", "garde", 0.5f),
+            ("Coup leger 2", "smear-direct", 0.19f),
+            ("Coup lourd", "coup-lourd", 0.46f),
+            ("Provocation", "provocation", 0.6f),
+            ("Victoire : poing leve", "victoire-a", 0.9f),
+            ("Victoire : bras croises", "victoire-b", 0.9f),
+            ("K.O.", "ko", 1.9f),
+        };
+
         public static bool TryGetOutputDir(out string dir)
         {
             string[] args = Environment.GetCommandLineArgs();
@@ -92,6 +105,39 @@ namespace ShonenClash.Game
                     yield return new WaitForSecondsRealtime(0.9f);
                     yield return Capture($"{++shot:00}-{tag}-{id}-{i}.png");
                 }
+            }
+
+            // Mannequin v2 : actions figées sur toute la ligne (intro par archétype, victoires, provocation, frappes, K.O.),
+            // sur l'arène de jour du pont (lisible), puis gros plans des visages (une capture par expression).
+            if (arena != null) Destroy(arena.gameObject);
+            yield return null;
+            arena = ArenaBuilder.Build(ArenaTheme.ForId(ArenaTheme.PontNavireId), ArenaHalfSize, BaseMaterial);
+            arena.ApplyToCamera(cam);
+            preview.FrameCamera(cam);
+            foreach (var (label, tag, wait) in LineupHolds)
+            {
+                if (!preview.HoldStep(label)) continue;
+                yield return new WaitForSecondsRealtime(wait);
+                yield return Capture($"{++shot:00}-ligne-{tag}.png");
+            }
+            preview.HoldStep("Intro");
+            if (preview.FrameCloseUp(cam, "kevin", 0.8f))
+            {
+                yield return new WaitForSecondsRealtime(1.2f);
+                yield return Capture($"{++shot:00}-heros-intro.png");
+            }
+            preview.HoldStep(null);
+
+            // Trio de têtes derrière la ligne (la caméra, tournée vers lui, ne voit pas la ligne).
+            var faces = MannequinPreview.SpawnFaces(BaseMaterial, new Vector3(0f, 0f, -9f));
+            yield return new WaitForSecondsRealtime(0.4f);
+            for (int e = 0; e < MannequinFace.ExpressionCount; e++)
+            {
+                faces.SetExpression(e);
+                yield return new WaitForSecondsRealtime(0.35f);
+                faces.FrameFaces(cam);
+                yield return null;
+                yield return Capture($"{++shot:00}-visages-{((MannequinExpression)e).ToString().ToLowerInvariant()}.png");
             }
 
             Debug.Log($"[ShonenClash] Aperçu terminé : {shot} captures dans {OutputDir}");
