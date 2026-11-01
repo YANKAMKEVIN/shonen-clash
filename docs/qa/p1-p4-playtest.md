@@ -31,7 +31,9 @@ avec captures. Ce qui n'a pas pu l'être est listé en fin de document pour les 
   avec panneau « Dernier combat ».
 - IA par archétype : 3 niveaux, Difficile bat Facile 20/20 pour chaque perso ; équilibrage des fiches en cours
   (voir `Core/Ai/README.md`).
-- Reste : 20 combats variés enchaînés sans crash sur appareil (à relever après l'équilibrage).
+- Endurance Mac (`-shonen-autotest-soak`, ×3) : 20 sets IA contre IA sur les 9 persos et les 5 arènes, 20/20 terminés,
+  0 erreur, mémoire stable 175–182 Mo, 59,4 fps (`Logs/soak-mac`).
+- Endurance sur le Galaxy A17 (vitesse réelle) : voir `Logs/soak-a17`.
 
 ## P3 — histoire (vérifié)
 
