@@ -62,7 +62,7 @@ namespace ShonenClash.EditorTools
             Directory.CreateDirectory(Path.GetDirectoryName(output));
             var options = new BuildPlayerOptions
             {
-                scenes = new[] { ScenePath },
+                scenes = new[] { MenuScenePath, ScenePath },
                 locationPathName = output,
                 target = target,
                 options = BuildOptions.None,
