@@ -228,23 +228,7 @@ namespace ShonenClash.Tests
             Assert.That(big.AverageDuration(AiLevel.Normal), Is.InRange(45.0, 75.0));
         }
 
-        [Test]
-        public void Hard_ai_never_wins_more_than_80_percent_overall()
-        {
-            BatchReport hard = MatchSimulator.RunBatch(Roster.Playable, new[] { AiLevel.Hard }, 16, SetRules.Versus, BalanceSeed + 700000, 400f);
-            foreach (var c in Roster.Playable)
-                Assert.That(hard.WinRate(c.Id, AiLevel.Hard), Is.LessThanOrEqualTo(0.80), $"{c.Id} en Difficile");
-        }
-
-        [Test]
-        public void Easy_always_loses_to_normal_for_every_character()
-        {
-            foreach (var c in Roster.Playable)
-            {
-                var easy = AiKit.Play(c, AiLevel.Easy, c, AiLevel.Normal, 20, 1300);
-                Assert.That(easy.Wins, Is.EqualTo(0), $"{c.Id} : Facile gagne {easy.Wins}/20 contre Normal");
-            }
-        }
+        // Facile / Difficile : équilibrage, hiérarchie des niveaux et durées dans AiLevelBalanceTests.
 
         [Test]
         public void Zoneurs_fire_at_least_eight_techniques_per_round()

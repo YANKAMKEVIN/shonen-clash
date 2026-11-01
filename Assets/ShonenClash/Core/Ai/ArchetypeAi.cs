@@ -112,8 +112,8 @@ namespace ShonenClash.Core.Ai
             Self = self ?? throw new ArgumentNullException(nameof(self));
             Level = level;
             _rng = new Random(seed);
-            Settings = AiLevelSettings.For(level);
-            Style = AiStyle.For(self);
+            Settings = AiLevelSettings.For(level, self);
+            Style = AiStyle.For(self, level);
             _stats = self.Stats;
             _isBoss = self.IsBoss || self.BossPhases >= 2;
             Techniques[0] = self.Technique1;
@@ -984,7 +984,7 @@ namespace ShonenClash.Core.Ai
             bool go;
             switch (Level)
             {
-                case AiLevel.Easy: go = Next() < 0.25f; break;
+                case AiLevel.Easy: go = Next() < Settings.UltimateRate; break;
                 case AiLevel.Hard:
                     go = window || safe
                         || (fair && _ultimateReadyTime > Settings.UltimateWait && Next() < 0.3f)
