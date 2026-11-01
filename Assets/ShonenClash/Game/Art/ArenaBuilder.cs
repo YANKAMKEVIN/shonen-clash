@@ -641,8 +641,8 @@ namespace ShonenClash.Game.Art
         static Color Ghostly(Color col)
         {
             float g = col.grayscale;
-            Color d = Color.Lerp(col, new Color(g, g, g, 1f), 0.5f);
-            d = Color.Lerp(d, new Color(0.42f, 0.3f, 0.65f, 1f), 0.3f) * 0.85f;
+            Color d = Color.Lerp(col, new Color(g, g, g, 1f), 0.6f);
+            d = Color.Lerp(d, new Color(0.42f, 0.3f, 0.65f, 1f), 0.45f) * 0.62f;
             d.a = 1f;
             return d;
         }
@@ -650,7 +650,7 @@ namespace ShonenClash.Game.Art
         /// <summary>Matériau de décor fantôme : couleur désaturée plus un léger émissif de la couleur de l'univers.</summary>
         static Material GhostMat(Ctx c, Color col, Color world)
         {
-            return c.Mat(Ghostly(col), world * 0.26f, 0f, false);
+            return c.Mat(Ghostly(col), world * 0.12f, 0f, false);
         }
 
         /// <summary>Point d'un quart de décor : l'écart d'angle reste dans ±36 degrés de l'axe (loin des pylônes en diagonale).</summary>
@@ -668,15 +668,15 @@ namespace ShonenClash.Game.Art
             for (int i = 0; i < mesas; i++)
             {
                 float w = c.R(8f, 14f);
-                float hh = c.R(8f, 18f);
+                float hh = c.R(4f, 7f);
                 Vector3 p = QuarterPoint(c.R(h * 3.3f + w * 0.5f, h * 4.6f), axis, Mathf.Lerp(-32f, 32f, (i + c.R(-0.2f, 0.2f) + 0.5f) / mesas));
                 c.Add(rock, ArtMeshes.Cylinder(), p, new Vector3(w, hh, w), new Vector3(0f, c.R(0f, 360f), 0f));
                 c.Add(band, ArtMeshes.Cylinder(), p + Vector3.up * hh, new Vector3(w * 0.86f, 1.6f, w * 0.86f), Vector3.zero);
             }
             for (int i = 0; i < 4; i++)
             {
-                float w = c.R(3f, 6f);
-                c.Add(band, ArtMeshes.Cone(), QuarterPoint(c.R(h * 4.4f, h * 5.6f), axis, c.R(-34f, 34f)), new Vector3(w, c.R(14f, 26f), w), Vector3.zero);
+                float w = c.R(2.5f, 4f);
+                c.Add(band, ArtMeshes.Cone(), QuarterPoint(c.R(h * 4.4f, h * 5.6f), axis, c.R(-34f, 34f)), new Vector3(w, c.R(5f, 8f), w), Vector3.zero);
             }
         }
 
@@ -689,21 +689,21 @@ namespace ShonenClash.Game.Art
             for (int i = 0; i < count; i++)
             {
                 Vector3 p = QuarterPoint(c.R(h * 3.3f, h * 4.8f), axis, Mathf.Lerp(-34f, 34f, (i + c.R(-0.3f, 0.3f) + 0.5f) / count));
-                float trunkH = c.R(5f, 9f);
-                float trunkW = c.R(1.1f, 1.8f);
+                float trunkH = c.R(3f, 4.5f);
+                float trunkW = c.R(0.9f, 1.4f);
                 c.Add(trunk, ArtMeshes.Cylinder(), p, new Vector3(trunkW, trunkH, trunkW), Vector3.zero);
                 if (i % 2 == 0)
                 {
                     float s = c.R(1f, 1.4f);
                     for (int k = 0; k < 3; k++)
                     {
-                        float w = (5.6f - k * 1.3f) * s;
+                        float w = (4.2f - k * 1f) * s;
                         c.Add(leaf, ArtMeshes.Cone(), p + Vector3.up * (trunkH * 0.4f + k * trunkH * 0.3f), new Vector3(w, trunkH * 0.6f, w), new Vector3(0f, c.R(0f, 360f), 0f));
                     }
                 }
                 else
                 {
-                    float w = c.R(5.5f, 8f);
+                    float w = c.R(3.5f, 5f);
                     c.Add(leaf, ArtMeshes.Sphere(), p + Vector3.up * (trunkH + w * 0.2f), new Vector3(w, w * 0.85f, w), Vector3.zero);
                 }
             }
@@ -721,21 +721,21 @@ namespace ShonenClash.Game.Art
                 float w = c.R(8f, 11f);
                 Vector3 p = Ctx.Polar(c.R(h * 3.4f + w * 0.8f, h * 4.4f), ang);
                 float yaw = -ang + 90f;
-                int tiers = 2 + c.Rng.Next(2);
+                const int tiers = 2;
                 float y = 0f;
                 for (int k = 0; k < tiers; k++)
                 {
                     float wt = w * (1f - 0.2f * k);
-                    const float ht = 3.4f;
+                    const float ht = 2.8f;
                     c.Box(wall, p + new Vector3(0f, y + ht * 0.5f, 0f), new Vector3(wt, ht, wt), yaw);
-                    c.Add(roof, ArtMeshes.Pyramid(), p + new Vector3(0f, y + ht, 0f), new Vector3(wt * 2.1f, 2.0f, wt * 2.1f), new Vector3(0f, 45f + yaw, 0f));
+                    c.Add(roof, ArtMeshes.Pyramid(), p + new Vector3(0f, y + ht, 0f), new Vector3(wt * 2.1f, 1.8f, wt * 2.1f), new Vector3(0f, 45f + yaw, 0f));
                     y += ht + 0.4f;
                 }
             }
             // Tronçon d'enceinte lointain, tangent à l'axe du quart.
             Vector3 wp = Ctx.Polar(h * 5f, axis);
-            c.Box(wall, wp + Vector3.up * 3f, new Vector3(40f, 6f, 2f), -axis + 90f);
-            c.Box(roof, wp + Vector3.up * 6.2f, new Vector3(41f, 0.5f, 3f), -axis + 90f);
+            c.Box(wall, wp + Vector3.up * 2.5f, new Vector3(40f, 5f, 2f), -axis + 90f);
+            c.Box(roof, wp + Vector3.up * 5.2f, new Vector3(41f, 0.5f, 3f), -axis + 90f);
         }
 
         /// <summary>Quart du haki (axe -Z, 270 degrés) : le mât et ses voiles se déploient selon X, la mer s'étale en disques plats.</summary>
@@ -746,15 +746,15 @@ namespace ShonenClash.Game.Art
             Material cloth = GhostMat(c, new Color(0.96f, 0.91f, 0.8f), world);
             Material sea = GhostMat(c, new Color(0.1f, 0.4f, 0.65f), world);
 
-            float mastR = h * 3.6f;
+            // Petit navire lointain (mât 7 m, voiles 4 m) : hors de l'axe de la caméra de combat.
+            float mastR = h * 5.2f;
             Vector3 b = Ctx.Polar(mastR, axis);
-            c.Add(wood, ArtMeshes.Cylinder(), b, new Vector3(0.9f, 26f, 0.9f), Vector3.zero);
-            AddYard(c, wood, b + Vector3.up * 21f, 13f);
-            AddYard(c, wood, b + Vector3.up * 12f, 14f);
-            c.Box(cloth, b + new Vector3(0f, 17f, 0.55f), new Vector3(11.5f, 8f, 0.18f));
-            c.Box(cloth, b + new Vector3(0f, 8.5f, 0.6f), new Vector3(12.5f, 7f, 0.18f));
-            // Coque basse sous le mât.
-            c.Box(wood, b + new Vector3(0f, 1.2f, -2f), new Vector3(16f, 2.4f, 7f));
+            c.Add(wood, ArtMeshes.Cylinder(), b, new Vector3(0.35f, 7f, 0.35f), Vector3.zero);
+            AddYard(c, wood, b + Vector3.up * 6.2f, 3.6f);
+            AddYard(c, wood, b + Vector3.up * 3.6f, 4f);
+            c.Box(cloth, b + new Vector3(0f, 4.9f, 0.2f), new Vector3(3.4f, 2.2f, 0.1f));
+            c.Box(cloth, b + new Vector3(0f, 2.4f, 0.2f), new Vector3(3.8f, 2f, 0.1f));
+            c.Box(wood, b + new Vector3(0f, 0.5f, -0.5f), new Vector3(6f, 1f, 2.4f));
 
             for (int i = 0; i < 3; i++)
             {
