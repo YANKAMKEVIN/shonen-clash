@@ -68,6 +68,17 @@ avec captures. Ce qui n'a pas pu l'être est listé en fin de document pour les 
   Galaxy A17 : 6 sets IA contre IA à 60 fps, mémoire 164–172 Mo, 0 erreur (`Logs/soak-a17-w6`).
 - Non vu en jeu : visuels des formes du héros (aura, forme libérée, forme finale) et musique à l'oreille.
 
+## Finition 1 : mannequins v2, modes, IA par niveau, musique composée, habillage (vérifié)
+
+- Aperçu Mac (`Logs/preview-w9`) : 11 mannequins v2 (visages, cheveux, tenues, poses d'intro par archétype, 7
+  expressions), 6 arènes dont « Le Noyau fissuré ».
+- Autotests Mac : combat vert ; histoire six chapitres verte (niveau 40, 2 relances : Gaara et l'Ombre une fois).
+- IA : Facile et Difficile équilibrés par archétype (40–60 % à niveau égal, graine fixe), hiérarchie conservée.
+- Galaxy A17 (APK v0.2.0 avec icône) : accueil à six boutons, 6 sets d'endurance à 60 fps avec mannequins v2 et
+  polish, mémoire 160–182 Mo, 0 erreur (`Logs/soak-a17-w9`).
+- Non vu en jeu : modes Arcade/Survie/Entraînement au doigt (écrans et ponts non couverts par les autotests), musique
+  composée à l'oreille (extraits WAV transmis à Kevin), écran de chargement et splash.
+
 ## iOS (simulateur, vérifié)
 
 - `BuildScript.BuildIosSimulator` → projet Xcode `Builds/iOS-sim`, compilé avec `xcodebuild` (SDK simulateur, sans
