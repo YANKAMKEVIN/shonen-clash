@@ -126,10 +126,16 @@ namespace ShonenClash.EditorTools
         // le build les retire et Shader.Find renvoie null sur l'appareil (repli URP Lit sans toon).
         static void EnsureAlwaysIncludedShaders()
         {
-            string[] names = { "ShonenClash/Toon", "ShonenClash/Aura", "ShonenClash/EnergyBeam", "ShonenClash/Sky", "GUI/Text Shader" };
+            string[] names = { "ShonenClash/Toon", "ShonenClash/Aura", "ShonenClash/EnergyBeam", "ShonenClash/Sky" };
             var gs = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>("ProjectSettings/GraphicsSettings.asset");
             var so = new SerializedObject(gs);
             SerializedProperty list = so.FindProperty("m_AlwaysIncludedShaders");
+            // Un shader intégré (GUI/Text Shader) dans cette liste faisait échouer l'écriture de unity_builtin_extra au build.
+            for (int i = list.arraySize - 1; i >= 0; i--)
+            {
+                var sh = list.GetArrayElementAtIndex(i).objectReferenceValue as Shader;
+                if (sh != null && sh.name == "GUI/Text Shader") list.DeleteArrayElementAtIndex(i);
+            }
             foreach (string n in names)
             {
                 Shader s = Shader.Find(n);

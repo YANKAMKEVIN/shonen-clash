@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/ShonenClash/Scenes/Menu.unity
+    guid: f1ec42ddc52644d4aa8442931d126db4
+  - enabled: 1
     path: Assets/ShonenClash/Scenes/Arena.unity
     guid: 9e6f829265473472d93ca089f5898cfe
   - enabled: 1
