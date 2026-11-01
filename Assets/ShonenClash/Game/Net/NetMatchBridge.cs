@@ -322,7 +322,8 @@ namespace ShonenClash.Game.Net
         {
             if (f == null) return;
             f.ApplyExternalState(st.Position, st.Facing, st.State, st.Phase, st.Hp, st.Energy, st.Ultimate, st.Combo,
-                st.ComboIndex, st.StateTime, st.ActiveTechniqueId);
+                st.ComboIndex, st.StateTime, st.ActiveTechniqueId,
+                st.AuraActive, st.AuraTimeLeft, st.IsReleased, st.ReleasedTimeLeft, st.HasFinalForm);
         }
 
         void DispatchReceived(in NetMatchState latest)

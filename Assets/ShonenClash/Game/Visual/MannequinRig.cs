@@ -53,6 +53,15 @@ namespace ShonenClash.Game.Visual
         float _flashAmount;
         float _lastFlash = -1f;
 
+        // Formes du héros (ajouts) : lame de forme libérée, émissions d'origine, contour.
+        Color[] _baseEmission;
+        Renderer _releaseBlade;
+        Material _releaseBladeMat;
+        Transform _bladeTip;
+        bool _bladeShown, _visible = true;
+        float[] _outlineBase;
+        float _outlineScale = 1f;
+
         // ------------------------------------------------------------------
         // API publique
         // ------------------------------------------------------------------
@@ -108,8 +117,120 @@ namespace ShonenClash.Game.Visual
         /// <summary>Affiche ou masque tout le mannequin (les Renderers seulement).</summary>
         public void SetVisible(bool visible)
         {
+            _visible = visible;
             for (int i = 0; i < _renderers.Count; i++) _renderers[i].enabled = visible;
             if (visible && _trailAmount <= 0.02f) _trailRenderer.enabled = false;
+            if (_releaseBlade != null) _releaseBlade.enabled = visible && _bladeShown;
+        }
+
+        // ------------------------------------------------------------------
+        // Formes du héros (buff d'aura, forme libérée, forme finale) : changements rares, aucune allocation après la création
+        // ------------------------------------------------------------------
+
+        /// <summary>Pointe de la lame de forme libérée (traînée de lame) ; la main droite si le rig n'a pas de lame séparée.</summary>
+        public Transform BladeTip => _bladeTip != null ? _bladeTip : HandR;
+        /// <summary>Vrai si la lame séparée de la forme libérée existe (voir <see cref="EnsureReleaseBlade"/>).</summary>
+        public bool HasReleaseBlade => _releaseBlade != null;
+
+        /// <summary>
+        /// Crée (une fois) la lame de la forme libérée : un Renderer à part, enfant de la main droite, caché hors forme, avec son
+        /// propre matériau émissif (le métal partagé des autres pièces n'est pas touché). Sans effet si le look tient déjà une lame
+        /// en main (<see cref="MannequinAccessory.BladeHand"/>) : <see cref="SetReleaseBlade"/> allume alors le métal.
+        /// À appeler à la construction du combattant (pas pendant un coup : construction de maillage).
+        /// </summary>
+        public void EnsureReleaseBlade()
+        {
+            if (_releaseBlade != null || Look.Has(MannequinAccessory.BladeHand)) return;
+            float H = Height;
+            int metal = S(MannequinSlot.Metal), dark = S(MannequinSlot.Dark), acc = S(MannequinSlot.Accent);
+            var handCenter = new Vector3(0f, -0.03f * H, 0f);
+            Vector3 d = new Vector3(0f, -0.9f, 0.45f).normalized;
+            Quaternion rot = Quaternion.FromToRotation(Vector3.up, d);
+            var mb = new MannequinMeshBuilder(SlotCount);
+            mb.AddBox(handCenter + d * (0.37f * H), new Vector3(0.032f * H, 0.64f * H, 0.009f * H), rot, metal);   // lame
+            mb.AddBox(handCenter + d * (0.045f * H), new Vector3(0.085f * H, 0.014f * H, 0.028f * H), rot, acc);   // garde
+            mb.AddBox(handCenter - d * (0.005f * H), new Vector3(0.022f * H, 0.11f * H, 0.022f * H), rot, dark);   // poignée
+            Mesh mesh = mb.ToMesh(name + "_ReleaseBlade", _usedSlots);
+            _meshes.Add(mesh);
+
+            _releaseBladeMat = new Material(_materials[metal]) { name = "Mannequin_ReleaseBlade" };
+            SetColor(_releaseBladeMat, new Color(0.85f, 0.95f, 1f));
+            Art.ToonMaterials.SetOutline(_releaseBladeMat, 0f);   // boîte fine : un contour ouvrirait des trous, et coûterait une passe
+            var mats = new Material[_usedSlots.Count];
+            for (int i = 0; i < mats.Length; i++) mats[i] = _usedSlots[i] == metal ? _releaseBladeMat : _materials[_usedSlots[i]];
+
+            var go = new GameObject("ReleaseBlade");
+            go.transform.SetParent(HandR, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterials = mats;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            mr.lightProbeUsage = LightProbeUsage.Off;
+            mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            mr.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+            mr.enabled = false;
+            _releaseBlade = mr;
+
+            var tip = new GameObject("BladeTip");
+            tip.transform.SetParent(go.transform, false);
+            tip.transform.localPosition = handCenter + d * (0.68f * H);
+            _bladeTip = tip.transform;
+        }
+
+        /// <summary>
+        /// Montre ou cache la lame de forme libérée et règle son émission (couleur × intensité, noir = éteinte).
+        /// Sans lame séparée mais avec une lame en main, c'est le métal du rig qui s'allume.
+        /// </summary>
+        public void SetReleaseBlade(bool shown, Color emission)
+        {
+            if (_releaseBlade != null)
+            {
+                _bladeShown = shown;
+                bool on = shown && _visible;
+                if (_releaseBlade.enabled != on) _releaseBlade.enabled = on;
+                if (shown) SetEmission(_releaseBladeMat, emission);
+            }
+            else if (Look.Has(MannequinAccessory.BladeHand))
+                SetSlotEmission(MannequinSlot.Metal, shown ? emission : Color.black);
+        }
+
+        /// <summary>Couleur de base d'un emplacement (suivie par le flash de coup, qui y revient).</summary>
+        public Color GetSlotColor(MannequinSlot slot) => _slotColors[S(slot)];
+
+        /// <summary>Change la couleur de base d'un emplacement (ex. cheveux teintés de la forme finale).</summary>
+        public void SetSlotColor(MannequinSlot slot, Color color)
+        {
+            int s = S(slot);
+            _slotColors[s] = color;
+            if (_lastFlash <= 0f) SetColor(_materials[s], color);   // pendant un flash, SetFlash y reviendra
+        }
+
+        /// <summary>Émission d'un emplacement (noir = aucune).</summary>
+        public void SetSlotEmission(MannequinSlot slot, Color color) => SetEmission(S(slot), color);
+
+        /// <summary>Remet l'émission d'origine (celle du look) d'un emplacement.</summary>
+        public void ResetSlotEmission(MannequinSlot slot) => SetEmission(S(slot), _baseEmission[S(slot)]);
+
+        /// <summary>
+        /// Épaisseur du contour toon × <paramref name="scale"/> (1 = celle de la construction). Les pièces sans contour (yeux,
+        /// accessoires…) restent sans contour.
+        /// </summary>
+        public void SetOutlineScale(float scale)
+        {
+            if (Mathf.Approximately(scale, _outlineScale)) return;
+            if (_outlineBase == null)
+            {
+                _outlineBase = new float[SlotCount];
+                for (int s = 0; s < SlotCount; s++)
+                {
+                    Material m = _materials[s];
+                    _outlineBase[s] = m != null && m.HasProperty(Art.ToonMaterials.OutlineWidthId) ? m.GetFloat(Art.ToonMaterials.OutlineWidthId) : 0f;
+                }
+            }
+            _outlineScale = scale;
+            for (int s = 0; s < SlotCount; s++)
+                if (_outlineBase[s] > 0f) Art.ToonMaterials.SetOutline(_materials[s], _outlineBase[s] * scale);
         }
 
         // ------------------------------------------------------------------
@@ -264,6 +385,7 @@ namespace ShonenClash.Game.Visual
         {
             _materials = new Material[SlotCount];
             _slotColors = new Color[SlotCount];
+            _baseEmission = new Color[SlotCount];
             _slotColors[S(MannequinSlot.Skin)] = look.Skin;
             _slotColors[S(MannequinSlot.Outfit)] = look.Outfit;
             _slotColors[S(MannequinSlot.Pants)] = look.Pants;
@@ -292,6 +414,8 @@ namespace ShonenClash.Game.Visual
                 SetEmission(S(MannequinSlot.Skin), look.Skin * (0.2f * look.Glow));
                 SetEmission(S(MannequinSlot.Pants), look.Pants * (0.2f * look.Glow));
             }
+            for (int s = 0; s < SlotCount; s++)
+                if (_materials[s].HasProperty(EmissionColorId)) _baseEmission[s] = _materials[s].GetColor(EmissionColorId);
         }
 
         void SetEmission(int slot, Color color)
@@ -512,6 +636,7 @@ namespace ShonenClash.Game.Visual
             for (int i = 0; i < _meshes.Count; i++) if (_meshes[i] != null) Destroy(_meshes[i]);
             if (_materials != null) for (int i = 0; i < _materials.Length; i++) if (_materials[i] != null) Destroy(_materials[i]);
             if (_trailMaterial != null) Destroy(_trailMaterial);
+            if (_releaseBladeMat != null) Destroy(_releaseBladeMat);
         }
     }
 }

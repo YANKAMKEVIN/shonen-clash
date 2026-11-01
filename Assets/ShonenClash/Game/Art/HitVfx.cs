@@ -11,7 +11,9 @@ namespace ShonenClash.Game.Art
         /// <summary>Garde parfaite.</summary>
         Pare,
         /// <summary>Substitution (nuage de fumée).</summary>
-        Pouf
+        Pouf,
+        /// <summary>Forme libérée du héros (« Éclat », nom de sa lame).</summary>
+        Eclat
     }
 
     /// <summary>
@@ -131,7 +133,7 @@ namespace ShonenClash.Game.Art
             return new Item { Kind = Kind.Wave, T = go.transform, R = r, M = m };
         }
 
-        static readonly string[] Words = { "BAM", "KRAK", "DOOM", "PARÉ", "POUF" };
+        static readonly string[] Words = { "BAM", "KRAK", "DOOM", "PARÉ", "POUF", "ÉCLAT !" };
 
         Item MakeText(OnomatopoeiaKind kind)
         {

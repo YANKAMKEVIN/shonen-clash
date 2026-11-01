@@ -8,7 +8,8 @@ namespace ShonenClash.Game.Ui
 {
     /// <summary>
     /// Contrôles tactiles (GDD 3.2, paysage) : stick flottant à gauche ; à droite ATK (gros), DASH, GARDE, T1 T2 T3
-    /// (icône = initiale de la technique + coût, grisés si l'énergie manque), ULTI (anneau de progression, s'allume plein).
+    /// (libellé court de la technique effective + coût, grisés si l'énergie manque ; la lame libérée du héros affiche
+    /// « Libérer » puis « Onde » en forme libérée), ULTI (anneau de progression, s'allume plein).
     /// Chaque bouton émule un contrôle de la manette virtuelle (chemins de <see cref="PlayerIntentSource"/>).
     /// Taille et écartement × <c>HudController.ButtonScale</c>. Mise à jour sans allocation : les couleurs ne changent
     /// qu'au changement d'état.
@@ -25,7 +26,8 @@ namespace ShonenClash.Game.Ui
         sealed class TechButton
         {
             public Image Image;
-            public Text Letter;
+            public Text Letter;            // libellé court de la technique (initiale ou mot)
+            public int LetterSize;         // taille de police d'une initiale
             public Text Cost;
             public TechniqueDef Shown;
             public Image Glow;             // halo de disponibilité (ressenti)
@@ -136,7 +138,8 @@ namespace ShonenClash.Game.Ui
             t.Image.raycastTarget = true;
             HudKit.Image(t.Image.transform, "Rim", new Color(1f, 1f, 1f, 0.3f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), HudKit.Ring);
             float k = size / 140f;
-            t.Letter = HudKit.Text(t.Image.transform, "Letter", "T" + (slot + 1), Mathf.RoundToInt(48 * k), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 10f * k), new Vector2(size, size), null, true);
+            t.LetterSize = Mathf.RoundToInt(48 * k);
+            t.Letter = HudKit.Text(t.Image.transform, "Letter", "T" + (slot + 1), t.LetterSize, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 10f * k), new Vector2(size, size), null, true);
             t.Cost = HudKit.Text(t.Image.transform, "Cost", "", Mathf.RoundToInt(24 * k), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -34f * k), new Vector2(size, 30f * k), new Color(1f, 1f, 1f, 0.85f), true);
             var b = t.Image.gameObject.AddComponent<OnScreenButton>();
             b.controlPath = path;
@@ -197,31 +200,66 @@ namespace ShonenClash.Game.Ui
 
         void RefreshTech(TechButton t, int slot)
         {
+            // Technique effective (FighterController.GetTechnique) : la lame libérée du héros passe de « Libérer » (45) à
+            // « Onde » (35) pendant la forme libérée, et inversement. Texte reconstruit seulement quand la technique change.
             TechniqueDef def = _fighter.GetTechnique(slot);
             if (!t.Bound || def != t.Shown)
             {
+                bool swapped = t.Bound && t.Shown != null && def != null && t.Shown.Id == def.Id;
                 t.Bound = true;
                 t.Shown = def;
                 t.Affordable = -1;
                 if (def == null)
                 {
                     t.Letter.text = "—";
+                    t.Letter.fontSize = t.LetterSize;
                     t.Cost.text = string.Empty;
                 }
                 else
                 {
-                    string n = string.IsNullOrEmpty(def.DisplayName) ? def.Id : def.DisplayName;
-                    t.Letter.text = string.IsNullOrEmpty(n) ? "T" : char.ToUpperInvariant(n[0]).ToString();
+                    string label = ShortLabel(def);
+                    t.Letter.text = label;
+                    // Une initiale garde sa grande taille ; un mot est réduit pour tenir dans le bouton.
+                    t.Letter.fontSize = label.Length <= 2 ? t.LetterSize : Mathf.RoundToInt(t.LetterSize * (label.Length <= 5 ? 0.6f : 0.5f));
                     t.Cost.text = HudKit.Number(Mathf.RoundToInt(_fighter.TechniqueCost(slot)));
                 }
+                // Changement de forme (même emplacement, autre technique) : pulsation pour attirer l'œil.
+                if (swapped && FeelSettings.Active) t.Pulse = FeelSettings.ButtonPulseSeconds;
             }
             int affordable = def != null && _fighter.TechniqueAffordable(slot) ? 1 : 0;
             if (affordable == t.Affordable) return;
             // Devient disponible (et non au premier affichage) : pulsation.
             if (affordable == 1 && t.Affordable == 0 && FeelSettings.Active) t.Pulse = FeelSettings.ButtonPulseSeconds;
             t.Affordable = affordable;
-            t.Image.color = affordable == 1 ? new Color(_energy.r, _energy.g, _energy.b, 0.8f) : Disabled;
+            // L'onde de la forme libérée prend le bleu spirituel de la lame.
+            Color tint = def != null && def.Id == HeroTechniques.ReleasedBlade && _fighter.IsReleased
+                ? Visual.CharacterLook.HeroForms.SpiritBlue : _energy;
+            t.Image.color = affordable == 1 ? new Color(tint.r, tint.g, tint.b, 0.8f) : Disabled;
             t.Letter.color = affordable == 1 ? Color.white : new Color(1f, 1f, 1f, 0.4f);
+        }
+
+        /// <summary>
+        /// Libellé court d'une technique (au plus ~9 caractères) : noms choisis pour les techniques du héros, sinon premier mot du
+        /// nom affiché, abrégé s'il est trop long. Appelé seulement quand la technique d'un bouton change.
+        /// </summary>
+        static string ShortLabel(TechniqueDef def)
+        {
+            if (ReferenceEquals(def, HeroTechniques.BladeRelease)) return "Libérer";
+            switch (def.Id)
+            {
+                case HeroTechniques.ReleasedBlade: return "Onde";
+                case HeroTechniques.CoreShot: return "Tir";
+                case HeroTechniques.CoreStrike: return "Frappe";
+                case HeroTechniques.KiTeleport: return "Téléport";
+                case HeroTechniques.KiAura: return "Aura";
+                case HeroTechniques.NinjaClones: return "Clones";
+                case HeroTechniques.FruitAbility: return "Fruit";
+            }
+            string n = string.IsNullOrEmpty(def.DisplayName) ? def.Id : def.DisplayName;
+            if (string.IsNullOrEmpty(n)) return "T";
+            int space = n.IndexOf(' ');
+            if (space > 0) n = n.Substring(0, space);
+            return n.Length > 9 ? n.Substring(0, 8) + "." : n;
         }
 
         void RefreshUlti()
