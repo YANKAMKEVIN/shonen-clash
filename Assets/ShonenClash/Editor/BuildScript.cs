@@ -162,6 +162,7 @@ namespace ShonenClash.EditorTools
             PlayerSettings.companyName = "Kevin Yankam";
             PlayerSettings.productName = "Shonen Clash";
             PlayerSettings.bundleVersion = "0.1.0";
+            PlayerSettings.Android.forceInternetPermission = true; // PvP local sur Wi-Fi
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, BundleId);
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, BundleId);
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, BundleId);
