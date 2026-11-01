@@ -1,6 +1,6 @@
 # Shonen Clash — état du projet
 
-Dernière mise à jour : 1er novembre 2026 (jalon P0).
+Dernière mise à jour : 1er novembre 2026 (fin de l'exécution autonome P1 → P4, en attente des retours de Kevin).
 
 ## En une phrase
 
@@ -20,49 +20,68 @@ Fan game perso (jamais publié) de combat **arène 3D** mobile réunissant Drago
 | Monétisation | Aucune |
 | Nom | Shonen Clash (nom de travail) |
 
+Décisions prises **en l'absence de Kevin** pendant l'exécution autonome P1 → P4 (à confirmer à son retour), détaillées dans `docs/tech/plan-p1-p4.md` : mannequins procéduraux au lieu de Mixamo/VRoid, pas de combat aérien en V1, roster versus entièrement débloqué, forme finale du héros en histoire seulement, aucune voix et sons synthétisés, réseau UDP maison (autorité de l'hôte), versus en 2 manches gagnantes / histoire en 1 manche, tout le texte en français, deux scènes (Menu, Arena) construites par code.
+
 ## Chaîne technique
 
 - Projet : `~/dev/shonen-clash`, template `com.unity.template.urp-blank`.
 - Dépôt : GitHub privé `YANKAMKEVIN/shonen-clash`, branche `main`.
 - Éditeur : `/Applications/Unity/Hub/Editor/6000.6.3f1` avec modules Android, iOS, Web.
 - Packages au-delà du template : Cinemachine 6.6, Animation Rigging 6.6, Pipeline (`com.unity.pipeline`, pour piloter l'éditeur via `unity command`).
-- Identifiant : `com.kevinyankam.shonenclash`, version 0.1.0, Android IL2CPP ARM64, min SDK 26.
-- Appareils : Galaxy S24 (`RFCX80Y0FVX`) quand il est branché, sinon Galaxy A17 (`R5GYB2R7W2Y`). `adb` : `~/Library/Android/sdk/platform-tools/adb`.
+- Identifiant : `com.kevinyankam.shonenclash`, version 0.1.0, Android IL2CPP ARM64, min SDK 26, permission Internet forcée + permissions Wi-Fi/multicast injectées dans le manifeste au build (`Editor/AndroidManifestPermissions.cs`).
+- Appareils : Galaxy S24 (`RFCX80Y0FVX`) quand il est branché, sinon Galaxy A17 (`R5GYB2R7W2Y`). `adb` : `~/Library/Android/sdk/platform-tools/adb`. L'A17 est partagé avec la session KeRush : demander avant de l'utiliser longtemps.
+- **Machine : 8 Go de RAM** → un seul éditeur Unity à la fois. Les agents ne lancent jamais Unity : ils compilent avec `tools/csc-check.sh` (Roslyn + fichiers .rsp générés par Unity, 2 s) et travaillent dans des worktrees git ; l'orchestrateur fusionne, génère les `.meta` (Setup), construit et pousse.
 
 ### Organisation du code
 
 ```
 Assets/ShonenClash/
-  Core/    ShonenClash.Core   C# pur, sans UnityEngine : Planar, FighterIntent/IIntentSource,
-                              FighterStats, FighterModel (FSM), CombatResolver, MatchModel, SimpleAi
-  Game/    ShonenClash.Game   Unity :
-    *.cs (racine)             GameBootstrap (lit GameSession, construit arène + persos du roster + caméra + HUD,
-                              AiFactory, OnMatchCreated), MatchManager (SetModel à pas fixe dans Update,
-                              événements -> retours, pause, fin de set, SimulationEnabled pour le client PvP),
-                              FighterController (mannequin + animateur, aura, traînée, ApplyExternalState),
-                              PlayerIntentSource (Input System : stick, ATK, DASH, GARDE, T1-T3, ULTI),
-                              ArenaCamera (Cinemachine, recul sur projectiles), PerfLogger (fps, draw calls),
-                              AutotestRunner, PreviewRunner, CharacterDef (SO, inutilisé depuis P1)
-    Combat/                   ProjectileView (boules / rayons, pool), UltimateDirector (cinématique d'ultime :
-                              séquenceur piloté par CinematicProgress, caméra dédiée, ralenti de rendu),
-                              CombatEventRouter (MatchEvent -> VFX, sons, vibrations, HUD), FighterSetup
-                              (techniques équipées, facteurs PV/dégâts), Haptics, CombatPalette
-    Hud/                      HudController (barres, ultime 3 crans, garde, combo/rang, timer, bannières,
-                              bandeau d'ultime, pause, résultat ; ShowBanner/ShowHint/SetControlsVisible),
-                              FighterPanel, TouchControls (stick flottant FloatingStick, ATK/DASH/GARDE,
-                              T1-T3, ULTI), UiKit (namespace ShonenClash.Game.Ui)
-    Visual/                   mannequin procédural (MannequinRig, MannequinAnimator, MannequinActionMapper…)
-    Art/                      shaders toon, ArenaBuilder/ArenaTheme, HitVfx, AuraFactory, EnergyBeam
-    Audio/                    sons synthétisés (AudioDirector, SfxId)
-    Flow/                     GameSession (contrat menu <-> arène), MenuShell, MenuBootstrap
-  Editor/  ShonenClash.Editor BuildScript (Setup, BuildAndroid, BuildMac)
-  Scenes/Arena.unity          un seul objet « ShonenClash » avec GameBootstrap + matériau de référence
-  Materials/Base.mat          URP Lit de référence (garantit le shader dans le build)
-Assets/Editor/ProjectBootstrap/  scripts de bootstrap headless (packages, import) ; inoffensifs
-tests/ShonenClash.Tests/    NUnit sur Core, hors Unity (dotnet test)
+  Core/    ShonenClash.Core   C# pur, sans UnityEngine (tests dotnet hors Unity)
+    *.cs                      Planar, FighterIntent/IIntentSource, FighterStats, FighterState/FighterView,
+                              FighterModel (FSM : neutre, dash, chaîne légère, coup lourd, garde, garde parfaite,
+                              garde brisée, hitstun, projection/relevée, technique, ultime, substitution, mort),
+                              TechniqueDef (Projectile/Zone/Rush), ProjectileModel, CombatResolver, MatchModel
+                              (round, projectiles, cinématique d'ultime, événements), SetModel (manches, mort subite),
+                              MatchEvent, CharacterData + Roster (9 persos + 2 boss), HeroTechniques (arbre du héros),
+                              SimpleAi (repli)
+    Ai/                       ArchetypeAi (5 archétypes × 3 niveaux, boss phase 2), AiSettings, MatchSimulator (lots)
+    Net/                      UdpChannel/LoopbackNetwork, NetProtocol/NetWriter/NetReader, IntentCodec, NetMatchState,
+                              NetStateBuilder, HostSession/ClientSession, StateInterpolator, LanDiscovery/LanBeacon
+    Progression/              PlayerProfile, XpCurve, LevelCaps, XpRewards, SkillTree, ISaveStore, ProfileSerializer
+                              (JSON maison), ProfileRepository
+    Story/                    StoryCatalog (prologue + arc 1), nœuds (Dialogue, Battle, Tutorial, Reward, ChapterEnd),
+                              StorySession, TutorialEvaluator, TrainingDummyIntent
+  Game/    ShonenClash.Game   Unity, tout construit par code
+    *.cs (racine)             GameBootstrap (lit GameSession, construit arène + persos + caméra + HUD, AiFactory,
+                              OnMatchCreated), MatchManager (pas fixe dans Update, événements, pause, fin de set,
+                              SimulationEnabled), FighterController (mannequin, aura, traînée, ApplyExternalState),
+                              PlayerIntentSource (stick, ATK, DASH, GARDE, T1-T3, ULTI ; substitution = DASH en hitstun),
+                              ArenaCamera, PerfLogger, AutotestRunner, PreviewRunner
+    Combat/                   ProjectileView, UltimateDirector (séquenceur de cinématique), CombatEventRouter,
+                              FighterSetup, Haptics, CombatPalette
+    Hud/                      HudController (miroir pour le slot B, zones sûres), FighterPanel, TouchControls, HudKit
+    Visual/                   mannequin procédural (MannequinRig, PoseLibrary, MannequinAnimator, CharacterLook, Preview)
+    Art/                      ToonMaterials, ArenaBuilder/ArenaTheme (5 thèmes), HitVfx, AuraFactory, EnergyBeam
+    Audio/                    SfxSynth, SfxBank (25 effets), AudioDirector
+    Flow/                     GameSession (contrat menu <-> arène), MenuShell (registre d'écrans), MenuBootstrap,
+                              UiKit, HomePanel, SelectPanel, OptionsPanel, LastFightPanel, MenuPrefs, MenuBackground
+    Save/                     PlayerPrefsSaveStore
+    Story/                    StoryRunner (directeur), StoryPanel, DialogueBox, StoryScreens, StoryBattleBridge
+                              (tutoriel, indices, phase 2), StoryAutotest
+    Net/                      NetRunner, LocalPvpPanel, NetMatchBridge (hôte/client dans l'arène), NetAutotest,
+                              LocalNetworkInfo
+  Editor/  ShonenClash.Editor BuildScript (Setup, BuildAndroid, BuildMac, scènes Menu + Arena, matériaux de
+                              référence des shaders), AndroidManifestPermissions
+  Shaders/                    Toon (cel + contour), Aura, EnergyBeam, Sky
+  Resources/ShaderRefs/       matériaux qui référencent les shaders maison (anti-stripping au build)
+  Scenes/Menu.unity, Arena.unity   un objet chacune (MenuBootstrap, GameBootstrap)
+  Materials/Base.mat          URP Lit de référence
+docs/                         gdd/, tech/ (etat-projet, plan-p1-p4, core-api), qa/, story/ (bible, scripts)
+tests/ShonenClash.Tests/      NUnit sur Core (347 tests), tests « Explicit » d'équilibrage IA
+tools/csc-check.sh            compilation Roslyn sans Unity (Core, Game, Editor)
 ```
 
-Principe : **couche d'intentions** commune. Joueur tactile, IA et (plus tard) réseau produisent un `FighterIntent` par tick fixe (1/60 s) ; `FighterModel` ne sait pas qui le pilote. Les positions réelles passent par `CharacterController` et sont renvoyées au modèle.
+Principe : **couche d'intentions** commune. Joueur tactile, IA et réseau produisent un `FighterIntent` par tick fixe (1/60 s) ; `FighterModel` ne sait pas qui le pilote. Le client PvP ne simule pas : il envoie ses intentions et affiche les états de l'hôte. Les README de chaque dossier décrivent l'API ; `docs/tech/core-api.md` décrit le noyau.
 
 ### Commandes
 
@@ -71,64 +90,75 @@ Principe : **couche d'intentions** commune. Joueur tactile, IA et (plus tard) r�
 DOTNET=/Applications/Unity/Hub/Editor/6000.6.3f1/Unity.app/Contents/Resources/Scripting/DotNetSdk/dotnet
 (cd tests/ShonenClash.Tests && $DOTNET test --nologo -v q)
 
-# Configuration + compilation headless
+# Compilation sans Unity (2 s) — à lancer avant chaque commit
+tools/csc-check.sh            # Core, Game, Editor
+
+# Configuration + import + métas (seul moment où Unity tourne en dehors des builds)
 U=/Applications/Unity/Hub/Editor/6000.6.3f1/Unity.app/Contents/MacOS/Unity
 $U -batchmode -nographics -quit -projectPath ~/dev/shonen-clash -executeMethod ShonenClash.EditorTools.BuildScript.Setup -logFile Logs/setup.log
 
-# Build macOS + autotest (deux IA, captures, results.json, code de sortie 0/1)
+# Build macOS, puis autotests (code de sortie 0/1, results.json + captures dans le dossier)
 $U -batchmode -quit -projectPath ~/dev/shonen-clash -buildTarget OSXUniversal -executeMethod ShonenClash.EditorTools.BuildScript.BuildMac -logFile Logs/build-mac.log
-"Builds/macOS/ShonenClash.app/Contents/MacOS/Shonen Clash" -shonen-autotest ~/dev/shonen-clash/Logs/autotest-N -logFile ~/dev/shonen-clash/Logs/autotest-N.log -screen-width 1920 -screen-height 1080
+APP="Builds/macOS/ShonenClash.app/Contents/MacOS/Shonen Clash"
+"$APP" -shonen-autotest ~/dev/shonen-clash/Logs/autotest-N -logFile ~/dev/shonen-clash/Logs/autotest-N.log -screen-width 1920 -screen-height 1080 -screen-fullscreen 0
+"$APP" -shonen-preview ~/dev/shonen-clash/Logs/preview-N ...            # captures des 5 arènes + mannequins
+"$APP" -shonen-story-autotest ~/dev/shonen-clash/Logs/story-N -shonen-story-chapter all ...   # prologue + arc 1
+"$APP" -shonen-net-autotest host -shonen-net-out ~/dev/shonen-clash/Logs/net-N [-shonen-net-rematch] ...   # hôte PvP
 
 # Build Android + installation
 $U -batchmode -quit -projectPath ~/dev/shonen-clash -buildTarget Android -executeMethod ShonenClash.EditorTools.BuildScript.BuildAndroid -logFile Logs/build-android.log
-~/Library/Android/sdk/platform-tools/adb -s <serial> install -r Builds/Android/ShonenClash.apk
-~/Library/Android/sdk/platform-tools/adb -s <serial> shell am start -n com.kevinyankam.shonenclash/com.unity3d.player.UnityPlayerGameActivity
-~/Library/Android/sdk/platform-tools/adb -s <serial> logcat -s Unity | grep ShonenClash   # fps toutes les 5 s, fin de round
+ADB=~/Library/Android/sdk/platform-tools/adb
+$ADB -s <serial> install -r Builds/Android/ShonenClash.apk
+$ADB -s <serial> shell am start -n com.kevinyankam.shonenclash/com.unity3d.player.UnityPlayerGameActivity
+$ADB -s <serial> logcat -s Unity | grep ShonenClash
+
+# Modes de test sur téléphone (pas d'arguments sur Android : fichier lu puis supprimé au lancement)
+$ADB -s <serial> shell "echo 'join:192.168.1.124 rematch' > /sdcard/Android/data/com.kevinyankam.shonenclash/files/net-autotest.txt"
+$ADB -s <serial> pull /sdcard/Android/data/com.kevinyankam.shonenclash/files/net-results.json
 ```
 
-Options de lancement (ignorées quand le menu a configuré `GameSession`) :
-- `-shonen-ai easy|normal|hard` : niveau de l'IA adverse (P2).
-- `-shonen-p1 <id>`, `-shonen-p2 <id>` : persos du roster (défaut `kevin` contre `goku`).
-- `-shonen-arena <id>` : `noyau` (défaut), `terres_ki`, `foret_ninja`, `soul_society`, `pont_navire`.
-- `-shonen-autotest <dossier>` : deux IA du roster sur un set complet accéléré ×3, captures (`01-intro`, `02-combat`,
-  `03-technique`, `04-ultime` si une cinématique survient, `05-resultat`), `results.json` (ok, erreurs, vainqueur, manches,
-  techniques, ultimes lancés/réussis, cinématiques, fps min, draw calls max) et code de sortie 0/1.
-- `-shonen-preview <dossier>` : captures des 5 arènes et des mannequins, sans combat.
-
-Clavier sur Mac : WASD ou flèches = déplacement, J = attaque (maintenir = coup lourd), K = dash (pendant un hitstun :
-substitution), L = garde, U / I / O = techniques T1 / T2 / T3, P = ultime.
+Options de lancement de l'arène : `-shonen-ai easy|normal|hard`, `-shonen-p1 <id>`, `-shonen-p2 <id>`, `-shonen-arena <id>`.
+Clavier sur Mac : WASD/flèches = déplacement, J = attaque (maintenir = coup lourd), K = dash (substitution en hitstun), L = garde, U/I/O = techniques, P = ultime.
 
 ### Pièges connus
 
 - En batchmode, toujours passer `-buildTarget` : `BuildScript` s'arrête (code 3) si la cible active ne correspond pas (sinon URP retire des passes de shaders, monde invisible sur mobile).
-- `Handheld.Vibrate()` n'existe que sous `UNITY_ANDROID || UNITY_IOS` : garder le `#if`.
+- **Shaders maison** : ne pas les mettre dans « Always Included Shaders » (le build échoue à écrire `unity_builtin_extra`, assertion `m_LockCount`). Ils sont référencés par des matériaux sous `Resources/ShaderRefs/` créés par `Setup`.
+- Le `.gitignore` Unity ignore `*.csproj` : le projet de tests est explicitement dé-ignoré (`!tests/**/*.csproj`).
+- `Handheld.Vibrate()` / JNI : garder `#if UNITY_ANDROID || UNITY_IOS`.
 - Une `Image` uGUI sans sprite ignore le mode `Filled` : les barres utilisent un sprite blanc.
 - Cinemachine 3 : `BindingMode` vit dans `Unity.Cinemachine.TargetTracking`.
 - L'exécutable Mac s'appelle `Shonen Clash` (avec espace) dans le bundle.
+- `MenuBootstrap.CurrentPanel` est statique : remis à null dans `OnDestroy`, sinon l'écran est vide au retour d'arène.
+- Deux boîtes à outils UI existent (menu : `Flow.UiKit` ; HUD : `HudKit`) : ne pas les fusionner sans relire les usages.
+- Dans les scripts zsh, `$VAR` non quoté ne découpe pas les mots : passer par `xargs`.
 
 ## Documents
 
-- `docs/gdd/concept-v1.md` : cadrage V1 (pitch, combat, roster, histoire, PvP local, DA et stratégie d'assets, architecture, jalons P0 à P4, risques).
-- `docs/qa/p0-playtest.md` : relevé de test du jalon P0 sur appareil (A17, 1er novembre 2026).
-- `docs/tech/etat-projet.md` : ce fichier.
+- `docs/gdd/concept-v1.md` : cadrage V1. `docs/tech/plan-p1-p4.md` : plan autonome, décisions sans Kevin, contrats. `docs/tech/core-api.md` : API du noyau.
+- `docs/story/` : bible du héros, scripts du prologue et de l'arc 1, résumé des arcs suivants.
+- `docs/qa/p0-playtest.md`, `docs/qa/p1-p4-playtest.md` : relevés de test.
 
 ## Fait
 
-- [x] Cadrage concept, format, portée, moteur, plateformes ; GDD V1.
-- [x] Projet créé, dépôt GitHub privé, module iOS, packages.
-- [x] **P0 noyau** : FSM de combat (neutre, dash, attaque en chaîne de 3, garde, hitstun, mort), buffer d'inputs, endurance, résolution des coups par portée et cône, round avec intro/timer/KO/égalité, IA basique à 3 niveaux. 26 tests NUnit verts.
-- [x] **P0 Unity** : arène, capsules, caméra lock Cinemachine, HUD (barres, timer, bannières, résultat, Rejouer), stick + ATK/DASH/GARDE tactiles, vibration sur coup, autotest Mac vert (deux IA, 0 erreur, 60 fps).
-- [x] **P0 appareil** : APK installé sur le Galaxy A17, 60 fps (min 59), stick/ATK/DASH/GARDE/Rejouer vérifiés par touches simulées et captures, aucune exception (voir `docs/qa/p0-playtest.md`). Reste le ressenti au doigt par Kevin et la même passe sur le S24.
+- [x] Cadrage, GDD V1, projet, dépôt, packages.
+- [x] **P0** : prototype deux capsules jouable sur A17 et S24 (60 fps).
+- [x] **P1** : noyau étendu (énergie, ultime cinématique, coup lourd, garde parfaite/brisée, techniques, projectiles, substitution, combos, manches), mannequins procéduraux toon avec contours, 5 arènes, VFX et sons synthétisés, HUD complet (T1-T3, ULTI, combo, manches), cinématique d'ultime ; autotest Mac vert, 60 fps sur A17.
+- [x] **P2** : menus (accueil, sélection 9 persos, options, dernier combat), IA par archétype à 3 niveaux, simulateur de sets ; équilibrage des fiches du roster (voir `Core/Ai/README.md`).
+- [x] **P3** : prologue + arc 1 (dialogues, tutoriel, boss 2 phases, récompenses), progression (niveaux 1–40 plafonnés par chapitre, arbre, 3 emplacements), sauvegarde PlayerPrefs, autotest histoire vert de bout en bout.
+- [x] **P4** : PvP local Wi-Fi maison (découverte, lobby, hôte/client, interpolation, revanche, déconnexion) vérifié entre le Mac et l'A17 (RTT 33 ms, scores identiques, revanche OK).
 
 ## Prochaine tâche
 
-Terminer la recette P0 sur appareil (S24 dès qu'il est branché), noter le ressenti tactile, puis **P1** : un vrai personnage animé (Mixamo/VRoid), combo au sol avec animations, une technique, un ultime Timeline, jauges d'énergie et d'ultime, VFX de base.
+1. Retours de Kevin au doigt (voir « Non vérifié » dans `docs/qa/p1-p4-playtest.md`) : ressenti tactile, difficulté, lisibilité, PvP entre deux téléphones.
+2. Confirmer ou revoir les décisions prises sans lui (`docs/tech/plan-p1-p4.md` section 1), en particulier mannequins procéduraux vs Mixamo/VRoid.
+3. Ensuite, selon le GDD : arcs 2 à 4, roster complet jouable en histoire, polish (DA, musique ?), puis iOS.
 
 ## Prompt de reprise (à copier dans une session neuve)
 
 ```
-Projet Shonen Clash dans ~/dev/shonen-clash (Unity 6000.6.3f1, URP, Android).
-Lis docs/tech/etat-projet.md (chaîne de build, pièges), docs/qa/p0-playtest.md, puis docs/gdd/concept-v1.md.
+Projet Shonen Clash dans ~/dev/shonen-clash (Unity 6000.6.3f1, URP, Android, 8 Go de RAM : un seul Unity à la fois).
+Lis docs/tech/etat-projet.md, docs/tech/plan-p1-p4.md, docs/qa/p1-p4-playtest.md, puis docs/gdd/concept-v1.md.
 Prochaine tâche : voir « Prochaine tâche » dans l'état-projet.
-Respecte les décisions prises ; lance les tests dotnet et l'autotest Mac avant tout build Android.
+Respecte les décisions prises ; tools/csc-check.sh + dotnet test avant tout build ; autotests Mac avant tout build Android.
 ```
