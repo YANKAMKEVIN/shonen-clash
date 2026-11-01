@@ -109,6 +109,14 @@ ShonenClash.app/Contents/MacOS/ShonenClash -shonen-story-autotest <dossier> \
   équipement (aucun achat), « Quitter » du tutoriel, relance de l'appli (la persistance testée est celle du
   `ISaveStore` en mémoire, pas PlayerPrefs sur disque), lisibilité des écrans (à juger sur les captures).
 
+## Retour au menu : contournement
+
+`MenuBootstrap.CurrentPanel` est statique et n'est jamais remis à zéro : au rechargement de la scène Menu, s'il vaut
+déjà « histoire », `OpenInitialPanel` / `ShowPanel(Story)` ne construisent rien (écran vide, seulement le fond). Le
+`StoryRunner` passe alors par l'accueil puis l'écran Histoire (`StoryPanel.IsShown`). Correctif propre côté menu :
+remettre `CurrentPanel = null` dans `MenuBootstrap.OnDestroy` (le même problème touche l'accueil au retour d'un combat
+rapide lancé depuis l'accueil).
+
 ## À vérifier à l'exécution (pas vu dans Unity)
 
 - Prologue de bout en bout : dialogue → tutoriel (5 étapes, la garde parfaite de l'arc 1 avec les coups lourds du

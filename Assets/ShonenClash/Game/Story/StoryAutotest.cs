@@ -185,6 +185,8 @@ namespace ShonenClash.Game.Story
             MenuShell.ShowPanel(MenuShell.Story);
             yield return new WaitForSecondsRealtime(0.5f);
             ValidateNode("départ");
+            runner.NodeCompleted -= OnNodeCompleted;
+            runner.NodeCompleted += OnNodeCompleted;
 
             bool done = _fatal;
             int lastLoggedLine = -1;
@@ -200,7 +202,6 @@ namespace ShonenClash.Game.Story
                 }
 
                 runner = StoryRunner.Ensure();
-                TrackNodeChange(runner.Session);
 
                 DialogueBox box = DialogueBox.Current;
                 if (box != null && !box.IsFinished)
@@ -243,7 +244,6 @@ namespace ShonenClash.Game.Story
                 ChapterStats cs = Stats(runner.Session.CurrentChapterId);
                 if (cs.Started < 0f) cs.Started = Time.realtimeSinceStartup;
                 Log("nœud " + node.Id + " (" + node.Kind + ")");
-                if (node.Kind == StoryNodeKind.ChapterEnd) _endingChapter = runner.Session.CurrentChapterId;
                 runner.Continue();
                 yield return new WaitForSecondsRealtime(0.3f);
             }
@@ -251,6 +251,8 @@ namespace ShonenClash.Game.Story
             // Écran Histoire final.
             if (SceneManager.GetActiveScene().name == GameSession.MenuScene)
             {
+                if (!StoryPanel.IsShown) Warn("écran Histoire absent à la fin : affichage forcé");
+                if (!StoryPanel.IsShown) MenuShell.ShowPanel(MenuShell.Home);
                 MenuShell.ShowPanel(MenuShell.Story);
                 StoryRunner.Instance?.SaveAndNotify();
                 yield return new WaitForSecondsRealtime(1f);
@@ -307,15 +309,8 @@ namespace ShonenClash.Game.Story
 
                 case "FinChapitre":
                     yield return Capture("chapterEnd", "05-fin-chapitre.png");
-                    // Le chapitre terminé est celui d'avant CompleteChapter (le profil est déjà passé au suivant).
-                    string finished = _endingChapter;
-                    ChapterStats done = Stats(finished);
-                    if (done != null)
-                    {
-                        done.Completed = true;
-                        done.Finished = Time.realtimeSinceStartup;
-                    }
-                    Log("fin de chapitre : " + finished);
+                    // Le chapitre est marqué terminé par NodeCompleted (ChapterEndNode validé).
+                    Log("écran de fin de chapitre : " + ChapterTitle(_endingChapter));
                     bool more = Stats(runner.Session.CurrentChapterId) != null && runner.Session.CurrentChapter != null;
                     if (more && runner.ClickOverlayButton("Suivant") != null) break;
                     runner.ClickOverlayButton("Fermer", "Suivant");
@@ -328,19 +323,39 @@ namespace ShonenClash.Game.Story
                     break;
             }
             yield return new WaitForSecondsRealtime(0.3f);
-            TrackNodeChange(runner.Session);
+        }
+
+        static string ChapterTitle(string chapterId)
+        {
+            Chapter c = StoryCatalog.GetChapter(chapterId);
+            return c != null ? c.Title + " (" + c.Id + ")" : (chapterId ?? "?");
         }
 
         // ---------- Sauvegarde ----------
 
-        void TrackNodeChange(StorySession session)
+        /// <summary>
+        /// Chaque nœud validé par le directeur (y compris ceux enchaînés sans passer par la boucle : récompense →
+        /// fin de chapitre, tutoriel → dialogue) : compte, contrôle de sauvegarde, fin de chapitre.
+        /// </summary>
+        void OnNodeCompleted(string chapterId, StoryNode node)
         {
-            string chapter = session.CurrentChapterId;
-            int node = session.CurrentNodeIndex;
-            if (chapter == _lastChapter && node == _lastNode) return;
-            ChapterStats previous = Stats(_lastChapter);
-            if (previous != null) previous.NodesVisited++;
-            ValidateNode(chapter + "#" + node);
+            ChapterStats s = Stats(chapterId);
+            if (s != null)
+            {
+                s.NodesVisited++;
+                if (s.Started < 0f) s.Started = Time.realtimeSinceStartup;
+            }
+            if (node is ChapterEndNode)
+            {
+                _endingChapter = chapterId;
+                if (s != null)
+                {
+                    s.Completed = true;
+                    s.Finished = Time.realtimeSinceStartup;
+                }
+                Log("fin de chapitre : " + ChapterTitle(chapterId));
+            }
+            ValidateNode(chapterId + "/" + node.Id);
         }
 
         /// <summary>Aller-retour du profil (sérialisation, relecture, sauvegarde du directeur) et contrôle de non-régression.</summary>

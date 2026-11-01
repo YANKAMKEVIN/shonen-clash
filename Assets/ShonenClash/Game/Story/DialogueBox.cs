@@ -70,8 +70,8 @@ namespace ShonenClash.Game.Story
 
         void Build(RectTransform root)
         {
-            // Zone de toucher plein écran, légèrement assombrie.
-            Image catcher = StoryUi.FullImage(root, "Toucher", new Color(0f, 0f, 0f, 0.35f));
+            // Zone de toucher plein écran, fond opaque à 85 % : seule la scène reste lisible (l'écran Histoire disparaît).
+            Image catcher = StoryUi.FullImage(root, "Toucher", new Color(0.02f, 0.015f, 0.05f, 0.85f));
             var tap = catcher.gameObject.AddComponent<Button>();
             tap.transition = Selectable.Transition.None;
             tap.onClick.AddListener(OnTap);
@@ -113,8 +113,9 @@ namespace ShonenClash.Game.Story
                 Vector2.zero, new Vector2(480f, 64f));
             _name.fontStyle = FontStyle.Bold;
 
-            StoryUi.Button(root, "Passer", "PASSER  >>", 30, new Vector2(1f, 1f), new Vector2(-40f, -40f),
-                new Vector2(260f, 84f), new Color(0f, 0f, 0f, 0.55f), Finish);
+            // Au-dessus du coin droit de la boîte, loin de l'en-tête de l'écran Histoire (barre d'XP).
+            StoryUi.Button(root, "Passer", "PASSER  >>", 30, new Vector2(1f, 0f), new Vector2(-40f, 34f + BoxHeight + 8f + 24f),
+                new Vector2(260f, 84f), new Color(0.12f, 0.1f, 0.2f, 0.95f), Finish);
         }
 
         void OnTap()

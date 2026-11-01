@@ -212,8 +212,10 @@ namespace ShonenClash.Game.Story
                     DialogueBox.Show(Overlay(), ((DialogueNode)node).Lines, OnDialogueFinished);
                     break;
                 case StoryNodeKind.Reward:
+                    string rewardChapter = Session.CurrentChapterId;
                     RewardOutcome reward = Session.ClaimReward();
                     SaveAndNotify();
+                    RaiseNodeCompleted(rewardChapter, node);
                     if (reward.LevelUp.LeveledUp) AudioDirector.Sfx(SfxId.LevelUp, 1f, 0f);
                     StoryScreens.ShowReward(Overlay(), reward, Continue);
                     break;
@@ -222,8 +224,10 @@ namespace ShonenClash.Game.Story
                     LaunchBattle();
                     break;
                 case StoryNodeKind.ChapterEnd:
+                    string endChapter = Session.CurrentChapterId;
                     ChapterEndOutcome end = Session.CompleteChapter();
                     SaveAndNotify();
+                    RaiseNodeCompleted(endChapter, node);
                     StoryScreens.ShowChapterEnd(Overlay(), end, Continue, () => Changed?.Invoke());
                     break;
             }
@@ -231,9 +235,26 @@ namespace ShonenClash.Game.Story
 
         void OnDialogueFinished()
         {
-            Session.CompleteDialogue();
-            SaveAndNotify();
+            string chapter = Session.CurrentChapterId;
+            StoryNode node = Session.CurrentNode;
+            if (Session.CompleteDialogue())
+            {
+                SaveAndNotify();
+                RaiseNodeCompleted(chapter, node);
+            }
             Continue();
+        }
+
+        /// <summary>
+        /// Un nœud vient d'être validé et sauvegardé (dialogue lu, récompense prise, tutoriel réussi, combat gagné,
+        /// fin de chapitre) : chapitre du nœud, nœud. Sert à l'autotest d'histoire.
+        /// </summary>
+        public event Action<string, StoryNode> NodeCompleted;
+
+        void RaiseNodeCompleted(string chapterId, StoryNode node)
+        {
+            try { NodeCompleted?.Invoke(chapterId, node); }
+            catch (Exception e) { Debug.LogException(e); }
         }
 
         void LaunchBattle()
@@ -287,6 +308,10 @@ namespace ShonenClash.Game.Story
         {
             // Laisser la coquille du menu se construire (Awake/Start de la scène) avant d'ouvrir l'écran d'histoire.
             yield return null;
+            // MenuBootstrap.CurrentPanel est statique et survit au rechargement de la scène : s'il vaut déjà « histoire »,
+            // ShowPanel(Story) ne fait rien et l'écran n'est jamais construit dans la nouvelle scène. On passe alors
+            // par l'accueil (pile de retour correcte) pour forcer l'affichage.
+            if (!StoryPanel.IsShown) MenuShell.ShowPanel(MenuShell.Home);
             MenuShell.ShowPanel(MenuShell.Story);
             ProcessPendingOutcome();
         }
@@ -312,8 +337,10 @@ namespace ShonenClash.Game.Story
                 // Le pont d'arène renvoie P1Won = vrai quand toutes les étapes sont réussies (ou passées).
                 if (outcome.P1Won)
                 {
+                    string tutorialChapter = Session.CurrentChapterId;
                     Session.CompleteTutorial();
                     SaveAndNotify();
+                    RaiseNodeCompleted(tutorialChapter, node);
                     // Dialogue ou récompense : on enchaîne ; un combat attend le bouton « Continuer » du panneau.
                     StoryNodeKind? next = Session.CurrentNode?.Kind;
                     if (next != StoryNodeKind.Battle && next != StoryNodeKind.Tutorial) Continue();
@@ -324,8 +351,10 @@ namespace ShonenClash.Game.Story
 
             if (node.Kind != StoryNodeKind.Battle) return;
             var battle = (BattleNode)node;
+            string battleChapter = Session.CurrentChapterId;
             BattleOutcome result = Session.ResolveBattle(ToBattleResult(outcome, battle.AiLevel));
             SaveAndNotify();
+            if (result.Won) RaiseNodeCompleted(battleChapter, node);
             StoryScreens.ShowBattleResult(Overlay(), result, onContinue: Continue, onRetry: Continue, onQuit: () => Changed?.Invoke());
         }
 

@@ -61,8 +61,18 @@ namespace ShonenClash.Game.Story
             RefreshAll();
         }
 
+        /// <summary>Sélection de la carte « prochain chapitre, bientôt » (chapitre absent du catalogue).</summary>
+        const string NextKey = "__suite";
+        string _builtForChapter;
+
+        static StoryPanel _shown;
+
+        /// <summary>Vrai si un écran Histoire est actif dans la scène courante.</summary>
+        public static bool IsShown => _shown != null && _shown.isActiveAndEnabled;
+
         void OnEnable()
         {
+            _shown = this;
             if (_runner != null)
             {
                 _runner.Changed -= RefreshAll;
@@ -82,6 +92,7 @@ namespace ShonenClash.Game.Story
 
         void OnDisable()
         {
+            if (_shown == this) _shown = null;
             if (_runner != null) _runner.Changed -= RefreshAll;
         }
 
@@ -153,8 +164,16 @@ namespace ShonenClash.Game.Story
         {
             StorySession session = _runner.Session;
             List<ChapterStatus> statuses = session.GetAllStatuses();
-            if (StoryCatalog.GetChapter(_selectedChapterId) == null) _selectedChapterId = statuses.Count > 0 ? statuses[0].Chapter.Id : null;
-            if (session.IsWaitingForContent || session.IsStoryFinished) _selectedChapterId = null;
+            bool beyondCatalog = session.IsWaitingForContent || session.IsStoryFinished;
+
+            // Le chapitre courant a changé (fin de chapitre, profil rechargé) : on le resélectionne.
+            if (session.CurrentChapterId != _builtForChapter)
+            {
+                _builtForChapter = session.CurrentChapterId;
+                _selectedChapterId = session.CurrentChapterId;
+            }
+            if (StoryCatalog.GetChapter(_selectedChapterId) == null)
+                _selectedChapterId = beyondCatalog ? NextKey : statuses.Count > 0 ? statuses[0].Chapter.Id : null;
 
             float y = 0f;
             foreach (ChapterStatus status in statuses)
@@ -162,13 +181,7 @@ namespace ShonenClash.Game.Story
                 ChapterCard(status, y);
                 y -= 170f;
             }
-            if (session.IsWaitingForContent)
-            {
-                Image soon = StoryUi.Image(_content, "Bientot", StoryUi.PanelLight, TopLeft, new Vector2(0f, y), new Vector2(820f, 150f));
-                soon.color = StoryUi.Accent * new Color(1f, 1f, 1f, 0.35f);
-                StoryUi.Text(soon.transform, "Texte", "Suite à venir : " + ChapterLabel(session.CurrentChapterId), 36,
-                    TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(800f, 140f));
-            }
+            if (session.IsWaitingForContent) ComingSoonCard(session, y);
 
             RectTransform detail = StoryUi.Rect(_content, "Detail");
             detail.anchorMin = Vector2.zero;
@@ -213,6 +226,15 @@ namespace ShonenClash.Game.Story
             Text stateText = StoryUi.Text(t, "Etat", state, 26, TextAnchor.UpperRight, TopRight, new Vector2(-24f, -18f), new Vector2(220f, 34f));
             stateText.color = stateColor;
             stateText.fontStyle = FontStyle.Bold;
+            if (status.State == ChapterState.Completed)
+            {
+                // Coche : pastille verte (la police intégrée n'a pas de glyphe ✓).
+                Image tick = StoryUi.Image(t, "Coche", StoryUi.Success, TopRight, new Vector2(-250f, -16f), new Vector2(38f, 38f));
+                tick.sprite = StoryUi.Circle;
+                tick.raycastTarget = false;
+                Text v = StoryUi.Text(tick.transform, "V", "OK", 16, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(38f, 38f));
+                v.fontStyle = FontStyle.Bold;
+            }
 
             Text battles = StoryUi.Text(t, "Combats", "Combats : " + status.BattlesCleared + "/" + status.BattleCount, 26,
                 TextAnchor.UpperRight, TopRight, new Vector2(-24f, -64f), new Vector2(260f, 34f));
@@ -222,15 +244,48 @@ namespace ShonenClash.Game.Story
                 StoryUi.UniverseColor(chapter.Universe), ratio);
         }
 
+        /// <summary>Carte verrouillée du prochain chapitre, pas encore écrit (« Arc 2 : bientôt »).</summary>
+        void ComingSoonCard(StorySession session, float y)
+        {
+            bool selected = _selectedChapterId == NextKey;
+            Button card = StoryUi.Button(_content, "Chapitre_suite", "", 10, TopLeft, new Vector2(0f, y), new Vector2(820f, 150f),
+                selected ? StoryUi.PanelLight : StoryUi.Panel, () =>
+                {
+                    _selectedChapterId = NextKey;
+                    RefreshAll();
+                });
+            Transform t = card.transform;
+            Image stripe = StoryUi.Image(t, "Univers", StoryUi.Locked, BottomLeft, Vector2.zero, new Vector2(16f, 150f));
+            stripe.raycastTarget = false;
+            Text title = StoryUi.Text(t, "Titre", ComingSoonTitle(session), 34, TextAnchor.UpperLeft, TopLeft, new Vector2(40f, -16f), new Vector2(560f, 44f));
+            title.fontStyle = FontStyle.Bold;
+            title.color = StoryUi.TextDim;
+            Text sub = StoryUi.Text(t, "Monde", "Suite du voyage à venir", 26, TextAnchor.UpperLeft, TopLeft, new Vector2(40f, -64f), new Vector2(560f, 34f));
+            sub.color = StoryUi.TextDim;
+            Text state = StoryUi.Text(t, "Etat", "VERROUILLÉ", 26, TextAnchor.UpperRight, TopRight, new Vector2(-24f, -18f), new Vector2(220f, 34f));
+            state.color = StoryUi.Locked;
+            state.fontStyle = FontStyle.Bold;
+        }
+
+        static string ComingSoonTitle(StorySession session) => ChapterLabel(session.CurrentChapterId) + " : bientôt";
+
         void BuildChapterDetail(RectTransform detail, StorySession session)
         {
             Chapter chapter = StoryCatalog.GetChapter(_selectedChapterId);
             if (chapter == null)
             {
-                string text = session.IsStoryFinished ? "Histoire terminée. Merci d'avoir joué !"
-                    : "Tu as terminé tous les chapitres écrits.\nLa suite (" + ChapterLabel(session.CurrentChapterId) + ") arrive bientôt.";
-                StoryUi.Text(detail, "Attente", text, 38, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero,
-                    new Vector2(900f, 300f), wrap: true);
+                bool finished = session.IsStoryFinished;
+                Text head = StoryUi.Text(detail, "Titre", finished ? "Histoire terminée" : ComingSoonTitle(session), 46,
+                    TextAnchor.UpperLeft, TopLeft, new Vector2(40f, -30f), new Vector2(900f, 60f));
+                head.fontStyle = FontStyle.Bold;
+                string text = finished ? "Merci d'avoir joué !"
+                    : "Suite du voyage à venir.\nTu as terminé tous les chapitres écrits : la fissure suivante s'ouvrira bientôt.";
+                Text body = StoryUi.Text(detail, "Attente", text, 34, TextAnchor.UpperLeft, TopLeft, new Vector2(40f, -120f),
+                    new Vector2(860f, 200f), wrap: true);
+                body.color = StoryUi.TextDim;
+                Button wait = StoryUi.Button(detail, "Continuer", "CONTINUER", 44, BottomLeft, new Vector2(40f, 40f), new Vector2(520f, 120f),
+                    StoryUi.Accent, () => _runner.Continue());
+                wait.interactable = false;
                 return;
             }
 
