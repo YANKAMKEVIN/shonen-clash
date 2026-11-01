@@ -24,6 +24,13 @@ namespace ShonenClash.Game
             Time.fixedDeltaTime = MatchModel.FixedStep;
             Time.timeScale = 1f;
 
+            if (PreviewRunner.TryGetOutputDir(out string previewDir))
+            {
+                PreviewRunner.Run(gameObject, previewDir, BaseMaterial, ArenaHalfSize);
+                Debug.Log("[ShonenClash] Mode aperçu : " + previewDir);
+                return;
+            }
+
             bool autotest = AutotestRunner.TryGetOutputDir(out string autotestDir);
             AiLevel level = ReadAiLevel();
 
