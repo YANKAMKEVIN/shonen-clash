@@ -1,0 +1,139 @@
+using UnityEngine;
+
+namespace ShonenClash.Game.Visual
+{
+    /// <summary>
+    /// Aperçu d'un personnage Mixamo pour les captures (mode « -shonen-preview ») : instancie le visuel via
+    /// <see cref="CharacterVisualFactory.TryCreateMixamo"/>, le place au bout de la ligne de mannequins et le tient sur une
+    /// action (progression fixe pour les coups, horloge pour les réactions). <see cref="Shots"/> liste les gros plans à capturer.
+    /// Utilisé par <c>PreviewRunner</c> (voir <c>Game/Visual/README.md</c>, section Mixamo).
+    /// </summary>
+    public sealed class MixamoPreview : MonoBehaviour
+    {
+        /// <summary>Gros plan : action tenue, progression (-1 = horloge de l'action), délai avant capture (s).</summary>
+        public readonly struct Shot
+        {
+            public readonly string Tag;
+            public readonly MannequinAction Action;
+            public readonly float Progress;
+            public readonly float Wait;
+
+            public Shot(string tag, MannequinAction action, float progress, float wait)
+            {
+                Tag = tag;
+                Action = action;
+                Progress = progress;
+                Wait = wait;
+            }
+        }
+
+        /// <summary>
+        /// Gros plans de vérification : repos, jab et direct tendus (40 % = fenêtre active), crochet, coup de pied circulaire à 45 %
+        /// (technique de ruée), coude (coup lourd), garde, coup reçu (tête rejetée), au sol, victoire.
+        /// </summary>
+        public static readonly Shot[] Shots =
+        {
+            new Shot("repos", MannequinAction.Idle, -1f, 0.8f),
+            new Shot("jab-40", MannequinAction.Light1, 0.40f, 0.3f),
+            new Shot("direct-40", MannequinAction.Light2, 0.40f, 0.3f),
+            new Shot("crochet-40", MannequinAction.Light3, 0.40f, 0.3f),
+            new Shot("coup-de-pied-45", MannequinAction.TechRush, 0.45f, 0.3f),
+            new Shot("coude-40", MannequinAction.Heavy, 0.40f, 0.3f),
+            new Shot("garde", MannequinAction.Guard, -1f, 0.4f),
+            new Shot("coup-recu", MannequinAction.Hit, -1f, 0.12f),
+            new Shot("au-sol", MannequinAction.Knockdown, -1f, 1.0f),
+            new Shot("victoire", MannequinAction.Victory, -1f, 1.6f),
+        };
+
+        public MixamoRig Rig { get; private set; }
+        public MixamoAnimator Animator { get; private set; }
+        public float Height => Rig != null ? Rig.Height : 1.8f;
+
+        MannequinAction _action = MannequinAction.Idle;
+        float _progress = -1f;
+        float _forward;
+
+        /// <summary>Crée l'aperçu en <paramref name="position"/> (regard vers +Z, face à la caméra de la ligne) ; null sans modèle Mixamo.</summary>
+        public static MixamoPreview Spawn(string characterId, Material baseMaterial, Vector3 position, Transform parent = null)
+        {
+            var go = new GameObject("MixamoPreview_" + characterId);
+            if (parent != null) go.transform.SetParent(parent, false);
+            go.transform.position = position;
+            MannequinLook look = CharacterLook.ForId(characterId);
+            MixamoRig rig = CharacterVisualFactory.TryCreateMixamo(go.transform, characterId, look, baseMaterial);
+            if (rig == null)
+            {
+                Destroy(go);
+                return null;
+            }
+            var p = go.AddComponent<MixamoPreview>();
+            p.Rig = rig;
+            p.Animator = rig.GetComponent<MixamoAnimator>();
+            return p;
+        }
+
+        /// <summary>Place l'aperçu au bout droit de la ligne de mannequins (un emplacement de plus).</summary>
+        public static MixamoPreview SpawnBesideLineup(MannequinPreview lineup, string characterId, Material baseMaterial)
+        {
+            if (lineup == null) return Spawn(characterId, baseMaterial, Vector3.zero);
+            float x = ((lineup.CharacterCount - 1) * 0.5f + 1f) * lineup.Spacing;
+            return Spawn(characterId, baseMaterial, lineup.transform.position + new Vector3(x, 0f, 0f), lineup.transform.parent);
+        }
+
+        /// <summary>Comme <see cref="MannequinPreview.FrameCamera"/>, en comptant l'emplacement de l'aperçu Mixamo au bout de la ligne.</summary>
+        public static void FrameLineup(Camera cam, MannequinPreview lineup)
+        {
+            if (cam == null || lineup == null) return;
+            int count = lineup.CharacterCount + 1;
+            float width = Mathf.Max(2f, (count - 1) * lineup.Spacing + 2f);
+            Vector3 center = lineup.transform.position + new Vector3(lineup.Spacing * 0.5f, 0.95f, 0f);
+            float halfH = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float halfW = halfH * Mathf.Max(0.5f, cam.aspect);
+            float dist = Mathf.Max(Mathf.Max(5f, width * 0.9f), width * 0.5f / halfW + 1.5f);
+            cam.transform.position = center + new Vector3(width * 0.12f, 0.5f, dist);
+            cam.transform.rotation = Quaternion.LookRotation(center - cam.transform.position, Vector3.up);
+        }
+
+        /// <summary>Tient une action (relancée depuis son début) ; <paramref name="progress"/> ≥ 0 fige un coup à cette progression.</summary>
+        public void Hold(MannequinAction action, float progress = -1f, float forwardSpeed = 0f)
+        {
+            _action = action;
+            _progress = progress;
+            _forward = forwardSpeed;
+            if (Animator == null) return;
+            // Une image neutre puis l'action : l'animateur relance l'action même si c'était déjà la courante.
+            AnimatorInput reset = AnimatorInput.Neutral;
+            Animator.Apply(in reset, 0f);
+            AnimatorInput input = Input();
+            Animator.Apply(in input, 0f);
+        }
+
+        /// <summary>Gros plan trois-quarts (même cadrage que <see cref="MannequinPreview.FrameCloseUp"/>).</summary>
+        public void FrameCloseUp(Camera cam, float distanceScale = 1f)
+        {
+            if (cam == null) return;
+            float h = Height;
+            Vector3 look = transform.position + new Vector3(0f, h * 0.56f, 0f);
+            float dist = h * 1.9f * distanceScale;
+            cam.transform.position = look + new Vector3(dist * 0.28f, h * 0.2f, dist);
+            cam.transform.rotation = Quaternion.LookRotation(look - cam.transform.position, Vector3.up);
+        }
+
+        AnimatorInput Input()
+        {
+            AnimatorInput input = AnimatorInput.Neutral;
+            input.Action = _action;
+            input.ActionProgress = _progress;
+            input.LocalForward = _forward;
+            input.Blocking = _action == MannequinAction.Guard;
+            return input;
+        }
+
+        void Update()
+        {
+            if (Animator == null) return;
+            AnimatorInput input = Input();
+            Animator.Apply(in input, Time.deltaTime);
+        }
+    }
+}

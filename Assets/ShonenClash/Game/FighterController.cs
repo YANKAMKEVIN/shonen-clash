@@ -8,8 +8,9 @@ using UnityEngine;
 namespace ShonenClash.Game
 {
     /// <summary>
-    /// Enveloppe Unity d'un <see cref="FighterModel"/> : corps de gameplay (CharacterController), mannequin procédural
-    /// animé par poses (<see cref="IFighterAnimator"/>), aura d'énergie, traînée de dash, sons d'état, et le visuel des
+    /// Enveloppe Unity d'un <see cref="FighterModel"/> : corps de gameplay (CharacterController), visuel animé derrière
+    /// <see cref="IFighterAnimator"/> (modèle Mixamo si le personnage en a un, sinon mannequin procédural animé par poses,
+    /// voir <see cref="CharacterVisualFactory"/>), aura d'énergie, traînée de dash, sons d'état, et le visuel des
     /// formes du héros (<see cref="CharacterLook.HeroForms"/>) : buff d'aura (aura dorée / violette + particules), forme
     /// libérée (lame émissive en main, énergie bleu spirituel, contour épaissi, traînée de lame), forme finale (accent plus
     /// lumineux, cheveux violet clair, aura de base permanente). Ces looks suivent l'état courant (<see cref="AuraActive"/>,
@@ -52,14 +53,19 @@ namespace ShonenClash.Game
         public int Slot { get; private set; }
         public IIntentSource Source { get; set; }
         public FighterController Target { get; set; }
+        /// <summary>Mannequin procédural (null si le combattant est rendu par un modèle Mixamo).</summary>
         public MannequinRig Rig { get; private set; }
+        /// <summary>Modèle Mixamo (null si le combattant est un mannequin procédural, voir <see cref="CharacterVisualFactory"/>).</summary>
+        public MixamoRig Mixamo { get; private set; }
         public IFighterAnimator Animator { get; private set; }
         public bool ExternallyDriven { get; private set; }
         /// <summary>Position du corps avant la dernière téléportation (substitution, ruée téléportée, reset de manche).</summary>
         public Vector3 LastTeleportFrom { get; private set; }
         public float Height => _height;
         public Vector3 ChestPosition => transform.position + Vector3.up * (_height * 0.62f);
-        public Vector3 HandPosition => Rig != null && Rig.HandR != null ? Rig.HandR.position : ChestPosition + transform.forward * 0.5f;
+        public Vector3 HandPosition => Rig != null && Rig.HandR != null ? Rig.HandR.position
+            : Mixamo != null && Mixamo.HandR != null ? Mixamo.HandR.position
+            : ChestPosition + transform.forward * 0.5f;
 
         // ------------------------------------------------------------------ affichage (HUD, réseau)
 
@@ -233,21 +239,22 @@ namespace ShonenClash.Game
             UiColor = CombatPalette.UiTint(_baseEnergy);
             _baseMaterial = baseMaterial;
 
-            // Mannequin : les matériaux du rig sont des copies du matériau de base ; on lui passe un gabarit toon
-            // (contour compris) pour que chaque emplacement de couleur soit cel-shadé. Repli URP Lit si le shader manque.
+            // Visuel : modèle Mixamo animé si le personnage en a un (Resources/Characters/<id>/), sinon mannequin procédural
+            // (matériaux copiés d'un gabarit toon, contour compris ; repli URP Lit si le shader manque). Voir CharacterVisualFactory.
             MannequinLook look = CharacterLook.ForId(CharacterId, EnergyColor);
-            Material template = ToonMaterials.Toon(Color.white, null, OutlineWidth, baseMaterial);
-            ToonMaterials.SetOutlineColor(template, new Color(0.04f, 0.03f, 0.07f, 1f));
-            Rig =MannequinRig.Create(transform, look, template != null ? template : baseMaterial);
-            if (template != null) Destroy(template);
-            _height = Rig != null ? Rig.Height : 1.8f;
+            Transform visual = CharacterVisualFactory.Create(transform, CharacterId, look, baseMaterial, out IFighterAnimator animator,
+                OutlineWidth, FullShadows);
+            Animator = animator;
+            Rig = visual != null ? visual.GetComponent<MannequinRig>() : null;
+            Mixamo = visual != null ? visual.GetComponent<MixamoRig>() : null;
+            _height = Rig != null ? Rig.Height : Mixamo != null ? Mixamo.Height : 1.8f;
             if (Rig != null)
             {
-                Animator = MannequinAnimator.Attach(Rig);
                 TrimRenderCost(Rig);
                 // Lame de la forme libérée préparée dès la construction (cachée) : rien n'est construit en plein combat.
                 if (CharacterLook.HasReleaseBlade(CharacterId)) Rig.EnsureReleaseBlade();
             }
+            else if (Mixamo != null && CharacterLook.HasReleaseBlade(CharacterId)) Mixamo.EnsureReleaseBlade(baseMaterial);
 
             _aura = AuraFactory.Attach(transform, EnergyColor, 1.6f, new Vector3(0f, _height * 0.55f, 0f),
                 new Vector3(1.6f, _height * 1.35f, 1.6f), baseMaterial);
@@ -260,7 +267,7 @@ namespace ShonenClash.Game
             _trailMaterial = _trail != null ? _trail.sharedMaterial : null;
 
             _chargeRing = new FeelVfx.ChargeRing(transform, EnergyColor, baseMaterial);
-            _rigRoot = Rig != null && Rig.transform != transform ? Rig.transform : null;
+            _rigRoot = visual != null && visual != transform ? visual : null;
 
             _prevState = model != null ? model.State : FighterState.Neutral;
             _lastVisualPos = transform.position;
@@ -680,12 +687,21 @@ namespace ShonenClash.Game
         /// </summary>
         void UpdateFormLooks(bool released, bool final)
         {
-            if (Rig == null) return;
+            if (Rig == null && Mixamo == null) return;
             if (released != _releasedLook)
             {
                 _releasedLook = released;
-                Rig.SetOutlineScale(released ? CharacterLook.HeroForms.ReleasedOutlineScale : 1f);
-                if (released) Rig.EnsureReleaseBlade();   // sans effet pour le héros (préparée à la construction)
+                float outline = released ? CharacterLook.HeroForms.ReleasedOutlineScale : 1f;
+                if (Rig != null)
+                {
+                    Rig.SetOutlineScale(outline);
+                    if (released) Rig.EnsureReleaseBlade();   // sans effet pour le héros (préparée à la construction)
+                }
+                else
+                {
+                    Mixamo.SetOutlineScale(outline);
+                    if (released) Mixamo.EnsureReleaseBlade(_baseMaterial);
+                }
                 if (_trail != null)
                 {
                     Color c = released ? CharacterLook.HeroForms.SpiritBlue : _baseEnergy;
@@ -697,6 +713,13 @@ namespace ShonenClash.Game
             if (final != _finalLook)
             {
                 _finalLook = final;
+                if (Rig == null)
+                {
+                    // Modèle Mixamo (pas de cheveux ni d'yeux) : articulations violet clair plus lumineuses.
+                    if (final) Mixamo.SetPartEmission(MixamoRig.Part.Joints, CharacterLook.HeroForms.FinalHair * (CharacterLook.HeroForms.FinalAccentGlow * 0.4f));
+                    else Mixamo.ResetPartEmission(MixamoRig.Part.Joints);
+                    return;
+                }
                 MannequinLook look = Rig.Look;
                 if (final)
                 {
@@ -758,7 +781,7 @@ namespace ShonenClash.Game
         /// </summary>
         void UpdateReleaseBlade(bool released, FighterState state, AttackPhase animPhase, float phaseProgress, float adt)
         {
-            if (Rig == null) return;
+            if (Rig == null && Mixamo == null) return;
             if (!released && _bladeLevel <= 0f && _bladeSurge <= 0f)
             {
                 if (_bladeTrail != null && _bladeTrail.emitting) _bladeTrail.emitting = false;
@@ -769,14 +792,15 @@ namespace ShonenClash.Game
             bool shown = _bladeLevel > 0.01f;
             float glow = _bladeLevel * (CharacterLook.HeroForms.BladeGlow + CharacterLook.HeroForms.BladeSurge * _bladeSurge
                                         + 0.3f * Mathf.Sin(Time.time * 6f));
-            Rig.SetReleaseBlade(shown, CharacterLook.HeroForms.SpiritBlue * glow);
+            if (Rig != null) Rig.SetReleaseBlade(shown, CharacterLook.HeroForms.SpiritBlue * glow);
+            else Mixamo.SetReleaseBlade(shown, CharacterLook.HeroForms.SpiritBlue * glow);
 
             if (_bladeTrail == null && shown && !_bladeTrailTried)
             {
                 // Une fois, sur un objet à part : la pointe peut être la main (lame fondue dans son maillage), qui porte déjà un
                 // MeshRenderer et ne peut pas recevoir un second Renderer.
                 _bladeTrailTried = true;
-                Transform tip = Rig.BladeTip;
+                Transform tip = Rig != null ? Rig.BladeTip : Mixamo.BladeTip;
                 if (tip != null)
                 {
                     var host = new GameObject("BladeTrail");

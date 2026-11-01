@@ -1,8 +1,9 @@
 # Mannequin procédural (`ShonenClash.Game.Visual`)
 
 Personnage humanoïde articulé de style anime, entièrement construit par code (primitives + maillages générés), animé par poses.
-Le gameplay ne parle qu'à l'interface `IFighterAnimator` : un vrai rig (Mixamo, VRoid...) pourra la remplacer plus tard
-sans toucher au noyau ni au contrôleur.
+Le gameplay ne parle qu'à l'interface `IFighterAnimator` : les personnages qui ont un modèle Mixamo (le héros `kevin` pour
+l'instant) sont rendus par `MixamoRig` + `MixamoAnimator` derrière la même interface, les autres restent en mannequin
+(section [Modèles Mixamo](#modèles-mixamo)).
 
 ## Vue d'ensemble
 
@@ -21,6 +22,12 @@ sans toucher au noyau ni au contrôleur.
 | `MannequinActionMapper.cs` | `FighterView` + combo/phase → `AnimatorInput`. **Le fichier que l'orchestrateur étend** pour les nouveaux états |
 | `MannequinPreview.cs` | Démo : enchaîne toutes les actions sur la ligne des 11 personnages ; pas figés et trio de visages pour les captures |
 | `MannequinMeshBuilder.cs` | Boîtes, ellipsoïdes, capsules, membres effilés, cônes, tores, mèches, polygones plats, fondus en sous-maillages par matériau |
+| `MixamoVisualFactory.cs` | `CharacterVisualFactory.Create` : modèle Mixamo si `Resources/Characters/<id>/ClipSet` existe, sinon mannequin ; `MixamoTint` (teintes par id) |
+| `MixamoClipSet.cs` | `MixamoClip` (13 clips) + `MixamoClipSet` (ScriptableObject : prefab du modèle, avatar, un clip par `MixamoClip`) |
+| `MixamoClipMap.cs` | Table actions → clips : `MixamoClipTiming` (Start / Contact / End, mode de lecture, durée, transition) |
+| `MixamoRig.cs` | Modèle instancié sous le nœud `Mannequin` : os résolus, matériaux toon, flash, contour, lame de forme libérée |
+| `MixamoAnimator.cs` | Implémente `IFighterAnimator` avec les Playables (graphe manuel, mélangeur à 2 entrées), additifs post-évaluation |
+| `MixamoPreview.cs` | Aperçu Mixamo pour les captures (`Shots`, `Hold`, gros plan, place au bout de la ligne) |
 
 Repère : le personnage regarde **+Z**, son haut est **+Y**, sa droite est **+X**. Le pivot du rig est **au sol, entre les pieds** :
 poser le rig sous un `GameObject` dont l'origine est au sol (c'est le cas de `FighterController`).
@@ -183,17 +190,94 @@ dans tous les clips, l'IK, l'orientation des triangles du visage, des mèches et
 - L'étirement de frappe ne touche l'échelle des pivots que quand il change.
 - Les matériaux et maillages du rig sont détruits avec lui (`OnDestroy`). `SetFlash` ne touche aux matériaux que pendant un flash.
 
-## Remplacer par un rig Mixamo (ou VRoid) plus tard
+## Modèles Mixamo
 
-1. Importer le modèle en Humanoid, créer un `AnimatorController` avec un état par `MannequinAction` (ou un arbre de mélange pour la locomotion :
-   paramètres `Forward` / `Right`).
-2. Écrire `MixamoFighterAnimator : MonoBehaviour, IFighterAnimator` : `Apply` copie `input.LocalForward`, `input.LocalRight` dans l'Animator,
-   déclenche l'état correspondant à `input.Action` (`CrossFade` de 0,06 – 0,12 s, comme ici) et lit `input.ActionProgress`
-   (`Animator.Play(state, layer, normalizedTime)`) pour caler les coups sur la fenêtre active.
-3. Garder `MannequinActionMapper` tel quel : c'est lui qui relie le noyau à `AnimatorInput`, quel que soit l'animateur.
-4. Remplacer la ligne `MannequinAnimator.Attach(rig)` par l'animateur du nouveau rig. Le `FighterController` ne change pas : il ne connaît que `IFighterAnimator`.
-5. Les couches additives (respiration, balancement, lean, secousse, coup du lapin) et l'IK des pieds sont dans `MannequinAnimator` ; les reprendre
-   en `LateUpdate` sur les os du nouveau rig si on les veut.
+### Chaîne complète
+
+1. **Import** (`Editor/CharacterImportSettings.cs`, `AssetPostprocessor` versionné) : tout FBX sous `Assets/ShonenClash/Characters/`.
+   T-pose (`<Nom>_TPose.fbx`) en Humanoid avec avatar créé depuis le modèle ; animations (`<Nom>@<Clip>.fbx`) en Humanoid avec l'avatar
+   du T-pose copié (`sourceAvatar`), un clip nommé d'après la partie après le `@`, boucle pour Idle / Walk / Run, racine cuite dans la
+   pose (rotation, hauteur, XZ, d'après l'original : tout joue sur place). Matériaux non importés, ni caméras ni lumières, échelle 1.
+2. **Ressources** : `CharacterImportSettings.BuildCharacterResources()` (appelé par `BuildScript.Setup`, après chaque import de FBX de
+   personnage, et par le menu *Shonen Clash › Personnages : regénérer les ressources Mixamo*) écrit, pour chaque id de
+   `CharacterImportSettings.Models` (`YBot` → `kevin`), `Assets/ShonenClash/Resources/Characters/<id>/Model.prefab` et `ClipSet.asset`.
+3. **Runtime** : `FighterController.Init` appelle `CharacterVisualFactory.Create(transform, id, look, baseMaterial, out animator, …)`.
+   `Resources.Load<MixamoClipSet>("Characters/<id>/ClipSet")` ; absent → mannequin procédural (comportement d'avant).
+   `MixamoAnimator.UseForAll = true` donne le Y Bot (teinté par id) à tous les personnages, pour tester.
+4. **Hiérarchie** : `Fighter / Mannequin (MixamoRig, MixamoAnimator) / Model (Animator, squelette mixamorig, 2 SkinnedMeshRenderer)`.
+   Le nœud `Mannequin` est celui que le contrôleur décale pendant le hit-stop ; `Model` est tourné (lacet) par l'animateur pour les pas latéraux.
+
+### Lecture (Playables)
+
+`PlayableGraph` en mise à jour manuelle, `AnimationMixerPlayable` à 2 entrées (courante qui monte, précédente qui descend),
+deux `AnimationClipPlayable` par clip (un par entrée : on peut fondre Punch1 vers Punch1, jab → direct). Chaque frame, l'animateur fixe le
+temps de chaque clip puis appelle `Evaluate(0)` ; `FighterController` passe `dt × FeelDirector.VisualScale` et n'appelle pas `Apply`
+pendant un gel : hit-stop et ralenti de K.O. sont donc respectés. Après l'évaluation, couches additives sur les os (lean, secousse et
+coup du lapin sur coup reçu, tremblement de charge et d'armé du coup lourd, vacillement de garde brisée) et flash de `_BaseColor`.
+
+- **Progression** (coups, techniques : `ActionProgress ≥ 0`) : startup 0 → 0,35 = clip `Start → Contact`, fenêtre active 0,35 → 0,55 =
+  `Contact` → 12 % de la suite (membre tendu pendant que le coup peut toucher), recovery 0,55 → 1 = jusqu'à `End`.
+- **Horloge** (réactions, ultime, K.O.) : `Start → End` joué en `Seconds`, puis figé sur `End`. **Figé** : pose fixe à `Contact`.
+- **Locomotion** : repos / marche / course selon la vitesse lissée (hystérésis 0,35 / 0,2 et 3,2 / 2,6 m/s), cadence = vitesse / vitesse de
+  référence (1,5 et 4,6 m/s), marche arrière = clip à l'envers, déplacement latéral = corps tourné jusqu'à 45° vers le mouvement.
+
+### Table actions → clips
+
+Repères en temps normalisé du clip, mesurés sur les courbes des FBX (angle du coude ou du genou qui frappe, rotation du buste).
+
+| Action | Clip | Mode | Start / Contact / End | Durée / vitesse | Fondu |
+|---|---|---|---|---|---|
+| Idle, Walk, Run | Idle / Walk / Run | locomotion | — | cadence selon la vitesse | 120 ms (100 ms entre allures) |
+| Intro | Idle | boucle | — | × 1 | 120 ms |
+| Dash (et substitution) | Run | boucle | — | × 1,6, à l'envers en arrière, lean 15° | 80 ms |
+| Guard | Block | figé | 0,37 (bras au plus haut) | — | 90 ms |
+| GuardBroken | Hit | horloge | 0,02 / 0,21 / 0,40 | 0,45 s puis figé + vacillement | 80 ms |
+| Light1 (jab) | Punch1 | progression | 0,08 / 0,20 / 0,30 | — | 80 ms |
+| Light2 (direct) | Punch1 | progression | 0,24 / 0,34 / 0,50 | — | 80 ms |
+| Light3 (crochet) | Punch2 | progression | 0,12 / 0,43 / 0,75 | — | 80 ms |
+| Heavy (coude) | Heavy | progression | 0,12 / 0,33 / 0,85 | tremblement pendant l'armé | 80 ms |
+| TechProjectile | Punch2 | progression | 0,12 / 0,43 / 0,75 | — | 80 ms |
+| TechZone | Heavy | progression | 0,12 / 0,33 / 0,85 | — | 80 ms |
+| TechRush | Kick | progression | 0,10 / 0,39 / 0,85 | — | 80 ms |
+| Hit | Hit | horloge | 0,02 / 0,21 / 0,55 | 0,42 s (relancé à chaque coup) | 80 ms |
+| Knockdown | Knockdown | horloge | 0,10 / 0,69 / 0,80 | 0,85 s puis au sol | 80 ms |
+| GetUp | GetUp | horloge | 0,37 → 0,70 | 0,7 s | 200 ms |
+| UltimateCharge | Block | figé | 0,37 | + tremblement | 120 ms |
+| UltimateRelease | Heavy | horloge | 0,20 / 0,33 / 0,85 | 0,9 s | 80 ms |
+| KO | Death | horloge | 0,05 / 0,60 / 0,66 | 1,6 s puis au sol | 90 ms |
+| Victory | Victory | boucle | — | × 1 | 120 ms |
+| Taunt | Victory | horloge | 0 → 0,5 | vitesse naturelle puis figé | 120 ms |
+
+Sans progression (ex. une technique forcée par une cinématique), une action « progression » se rabat sur l'horloge (durée de la colonne).
+Un clip manquant dans le `ClipSet` est remplacé par Idle.
+
+### Apparence et formes du héros
+
+- Deux matériaux toon par combattant (`ToonMaterials.Toon`, contour 0,018, rim léger) : surface (`Alpha_Surface`) et articulations
+  (`Alpha_Joints`). `kevin` garde la surface gris bleuté du Y Bot et des articulations violettes émissives (son accent) ; les autres ids
+  (avec `UseForAll`) prennent une surface tirée de leur tenue (éclaircie si trop sombre) et l'accent en articulations : P1 et P2 se distinguent.
+- Flash de coup : `_BaseColor` des deux matériaux vers blanc (cyan si bloqué), 0,14 s, comme le mannequin.
+- Forme libérée : contour épaissi, lame émissive tenue dans le poing droit (`MixamoRig.EnsureReleaseBlade`, préparée à la construction) ;
+  forme finale : articulations violet clair plus lumineuses. `FighterController.HandPosition` suit l'os de la main droite.
+
+### Performance
+
+Y Bot ≈ 10 k triangles, 65 os, **2 SkinnedMeshRenderer** (le modèle est livré en deux maillages, surface et articulations) avec un
+matériau chacun : 4 draw calls contour compris (contre ~40 pour un mannequin), ombre projetée par la surface seulement. Pas de motion
+vectors ni de probes, `updateWhenOffscreen` coupé. Graphe, playables et matériaux construits une fois ; aucun `Find`, aucune allocation par frame.
+
+### Aperçu
+
+`MixamoPreview.SpawnBesideLineup(lineup, "kevin", material)` place le héros Mixamo au bout de la ligne de `MannequinPreview` ;
+`MixamoPreview.FrameLineup(cam, lineup)` cadre la ligne avec lui ; `Hold(action, progression)` + `FrameCloseUp(cam)` pour chaque
+entrée de `MixamoPreview.Shots` (repos, jab / direct / crochet à 40 %, coup de pied à 45 %, coude, garde, coup reçu, au sol, victoire).
+
+### Limites connues
+
+- Le Knockdown Mixamo finit **sur le ventre** et la relevée part **du dos** : le fondu de 200 ms fait une roulade rapide. Un clip
+  « Getting Up From Stomach » (ou « Stand Up ») réglerait ça.
+- Pas de clip de pas chassé ni de marche arrière dédiée : corps tourné vers le déplacement, marche à l'envers.
+- Pas de visage ni de mains animées (le Y Bot n'en a pas) : expressions et sceaux du mannequin ne s'appliquent pas.
 
 ## Limites connues
 
