@@ -360,17 +360,13 @@ namespace ShonenClash.Core.Story
     public static class StoryRewards
     {
         /// <summary>
-        /// Offre une compétence sans condition d'arc, de prérequis ni de points. Le profil compte encore son coût dans
-        /// les points dépensés (calcul de <c>PlayerProfile.SkillPointsSpent</c>) : avec la courbe actuelle, le héros a
-        /// toujours les points au moment des récompenses de l'histoire. Renvoie faux si inconnue ou déjà acquise.
+        /// Offre une compétence sans condition d'arc, de prérequis ni de points (don de l'histoire, voir
+        /// <see cref="PlayerProfile.GrantSkill"/>). Renvoie faux si inconnue ou déjà acquise.
         /// </summary>
         public static bool GrantSkill(PlayerProfile profile, string skillId)
         {
             if (profile == null || !SkillTree.TryGet(skillId, out _) || profile.IsSkillUnlocked(skillId)) return false;
-            if (profile.TryUnlockSkill(skillId) == SkillUnlockStatus.Ok) return true;
-            var ids = new List<string>(profile.UnlockedSkills) { skillId };
-            profile.SetUnlockedSkillsRaw(ids);
-            return true;
+            return profile.GrantSkill(skillId);
         }
 
         /// <summary>
