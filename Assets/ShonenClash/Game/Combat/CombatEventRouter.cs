@@ -1,0 +1,255 @@
+using ShonenClash.Core;
+using ShonenClash.Game.Art;
+using ShonenClash.Game.Audio;
+using UnityEngine;
+
+namespace ShonenClash.Game.Combat
+{
+    /// <summary>
+    /// Traduit les <see cref="MatchEvent"/> du noyau en retours : VFX d'impact (<see cref="HitVfx"/>), sons
+    /// (<see cref="AudioDirector"/>, table de Audio/README.md), vibrations, réactions du mannequin, messages du HUD.
+    /// Utilisé tel quel par l'hôte (événements du tick) et par le client PvP (événements reçus du réseau).
+    /// Aucune allocation : les événements sont des structs, les textes du HUD sont des constantes.
+    /// </summary>
+    public sealed class CombatEventRouter
+    {
+        readonly MatchManager _match;
+        int _lightAlternate;
+
+        /// <summary>Compteurs pour l'autotest et le résumé de fin.</summary>
+        public int TechniquesStarted { get; private set; }
+        public int UltimatesStarted { get; private set; }
+        public int UltimatesLanded { get; private set; }
+        public int ProjectilesSpawned { get; private set; }
+
+        public CombatEventRouter(MatchManager match) { _match = match; }
+
+        public void ResetCounters()
+        {
+            TechniquesStarted = UltimatesStarted = UltimatesLanded = ProjectilesSpawned = 0;
+        }
+
+        public void Dispatch(in MatchEvent e)
+        {
+            HitVfx vfx = HitVfx.Instance;
+            HudController hud = _match.Hud;
+            FighterController actor = Fighter(e.Fighter);
+            FighterController target = Fighter(e.Target);
+            Color energy = actor != null ? actor.EnergyColor : Color.white;
+            Vector3 at = ImpactPoint(e, target);
+
+            switch (e.Type)
+            {
+                case MatchEventType.Hit:
+                case MatchEventType.Killed:
+                {
+                    bool special = e.TechniqueId != null;
+                    bool heavy = special || (actor != null && actor.State == FighterState.HeavyAttack) || e.Amount >= 50f || e.Type == MatchEventType.Killed;
+                    if (target != null) target.NotifyHit(false, heavy ? 1f : 0.7f);
+                    if (actor != null) actor.NotifyStrikeLanded();
+                    if (vfx != null) vfx.Hit(at, energy, heavy);
+                    if (special && Visual.MannequinActionMapper.TechniqueKindOf(e.TechniqueId) == TechniqueKind.Projectile)
+                        AudioDirector.Sfx(SfxId.ProjectileHit);
+                    else if (heavy) AudioDirector.Sfx(SfxId.HeavyHit);
+                    else
+                    {
+                        bool last = actor != null && actor.Model != null && actor.Model.ComboIndex >= 2;
+                        AudioDirector.Sfx(last ? SfxId.LightHit3 : (_lightAlternate++ & 1) == 0 ? SfxId.LightHit1 : SfxId.LightHit2);
+                    }
+                    if (e.Type == MatchEventType.Killed) AudioDirector.Sfx(SfxId.Ko, 1f, 0f);
+                    if (IsLocal(e.Target)) Haptics.Pulse(e.Type == MatchEventType.Killed ? 80 : heavy ? 45 : 30);
+                    else if (IsLocal(e.Fighter)) Haptics.Pulse(heavy ? 30 : 18);
+                    break;
+                }
+
+                case MatchEventType.Blocked:
+                    if (target != null) target.NotifyHit(true, 0.6f);
+                    if (actor != null) actor.NotifyStrikeLanded();
+                    if (vfx != null) vfx.Flash(at, new Color(0.45f, 0.95f, 1f), 1.1f, 0.14f);
+                    AudioDirector.Sfx(SfxId.Blocked);
+                    break;
+
+                case MatchEventType.PerfectGuard:
+                    if (target != null) target.NotifyHit(true, 0.3f);
+                    if (actor != null) actor.NotifyStrikeLanded();
+                    if (vfx != null)
+                    {
+                        vfx.Flash(at, Color.white, 2.2f, 0.22f);
+                        vfx.Shockwave(Ground(at), new Color(0.6f, 1f, 1f), 2.4f, 0.35f);
+                    }
+                    AudioDirector.Sfx(SfxId.PerfectGuard);
+                    if (hud != null) hud.ShowCallout(e.Target, "GARDE PARFAITE");
+                    break;
+
+                case MatchEventType.GuardBroken:
+                    if (target != null) target.NotifyHit(false, 1f);
+                    if (vfx != null)
+                    {
+                        vfx.Flash(at, new Color(0.6f, 1f, 1f), 2.6f, 0.25f);
+                        vfx.Onomatopoeia(at + Vector3.up * 0.6f, OnomatopoeiaKind.Krak, new Color(0.7f, 1f, 1f), 1.2f);
+                    }
+                    AudioDirector.Sfx(SfxId.GuardBreak);
+                    if (hud != null) hud.ShowCallout(e.Target, "GARDE BRISÉE");
+                    if (IsLocal(e.Target) || IsLocal(e.Fighter)) Haptics.Pulse(60);
+                    break;
+
+                case MatchEventType.Knockdown:
+                    if (vfx != null && actor != null) vfx.Shockwave(actor.transform.position, new Color(0.85f, 0.8f, 0.7f), 1.6f, 0.4f);
+                    break;
+
+                case MatchEventType.HeavyStarted:
+                    if (actor != null) actor.BurstAura(0.25f);
+                    AudioDirector.Sfx(SfxId.Whoosh, 0.5f);
+                    break;
+
+                case MatchEventType.TechniqueStarted:
+                    TechniquesStarted++;
+                    if (actor != null) actor.BurstAura(0.45f);
+                    AudioDirector.Sfx(SfxId.EnergyCharge, 0.45f);
+                    break;
+
+                case MatchEventType.ZoneTriggered:
+                {
+                    Vector3 c = CombatPalette.ToVector3(e.Position, 0.05f);
+                    float radius = e.Amount > 0.1f ? e.Amount : 3f;
+                    if (vfx != null)
+                    {
+                        vfx.Shockwave(c, energy, radius, 0.5f);
+                        vfx.Flash(c + Vector3.up * 1f, CombatPalette.CoreOf(energy), radius * 0.8f, 0.25f);
+                    }
+                    AudioDirector.Sfx(SfxId.ProjectileHit, 0.8f);
+                    break;
+                }
+
+                case MatchEventType.RushStarted:
+                    AudioDirector.Sfx(SfxId.Dash);
+                    break;
+
+                case MatchEventType.ProjectileSpawned:
+                    ProjectilesSpawned++;
+                    AudioDirector.Sfx(SfxId.ProjectileFire);
+                    break;
+
+                case MatchEventType.ProjectileDestroyed:
+                    // Touche / garde : l'impact est déjà joué par Hit / Blocked. Ici : choc entre projectiles, fin de portée.
+                    if (e.Reason == ProjectileEndReason.Clashed || e.Reason == ProjectileEndReason.OutOfRange || e.Reason == ProjectileEndReason.OutOfArena)
+                    {
+                        Vector3 p = CombatPalette.ToVector3(e.Position, ProjectileView.FlightHeight);
+                        if (_match.Projectiles != null && _match.Projectiles.TryGetPosition(e.ProjectileId, out Vector3 vp)) p = vp;
+                        if (vfx != null) vfx.Flash(p, CombatPalette.CoreOf(energy), e.Reason == ProjectileEndReason.Clashed ? 2.4f : 1.2f, 0.2f);
+                        if (e.Reason == ProjectileEndReason.Clashed) AudioDirector.Sfx(SfxId.ProjectileHit);
+                    }
+                    break;
+
+                case MatchEventType.UltimateStarted:
+                    UltimatesStarted++;
+                    if (actor != null) actor.BurstAura(0.6f);
+                    AudioDirector.Sfx(SfxId.EnergyCharge, 0.9f, 0f);
+                    break;
+
+                case MatchEventType.UltimateMissed:
+                    if (hud != null) hud.ShowCallout(e.Fighter, "RATÉ !");
+                    break;
+
+                case MatchEventType.CinematicStarted:
+                    UltimatesLanded++;
+                    // Bandeau, caméra et ralenti : UltimateDirector (lit l'état du modèle ou l'état externe).
+                    break;
+
+                case MatchEventType.CinematicEnded:
+                    if (target != null) target.NotifyHit(false, 1f);
+                    if (vfx != null && target != null)
+                    {
+                        vfx.Flash(target.ChestPosition, Color.white, 3.6f, 0.3f);
+                        vfx.Shockwave(target.transform.position, energy, 5f, 0.6f);
+                    }
+                    AudioDirector.Sfx(SfxId.UltimateHit, 1f, 0f);
+                    if (IsLocal(e.Target) || IsLocal(e.Fighter)) Haptics.Pulse(120);
+                    break;
+
+                case MatchEventType.Substitution:
+                    if (vfx != null && actor != null)
+                    {
+                        Color smoke = new Color(0.85f, 0.85f, 0.9f);
+                        vfx.Flash(actor.LastTeleportFrom + Vector3.up * 1f, smoke, 1.8f, 0.25f);
+                        vfx.Flash(CombatPalette.ToVector3(e.Position, 1f), smoke, 1.4f, 0.2f);
+                    }
+                    AudioDirector.Sfx(SfxId.Substitution);
+                    if (hud != null) hud.ShowCallout(e.Fighter, "SUBSTITUTION");
+                    break;
+
+                case MatchEventType.ComboEnded:
+                    if (hud != null) hud.ShowComboResult(e.Fighter, e.Hits, e.Rank);
+                    break;
+
+                case MatchEventType.PhaseTwo:
+                    if (actor != null) actor.SetPhaseTwoAura(true);
+                    if (vfx != null && actor != null) vfx.Shockwave(actor.transform.position, energy, 4f, 0.6f);
+                    AudioDirector.Sfx(SfxId.EnergyCharge, 1f, 0f);
+                    if (hud != null) hud.ShowBanner("PHASE 2", 1.2f);
+                    break;
+
+                case MatchEventType.SuddenDeathStarted:
+                    if (hud != null) hud.ShowBanner("MORT SUBITE", 1.5f);
+                    AudioDirector.Sfx(SfxId.RoundStart, 0.8f, 0f);
+                    break;
+
+                case MatchEventType.FightStarted:
+                    if (hud != null) hud.ShowBanner("COMBAT !", 0.9f);
+                    AudioDirector.Sfx(SfxId.RoundStart, 1f, 0f);
+                    break;
+
+                case MatchEventType.RoundFinished:
+                {
+                    MatchModel m = _match.Model;
+                    bool ko = m != null && m.WonByKo;
+                    string text = e.Fighter < 0 ? "ÉGALITÉ" : ko ? "K.O. !" : "TEMPS ÉCOULÉ";
+                    if (hud != null) hud.ShowBanner(text, 2f);
+                    FighterController winner = Fighter(e.Fighter);
+                    if (winner != null) winner.SetVictoryPose(true);
+                    if (!ko) AudioDirector.Sfx(SfxId.Ko, 0.7f, 0f);
+                    break;
+                }
+
+                case MatchEventType.RoundStarted:
+                {
+                    if (_match.P1 != null) { _match.P1.SetVictoryPose(false); _match.P1.SetPhaseTwoAura(false); }
+                    if (_match.P2 != null) { _match.P2.SetVictoryPose(false); _match.P2.SetPhaseTwoAura(false); }
+                    if (_match.Projectiles != null) _match.Projectiles.Clear();
+                    int round = Mathf.RoundToInt(e.Amount);
+                    if (hud != null) hud.ShowBanner(RoundLabel(round), 1.1f);
+                    break;
+                }
+
+                case MatchEventType.SetFinished:
+                    _match.OnSetFinished();
+                    break;
+            }
+        }
+
+        static string RoundLabel(int round)
+        {
+            switch (round)
+            {
+                case 1: return "MANCHE 1\n<size=64>PRÊT ?</size>";
+                case 2: return "MANCHE 2\n<size=64>PRÊT ?</size>";
+                case 3: return "MANCHE 3\n<size=64>PRÊT ?</size>";
+                case 4: return "MANCHE 4\n<size=64>PRÊT ?</size>";
+                case 5: return "MANCHE 5\n<size=64>PRÊT ?</size>";
+                default: return "PRÊT ?";
+            }
+        }
+
+        FighterController Fighter(int slot) => slot == 0 ? _match.P1 : slot == 1 ? _match.P2 : null;
+
+        bool IsLocal(int slot) => slot >= 0 && _match.IsLocalSlot(slot);
+
+        static Vector3 ImpactPoint(in MatchEvent e, FighterController target)
+        {
+            if (target != null) return target.ChestPosition;
+            return CombatPalette.ToVector3(e.Position, 1.1f);
+        }
+
+        static Vector3 Ground(Vector3 p) => new Vector3(p.x, 0.05f, p.z);
+    }
+}
