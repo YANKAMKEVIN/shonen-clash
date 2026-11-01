@@ -7,7 +7,10 @@ namespace ShonenClash.Game.Ui
     /// <summary>
     /// Bloc d'un combattant en haut de l'écran : pastille de portrait + nom, barre de PV (avec traînée de dégâts),
     /// pastilles de manches gagnées, énergie, jauge d'ultime en 3 crans (s'allume pleine), jauge de garde discrète,
-    /// compteur de combo + rang sur le côté. Miroir pour P2. Aucune allocation par frame.
+    /// compteur de combo + rang sur le côté. Le côté (gauche / droite) est celui de la mise en page, pas forcément celui du slot :
+    /// <see cref="SetSide"/> reconstruit le bloc de l'autre côté (miroir PvP, voir <c>HudController.SetLocalSlot</c>).
+    /// <see cref="SetScale"/> rétrécit le bloc depuis son coin d'écran quand la largeur disponible est faible (4:3).
+    /// Aucune allocation par frame.
     /// </summary>
     public sealed class FighterPanel
     {
@@ -19,8 +22,14 @@ namespace ShonenClash.Game.Ui
 
         static string[] _comboTexts;
 
+        /// <summary>Largeur utile du bloc depuis le bord de l'écran (portrait + barre de PV), en unités du canvas de référence.</summary>
+        public const float ContentWidth = 830f;
+
         readonly FighterController _fighter;
-        readonly bool _right;
+        readonly RectTransform _parent;
+        readonly int _roundsToWin;
+        bool _right;
+        float _scale = 1f;
         Image _hp, _hpTrail, _energy, _guard, _guardBg;
         readonly Image[] _ulti = new Image[3];
         Image[] _pips;
@@ -34,17 +43,57 @@ namespace ShonenClash.Game.Ui
         float _guardAlpha = -1f;
 
         public RectTransform Root { get; private set; }
+        /// <summary>Vrai si le bloc est dessiné au bord droit de l'écran.</summary>
+        public bool OnRight => _right;
 
         public FighterPanel(RectTransform parent, FighterController fighter, bool right, int roundsToWin)
         {
             _fighter = fighter;
+            _parent = parent;
+            _roundsToWin = Mathf.Clamp(roundsToWin, 1, 5);
             _right = right;
             if (_comboTexts == null)
             {
                 _comboTexts = new string[100];
                 for (int i = 0; i < _comboTexts.Length; i++) _comboTexts[i] = i + " COUPS";
             }
-            Build(parent, Mathf.Clamp(roundsToWin, 1, 5));
+            Build(parent, _roundsToWin);
+        }
+
+        /// <summary>Place le bloc au bord gauche ou droit (reconstruit si le côté change ; sans effet sinon).</summary>
+        public void SetSide(bool right)
+        {
+            if (right == _right && Root != null) return;
+            int index = Root != null ? Root.GetSiblingIndex() : 0;
+            if (Root != null) Object.Destroy(Root.gameObject);
+            if (_comboCount != null) Object.Destroy(_comboCount.gameObject);
+            if (_comboRank != null) Object.Destroy(_comboRank.gameObject);
+            _right = right;
+            // Les caches d'affichage repartent de zéro : le prochain Update réécrit tout.
+            _trail = _fighter != null ? _fighter.HpRatio : 1f;
+            _wins = -1;
+            _comboShown = -1;
+            _rankShown = (ComboRank)(-1);
+            _comboHold = 0f;
+            _ultiFull = false;
+            _guardAlpha = -1f;
+            Build(_parent, _roundsToWin);
+            Root.SetSiblingIndex(index);
+        }
+
+        /// <summary>Échelle du bloc depuis son coin d'écran (1 = taille de référence).</summary>
+        public void SetScale(float scale)
+        {
+            _scale = Mathf.Clamp(scale, 0.5f, 1f);
+            ApplyScale();
+        }
+
+        void ApplyScale()
+        {
+            var v = new Vector3(_scale, _scale, 1f);
+            if (Root != null) Root.localScale = v;
+            if (_comboCount != null) _comboCount.rectTransform.localScale = v;
+            if (_comboRank != null) _comboRank.rectTransform.localScale = v;
         }
 
         void Build(RectTransform parent, int roundsToWin)
@@ -105,6 +154,7 @@ namespace ShonenClash.Game.Ui
                 side, new Vector2(60f * sx, 100f), new Vector2(200f, 110f), UltiOn, true);
             _comboCount.canvasRenderer.SetAlpha(0f);
             _comboRank.canvasRenderer.SetAlpha(0f);
+            ApplyScale();
         }
 
         /// <summary>Fin de combo : affiche le total et le rang pendant un moment.</summary>
