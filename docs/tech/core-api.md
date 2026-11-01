@@ -295,10 +295,86 @@ var set = new SetModel(hero, boss, SetRules.Story);
 ## 10. Limites connues
 
 - Pas de combat aérien (décision du plan) ; le « lanceur » est une projection au sol.
-- Pas d'esquive parfaite par dash latéral ni de charge volontaire d'énergie (GDD 3.4/3.6) ; pas de forme libérée.
-- Les techniques de l'arbre du héros autres que `noyau_tir` / `noyau_frappe` (`ki_teleport`, `ninja_clones`…)
-  n'ont pas encore de `TechniqueDef` : à créer avec les mêmes `TechniqueKind`.
+- Pas d'esquive parfaite par dash latéral ni de charge volontaire d'énergie (GDD 3.4/3.6). La forme libérée et le
+  buff d'aura existent pour le héros seulement (section 11).
+- Les techniques de l'arbre du héros vivent dans `HeroTechniques` ; leurs effets de compétence dans `HeroSkillEffects` (section 11).
 - Un seul coup par technique (pas de multi-touches type Gatling) ; un projectile ne poursuit pas sa cible.
 - Le visuel Unity doit honorer `TeleportedThisTick` et la `PlayerIntentSource` doit remplir `AttackHeld` et les
   nouveaux boutons ; tant que ce n'est pas fait, le jeu P0 compile et tourne à l'identique côté joueur.
 - Équilibrage : les valeurs des fiches ont été réglées par simulations IA contre IA (Normal : 46 à 58 % de victoires par personnage, aucune paire au-delà de 70/30 mesuré) ; voir la section « Équilibrage des données du roster » de `Core/Ai/README.md`. Kevin (héros) garde la fiche Polyvalent de base.
+
+## 11. Compétences du héros (`HeroSkillEffects`)
+
+Ajouté le 1er novembre 2026 par l'agent hero-skills. `HeroSkillEffects` (C# pur, `Core/HeroSkillEffects.cs`) donne un
+effet réel en combat à chaque compétence de l'arbre (`Core/Progression/SkillTree.cs`). Le héros est préparé **une fois,
+avant le combat** ; ensuite tout est simulé par `FighterModel` (déterministe, aucune allocation par tick).
+
+```csharp
+HeroSkillEffects.Apply(hero, profile);                                   // raccourci : profil complet
+HeroSkillEffects.Apply(hero, profile.UnlockedSkills, profile.ComputeModifiers());
+```
+
+- **Idempotent** : les réglages touchés sont capturés au premier appel et recalculés depuis ces valeurs d'origine ;
+  rappeler `Apply` avec moins de compétences retire les effets absents. Remet PV au max et énergie à l'énergie de départ.
+- Le héros doit avoir ses propres réglages (`CharacterData.CreateFighter` les clone). L'ultime partagé du roster n'est
+  jamais modifié : `Apply` pose une copie (même id) quand il faut l'altérer.
+- Sans `Apply`, un combattant garde exactement son comportement d'avant (IA, versus, réseau) : tous les nouveaux
+  réglages valent leur neutre par défaut.
+- `default(StatModifiers)` (multiplicateurs à 0) est traité comme neutre.
+
+### Ce que fait chaque compétence
+
+| Compétence | Effet en combat | Nombres |
+|---|---|---|
+| `pv_plus_N` | PV max × `StatModifiers.HpMultiplier` | +8 / +8 / +10 % |
+| `energie_plus_N` | Énergie max × `EnergyMultiplier` | +10 / +10 / +15 % |
+| `degats_plus_N` | `FighterModel.DamageMultiplier` : tous les dégâts infligés (coups, techniques, projectiles via `CombatResolver.Deliver` ; l'ultime via sa copie) | +5 / +5 / +8 % |
+| `noyau_tir`, `noyau_frappe`, `ki_teleport`, `ninja_clones`, `fruit_capacite` | Techniques équipables (`HeroTechniques`), rien de plus | — |
+| `esquive` | Coût de substitution −25 % ; dash : endurance × 0,85 | 25 → 18,75 ; 35 → 29,75 |
+| `ninja_substitution` | Coût de substitution −40 % (multiplicatif avec l'esquive, plancher 8) ; appui de substitution mémorisé 0,30 s (au lieu de 0,18 s) ; substitution possible aussi en **garde brisée** | 25 → 15 ; avec esquive 11,25 |
+| `ki_aura` | La technique `ki_aura` (zone) lance en plus un **buff** à l'ouverture de sa fenêtre : dégâts +15 %, régénération d'énergie × 1,5, aura visible. Relancer remet la durée au maximum | 6 s |
+| `zanpakuto_liberee` | Hors forme libérée, l'emplacement lance la **libération** (`HeroTechniques.BladeRelease` : zone 2,2 m, 40 dégâts, recul 7, coût 45, même id). À l'ouverture de sa fenêtre : **forme libérée** (vitesse de déplacement et de dash +12 %, dégâts +20 %, chaîne légère qui perce 25 % de la garde). En forme libérée, l'emplacement tire l'**onde de lame** (projectile, coût 35) | 8 s |
+| `haki_garde` | Fenêtre de garde parfaite 120 → 200 ms ; attaquant repoussé × 1,5 et étourdi +0,1 s | recul 6 → 9 ; stagger 0,3 → 0,4 s |
+| `fruit_capacite` | En plus de la ruée : coup lourd recul × 1,5 (projette plus loin) | 7 → 10,5 |
+| `noyau_forme_finale` | Passif : énergie de départ 40, jauge d'ultime +20 % plus vite (infligés et reçus). Ultime étendu : dégâts × 1,25, cinématique +1 s (imblocable, jamais mortel à PV pleins comme avant). `HasFinalForm` | ultime Kevin 320 → 400 ; 3,5 → 4,5 s |
+
+Cumul des dégâts (hors ultime) : `OutgoingDamageScale = DamageMultiplier × 1,15 (aura) × 1,20 (forme libérée)`,
+appliqué à chaque coup dans `CombatResolver.Deliver` (un projectile prend le multiplicateur du lanceur au moment du
+contact). Les buffs temporaires ne s'appliquent pas à l'ultime. La zone de l'aura et celle de la libération profitent
+de leur propre buff (lancé à l'ouverture de leur fenêtre, juste avant la résolution).
+
+### Lecture d'état (HUD, visuel, réseau)
+
+| Membre | Où | Sens |
+|---|---|---|
+| `AuraActive`, `AuraTimeLeft` | `FighterModel`, `FighterView`, `NetFighterState` | Buff d'aura en cours, temps restant (s) |
+| `IsReleased`, `ReleasedTimeLeft` | idem | Forme libérée en cours, temps restant (s) |
+| `HasFinalForm` | idem | Forme finale acquise |
+| `DamageMultiplier`, `OutgoingDamageScale`, `SpeedScale` | `FighterModel` | Multiplicateurs courants |
+| `EffectiveTechnique(slot)` | `FighterModel` | Technique que lancerait l'emplacement maintenant (libération ou onde) : libellé et coût du bouton |
+
+Les minuteurs sont gelés pendant une cinématique d'ultime (comme le reste de la simulation) ; les formes temporaires
+se terminent à l'échéance, au K.O. (tick suivant) et à `ResetForRound` (avec événement de fin).
+
+### Événements (`MatchEventType`, ajoutés en fin d'enum)
+
+| Type | Données |
+|---|---|
+| `BuffStarted` | `Fighter`, `TechniqueId = "ki_aura"`, `Amount` = durée (6) ; réémis si relancé |
+| `BuffEnded` | `Fighter`, `TechniqueId = "ki_aura"` |
+| `FormReleased` | `Fighter`, `TechniqueId = "zanpakuto_liberee"`, `Amount` = durée (8) |
+| `FormEnded` | `Fighter`, `TechniqueId = "zanpakuto_liberee"` |
+
+La libération émet aussi `TechniqueStarted` (id `zanpakuto_liberee`, donc une étape de tutoriel `UseTechnique`
+la compte) et `ZoneTriggered` (onde de choc).
+
+### Réseau
+
+`NetFighterState` porte les cinq champs en **format 3**, à la fin du bloc combattant (1 octet de drapeaux + 2 floats,
+lus sous `r.Has(...)`) : un lecteur ancien les ignore, un écrivain ancien donne des valeurs neutres.
+
+### Nouveaux réglages (`FighterStats`, neutres par défaut)
+
+`SubstituteBufferSeconds` (0 = `InputBufferSeconds`) et `SubstituteFromGuardBroken` (faux), posés par
+`ninja_substitution`.
+
