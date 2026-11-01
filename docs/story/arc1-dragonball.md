@@ -16,7 +16,7 @@ Id `arc1_dragonball` — arène `terres_ki` — univers Dragon Ball — niveau d
 | 6 | `arc1_r1` | Récompense | `ki_teleport`, +250 XP |
 | 7 | `arc1_t1` | Tutoriel | Surgir et parer |
 | 8 | `arc1_c4` | Combat | Capitaine de la fissure (`vegeta`, Normal) |
-| 9 | `arc1_c5` | Combat | Goku (`goku`, Difficile, 100 s) |
+| 9 | `arc1_c5` | Combat | Goku (`goku`, Normal, 100 s) |
 | 10 | `arc1_d3` | Dialogue | Deuxième leçon : l'aura, et l'arrivée de Vegeta |
 | 11 | `arc1_r2` | Récompense | `ki_aura`, +300 XP |
 | 12 | `arc1_boss` | Boss | Vegeta (Difficile, 2 phases) |
@@ -68,7 +68,7 @@ Goku vient voir ce qui perturbe le ki. Il n'attaque pas pour tuer : il teste. Co
 ## 8-9. `arc1_c4`, `arc1_c5`
 
 - **c4 Capitaine de la fissure** (Normal) : « Il charge ses coups : téléporte-toi dans son dos. » / « Après une garde parfaite, il est grand ouvert. »
-- **c5 Goku** (Difficile, 100 s) : Goku ne retient plus ses coups. « Goku ne retient plus ses coups : lis son rythme. » / « Mélange téléportation et garde parfaite. »
+- **c5 Goku** (Normal, 100 s) : Goku ne retient plus ses coups. « Goku ne retient plus ses coups : lis son rythme. » / « Mélange téléportation et garde parfaite. »
 
 ## 10. `arc1_d3` — Deuxième leçon : l'aura, puis Vegeta
 

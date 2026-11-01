@@ -212,6 +212,13 @@ namespace ShonenClash.Game.Story
 
         void OnEvent(MatchEvent e)
         {
+            // Tutoriel de garde parfaite : chaque coup lourd du mannequin est annoncé au moment où il s'arme.
+            if (_eval != null && _match.Hud != null && e.Type == MatchEventType.HeavyStarted && e.Fighter == 1
+                && _eval.DummyShouldUseHeavy)
+            {
+                _match.Hud.ShowCallout(1, "COUP LOURD !");
+                return;
+            }
             if (_battle == null || !_phaseTwo || _match.Hud == null) return;
             if (e.Type == MatchEventType.TechniqueStarted && e.Fighter == 1 && e.Slot == _battle.Phase2SignatureSlot
                 && !string.IsNullOrEmpty(_battle.Phase2SignatureName))

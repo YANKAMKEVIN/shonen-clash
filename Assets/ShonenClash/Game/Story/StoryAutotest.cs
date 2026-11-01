@@ -33,7 +33,7 @@ namespace ShonenClash.Game.Story
         const float TutorialStepLimit = 20f;
         const int MaxRetries = 3;
         const float BattleTimeoutSeconds = 300f;
-        const float GlobalTimeoutSeconds = 1800f;
+        const float GlobalTimeoutSeconds = 3600f;
         const float TimeScale = 3f;
 
         sealed class ChapterStats
@@ -178,8 +178,13 @@ namespace ShonenClash.Game.Story
             if (_targets.Count > 0)
             {
                 for (int guard = 0; guard < 10 && profile.Story.CurrentChapter != _targets[0]; guard++)
-                    if (ChapterIds.Next(profile.Story.CurrentChapter) == null) break; else profile.AdvanceChapter();
+                {
+                    if (ChapterIds.Next(profile.Story.CurrentChapter) == null) break;
+                    SkipChapter(profile, profile.Story.CurrentChapter);
+                }
                 if (profile.Story.CurrentChapter != _targets[0]) Fatal("impossible d'atteindre le chapitre " + _targets[0]);
+                else if (_targets[0] != StoryCatalog.FirstChapterId)
+                    Log($"saut au chapitre {_targets[0]} : niveau {profile.Level}, compétences {string.Join(", ", profile.UnlockedSkills)}");
                 runner.Save();
             }
             MenuShell.ShowPanel(MenuShell.Story);
@@ -263,18 +268,62 @@ namespace ShonenClash.Game.Story
             Application.Quit(LastOk ? 0 : 1);
         }
 
+        /// <summary>
+        /// Saute un chapitre comme s'il avait été joué (option <c>-shonen-story-chapter &lt;id&gt;</c>) : XP jusqu'au plafond
+        /// du chapitre, compétences et techniques offertes par ses récompenses, combats marqués gagnés (rang C), puis
+        /// passage au chapitre suivant.
+        /// </summary>
+        static void SkipChapter(PlayerProfile profile, string chapterId)
+        {
+            int capXp = XpCurve.TotalXpForLevel(LevelCaps.ForChapter(chapterId));
+            if (profile.TotalXp < capXp) profile.GrantXp(capXp - profile.TotalXp);
+            Chapter chapter = StoryCatalog.GetChapter(chapterId);
+            if (chapter != null)
+            {
+                foreach (StoryNode node in chapter.Nodes)
+                {
+                    if (node is BattleNode b) profile.Story.RecordVictory(b.Id, ComboGrade.C);
+                    if (!(node is RewardNode r)) continue;
+                    if (r.Xp > 0) profile.GrantXp(r.Xp);
+                    if (r.HasSkill) StoryRewards.GrantSkill(profile, r.UnlockedSkillId);
+                    SkillNode skill = r.HasSkill ? SkillTree.Get(r.UnlockedSkillId) : null;
+                    if (r.HasTechnique) StoryRewards.EnsureEquipped(profile, r.GrantedTechniqueId, forceSlot: true);
+                    else if (skill != null && skill.IsTechnique) StoryRewards.EnsureEquipped(profile, skill.Id, forceSlot: false);
+                }
+            }
+            profile.AdvanceChapter();
+        }
+
         static bool IsMenuReady() =>
             SceneManager.GetActiveScene().name == GameSession.MenuScene && MenuShell.ShowPanelHandler != null;
 
-        IEnumerator HandleScreen(StoryRunner runner, Action<bool> setDone)
+        /// <summary>Nom de l'écran actif dans la surimpression du directeur (racine de l'écran), ou null.</summary>
+        static string OverlayScreen(StoryRunner runner)
         {
             RectTransform overlay = runner.OverlayRoot;
-            string screen = null;
+            if (overlay == null) return null;
             for (int i = 0; i < overlay.childCount; i++)
             {
                 Transform c = overlay.GetChild(i);
-                if (c.gameObject.activeSelf) { screen = c.name; break; }
+                if (c.gameObject.activeSelf) return c.name;
             }
+            return null;
+        }
+
+        IEnumerator HandleScreen(StoryRunner runner, Action<bool> setDone)
+        {
+            string screen = OverlayScreen(runner);
+            if (screen == "CarteTitre")
+            {
+                // Carte-titre de chapitre : elle se ferme seule après 2 s et lance le premier nœud.
+                yield return new WaitForSecondsRealtime(0.6f);
+                yield return Capture("titleCard", "07-carte-titre.png");
+                float waitStart = Time.realtimeSinceStartup;
+                while (runner.IsShowingOverlay && OverlayScreen(runner) == "CarteTitre" && Time.realtimeSinceStartup - waitStart < 4f)
+                    yield return null;
+                yield break;
+            }
+
             yield return new WaitForSecondsRealtime(1.0f);   // animation de la barre de niveau
 
             switch (screen)
@@ -301,10 +350,19 @@ namespace ShonenClash.Game.Story
                         break;
                     }
                     _retries[nodeId] = n + 1;
+                    if (n + 1 >= 2) Warn($"équilibrage : combat {nodeId} perdu {n + 1} fois");
                     ChapterStats cs = Stats(runner.Session.CurrentChapterId);
                     if (cs != null) cs.BattleRetries++;
                     Warn($"combat {nodeId} perdu : relance {n + 1}/{MaxRetries}");
                     runner.ClickOverlayButton("Reessayer");
+                    break;
+
+                case "FinHistoire":
+                    yield return Capture("storyEnd", "08-fin-histoire.png");
+                    Log("écran de fin de l'histoire");
+                    yield return new WaitForSecondsRealtime(1.0f);
+                    runner.ClickOverlayButton("RetourMenu");
+                    setDone(true);
                     break;
 
                 case "FinChapitre":
