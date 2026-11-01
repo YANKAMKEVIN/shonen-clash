@@ -231,15 +231,19 @@ namespace ShonenClash.Game.Visual
 
             if (look.Has(MannequinAccessory.Headband))
             {
-                // Bandeau au niveau du front : anneau ajusté au crâne, plaque frontale, deux pans noués derrière.
+                // Bandeau au niveau du front : anneau qui enserre le crâne ET la calotte de cheveux (sinon caché sur les côtés et
+                // derrière), plaque frontale, deux pans noués derrière.
                 float y = 1.42f, f = Mathf.Sqrt(1f - Mathf.Pow((y - cc.y) / cr.y, 2f));
-                float rx = (cr.x * hw * f + 0.05f) * R, rz = (cr.z * f + 0.05f) * R;
-                Vector3 c = new Vector3(0f, y * R, cc.z * R);
+                float fh = Mathf.Sqrt(Mathf.Max(0f, 1f - Mathf.Pow((y - HairCapCenter.y) / HairCapRadii.y, 2f)));
+                float front = Mathf.Max(cc.z + cr.z * f, HairCapCenter.z + HairCapRadii.z * fh) + 0.05f;
+                float back = Mathf.Min(cc.z - cr.z * f, HairCapCenter.z - HairCapRadii.z * fh) - 0.05f;
+                float rx = (Mathf.Max(cr.x * f, HairCapRadii.x * fh) * hw + 0.05f) * R, rz = (front - back) * 0.5f * R;
+                Vector3 c = new Vector3(0f, y * R, (front + back) * 0.5f * R);
                 Band(mb, c, rx, rz, 0.2f * R, 0.05f * R, acc);
                 mb.AddBox(new Vector3(0f, y * R, c.z + rz + 0.01f * R), new Vector3(0.62f * R, 0.3f * R, 0.06f * R), Id, metal);
-                Vector3 back = new Vector3(0f, y * R, c.z - rz);
+                Vector3 knot = new Vector3(0f, y * R, c.z - rz);
                 for (int s = -1; s <= 1; s += 2)
-                    mb.AddStrand(back + new Vector3(s * 0.06f * R, 0f, 0f), new Vector3(s * 0.35f, -0.35f, -1f), new Vector3(0f, -0.9f, 0f),
+                    mb.AddStrand(knot + new Vector3(s * 0.06f * R, 0f, 0f), new Vector3(s * 0.35f, -0.35f, -1f), new Vector3(0f, -0.9f, 0f),
                         0.95f * R, 0.17f * R, 0.04f * R, Vector3.right, acc, 0.6f, 3);
             }
 
