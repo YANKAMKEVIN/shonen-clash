@@ -53,6 +53,7 @@ namespace ShonenClash.Game
             {
                 PreviewRunner.Run(gameObject, previewDir, BaseMaterial, ArenaHalfSize);
                 Debug.Log("[ShonenClash] Mode aperçu : " + previewDir);
+                LoadingOverlay.Hide();
                 return;
             }
 
@@ -150,6 +151,7 @@ namespace ShonenClash.Game
                       $"autotest {autotest}, soak {(soak != null ? (soak.Index + 1) + "/" + soak.Fights : "non")}, écran {Screen.width}x{Screen.height}");
 
             // Le soak reste un combat IA contre IA brut : pas de crochet histoire / réseau resté abonné.
+            LoadingOverlay.Hide();   // l'arène est prête : fondu de sortie de l'écran de chargement
             if (soak != null) return;
             try { OnMatchCreated?.Invoke(Match); }
             catch (Exception e) { Debug.LogException(e); }

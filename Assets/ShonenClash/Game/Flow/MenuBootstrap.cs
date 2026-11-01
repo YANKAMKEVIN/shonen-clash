@@ -151,6 +151,7 @@ namespace ShonenClash.Game.Flow
             AudioDirector.Warmup();
             MusicDirector.Play(MusicThemes.Menu, 0.5f);
             BuildMenu();
+            LoadingOverlay.Hide();   // si un autre module a affiché l'écran de chargement avant de revenir ici
         }
 
         void OnDestroy()

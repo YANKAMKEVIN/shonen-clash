@@ -3,7 +3,6 @@ using ShonenClash.Core.Progression;
 using ShonenClash.Game.Art;
 using ShonenClash.Game.Audio;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace ShonenClash.Game.Flow
@@ -92,7 +91,7 @@ namespace ShonenClash.Game.Flow
             GameSession.RoundSeconds = 90f;
             GameSession.LastOutcome = default;
             GameSession.IsConfigured = true;
-            SceneManager.LoadScene(GameSession.ArenaScene);
+            SceneFlow.Load(GameSession.ArenaScene);
         }
     }
 }
