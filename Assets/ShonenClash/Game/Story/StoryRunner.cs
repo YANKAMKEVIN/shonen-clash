@@ -27,10 +27,13 @@ namespace ShonenClash.Game.Story
     public sealed class StoryRunner : MonoBehaviour
     {
         /// <summary>
-        /// Fabrique du stockage de sauvegarde, appelée une fois à la création du directeur.
-        /// En attendant le branchement de l'orchestrateur : stockage en mémoire (perdu à la fermeture).
-        /// À brancher sur <c>() =&gt; new PlayerPrefsSaveStore()</c> (Game/Save, agent p2-flow).
+        /// Vrai (défaut) : l'histoire lit et écrit le profil du menu (<see cref="MenuBootstrap.Profile"/>,
+        /// <see cref="MenuBootstrap.SaveProfile"/>). Une seule instance : ni les options ni l'avancement ne s'écrasent
+        /// l'un l'autre. Faux : profil propre au directeur, sur <see cref="SaveStoreFactory"/> (tests, outils).
         /// </summary>
+        public static bool UseMenuProfile = true;
+
+        /// <summary>Stockage du profil propre au directeur (seulement si <see cref="UseMenuProfile"/> est faux).</summary>
         public static Func<ISaveStore> SaveStoreFactory = () => new InMemorySaveStore();
 
         public const int OverlaySortingOrder = 100;
@@ -41,7 +44,7 @@ namespace ShonenClash.Game.Story
         public static StoryRunner Instance => _instance;
 
         ProfileRepository _repository;
-        PlayerProfile _profile;
+        PlayerProfile _ownProfile;
         StorySession _session;
         RectTransform _overlay;
         Canvas _overlayCanvas;
@@ -49,8 +52,27 @@ namespace ShonenClash.Game.Story
         /// <summary>Profil, session ou progression modifiés : les écrans se rafraîchissent.</summary>
         public event Action Changed;
 
-        public PlayerProfile Profile => _profile;
-        public StorySession Session => _session;
+        /// <summary>Profil courant : celui du menu (rechargé à chaque retour au menu), ou le profil propre.</summary>
+        public PlayerProfile Profile
+        {
+            get
+            {
+                if (UseMenuProfile) return MenuBootstrap.Profile;
+                if (_ownProfile == null) LoadProfile();
+                return _ownProfile;
+            }
+        }
+
+        /// <summary>Session d'histoire sur le profil courant (recréée si le profil a été remplacé).</summary>
+        public StorySession Session
+        {
+            get
+            {
+                PlayerProfile p = Profile;
+                if (_session == null || _session.Profile != p) _session = new StorySession(p);
+                return _session;
+            }
+        }
         /// <summary>Un écran du directeur (dialogue, récompense, résultat) est affiché.</summary>
         public bool IsShowingOverlay
         {
@@ -91,7 +113,6 @@ namespace ShonenClash.Game.Story
             }
             _instance = this;
             AudioDirector.Warmup();
-            LoadProfile();
         }
 
         void OnDestroy()
@@ -106,16 +127,19 @@ namespace ShonenClash.Game.Story
             catch (Exception e) { Debug.LogWarning("[Histoire] Stockage indisponible, sauvegarde en mémoire : " + e.Message); }
             _repository = new ProfileRepository(store ?? new InMemorySaveStore());
             ProfileLoadResult loaded = _repository.Load();
-            _profile = loaded.Profile;
+            _ownProfile = loaded.Profile;
             if (loaded.Status == ProfileLoadStatus.RecoveredFromCorruption)
                 Debug.LogWarning("[Histoire] Sauvegarde illisible, copie dans " + loaded.BackupKey + " ; nouveau profil.");
-            _session = new StorySession(_profile);
         }
 
         /// <summary>Sauvegarde le profil (après chaque nœud, chaque achat de compétence, chaque équipement).</summary>
         public void Save()
         {
-            try { _repository.Save(_profile); }
+            try
+            {
+                if (UseMenuProfile) MenuBootstrap.SaveProfile();
+                else if (_repository != null) _repository.Save(_ownProfile);
+            }
             catch (Exception e) { Debug.LogError("[Histoire] Échec de la sauvegarde : " + e.Message); }
         }
 
@@ -129,8 +153,13 @@ namespace ShonenClash.Game.Story
         /// <summary>Recommence l'histoire depuis zéro (profil neuf sauvegardé).</summary>
         public void ResetProgress()
         {
-            _profile = _repository.Reset();
-            _session = new StorySession(_profile);
+            if (UseMenuProfile) MenuBootstrap.ResetProfile();
+            else
+            {
+                if (_repository == null) LoadProfile();
+                _ownProfile = _repository.Reset();
+            }
+            _session = null;
             Changed?.Invoke();
         }
 
@@ -140,7 +169,7 @@ namespace ShonenClash.Game.Story
         public void Continue()
         {
             if (IsShowingOverlay) return;
-            StoryNode node = _session.CurrentNode;
+            StoryNode node = Session.CurrentNode;
             if (node == null)
             {
                 Changed?.Invoke();
@@ -153,7 +182,7 @@ namespace ShonenClash.Game.Story
                     DialogueBox.Show(Overlay(), ((DialogueNode)node).Lines, OnDialogueFinished);
                     break;
                 case StoryNodeKind.Reward:
-                    RewardOutcome reward = _session.ClaimReward();
+                    RewardOutcome reward = Session.ClaimReward();
                     SaveAndNotify();
                     if (reward.LevelUp.LeveledUp) AudioDirector.Sfx(SfxId.LevelUp, 1f, 0f);
                     StoryScreens.ShowReward(Overlay(), reward, Continue);
@@ -163,7 +192,7 @@ namespace ShonenClash.Game.Story
                     LaunchBattle();
                     break;
                 case StoryNodeKind.ChapterEnd:
-                    ChapterEndOutcome end = _session.CompleteChapter();
+                    ChapterEndOutcome end = Session.CompleteChapter();
                     SaveAndNotify();
                     StoryScreens.ShowChapterEnd(Overlay(), end, Continue, () => Changed?.Invoke());
                     break;
@@ -172,14 +201,14 @@ namespace ShonenClash.Game.Story
 
         void OnDialogueFinished()
         {
-            _session.CompleteDialogue();
+            Session.CompleteDialogue();
             SaveAndNotify();
             Continue();
         }
 
         void LaunchBattle()
         {
-            StoryBattleSetup setup = _session.PrepareBattle();
+            StoryBattleSetup setup = Session.PrepareBattle();
             if (setup == null) return;
             ApplyToGameSession(setup);
             Save();
@@ -240,7 +269,7 @@ namespace ShonenClash.Game.Story
             string nodeId = GameSession.StoryNodeId;
             GameSession.LastOutcome.Valid = false;
 
-            StoryNode node = _session.CurrentNode;
+            StoryNode node = Session.CurrentNode;
             if (node == null || node.Id != nodeId)
             {
                 Debug.LogWarning($"[Histoire] Résultat ignoré : nœud {nodeId}, nœud courant {node?.Id ?? "aucun"}.");
@@ -253,10 +282,10 @@ namespace ShonenClash.Game.Story
                 // Le pont d'arène renvoie P1Won = vrai quand toutes les étapes sont réussies (ou passées).
                 if (outcome.P1Won)
                 {
-                    _session.CompleteTutorial();
+                    Session.CompleteTutorial();
                     SaveAndNotify();
                     // Dialogue ou récompense : on enchaîne ; un combat attend le bouton « Continuer » du panneau.
-                    StoryNodeKind? next = _session.CurrentNode?.Kind;
+                    StoryNodeKind? next = Session.CurrentNode?.Kind;
                     if (next != StoryNodeKind.Battle && next != StoryNodeKind.Tutorial) Continue();
                 }
                 else Changed?.Invoke();
@@ -265,7 +294,7 @@ namespace ShonenClash.Game.Story
 
             if (node.Kind != StoryNodeKind.Battle) return;
             var battle = (BattleNode)node;
-            BattleOutcome result = _session.ResolveBattle(ToBattleResult(outcome, battle.AiLevel));
+            BattleOutcome result = Session.ResolveBattle(ToBattleResult(outcome, battle.AiLevel));
             SaveAndNotify();
             StoryScreens.ShowBattleResult(Overlay(), result, onContinue: Continue, onRetry: Continue, onQuit: () => Changed?.Invoke());
         }
