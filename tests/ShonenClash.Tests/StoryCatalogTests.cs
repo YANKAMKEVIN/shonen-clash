@@ -343,7 +343,7 @@ namespace ShonenClash.Tests
             Assert.That(prologueBoss.OpponentId, Is.EqualTo("gardien_noyau"));
             Assert.That(prologueBoss.OpponentName, Is.EqualTo("Gardien du Noyau"));
             Assert.That(arc1Boss.OpponentId, Is.EqualTo("vegeta"));
-            Assert.That(arc1Boss.AiLevel, Is.EqualTo(AiLevel.Hard));
+            Assert.That(arc1Boss.AiLevel, Is.EqualTo(AiLevel.Normal));
 
             // Bosses d'arc : Gaara et Byakuya en Normal ; Luffy en Difficile et l'Ombre en Normal, dégâts atténués.
             BattleNode gaara = Boss("arc2_naruto"), byakuya = Boss("arc3_bleach"), luffy = Boss("arc4_onepiece"), ombre = Boss("final");

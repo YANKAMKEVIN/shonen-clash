@@ -93,7 +93,7 @@ namespace ShonenClash.Core.Story
 
                 // 9. Boss
                 AsBoss(
-                    Battle("arc1_boss", "vegeta", "Vegeta", AiLevel.Hard, Arena,
+                    Battle("arc1_boss", "vegeta", "Vegeta", AiLevel.Normal, Arena,
                         new BattleRules { TimerSeconds = 120f },
                         "Vegeta écrase la garde : garde parfaite ou esquive.",
                         "Téléporte-toi derrière lui après chacun de ses combos."),

@@ -59,9 +59,9 @@ namespace ShonenClash.Core.Story
                 }),
                 new RewardNode("final_r1", "Forme finale du Noyau",
                     "Le Noyau s'éveille pleinement : un passif puissant et un ultime étendu.",
-                    xp: 350, unlockedSkillId: "noyau_forme_finale", grantedTechniqueId: ""),
+                    xp: 700, unlockedSkillId: "noyau_forme_finale", grantedTechniqueId: ""),
 
-                // 6. Boss : Hard, mais dégâts atténués
+                // 6. Boss : Normal, dégâts atténués
                 AsBoss(
                     Battle("final_boss", "ombre_noyau", "Ombre du Noyau", AiLevel.Normal, Arena,
                         new BattleRules { TimerSeconds = 150f, OpponentDamageFactor = 0.9f },
