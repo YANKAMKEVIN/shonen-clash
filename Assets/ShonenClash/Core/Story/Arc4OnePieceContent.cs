@@ -69,7 +69,7 @@ namespace ShonenClash.Core.Story
                     new BattleRules(),
                     "Il presse la garde : garde parfaite, puis contre-attaque.",
                     "Un Tir de Noyau (T1) l'oblige à rompre son élan."),
-                Battle("arc4_c5", "zoro", "Zoro", AiLevel.Hard, Arena,
+                Battle("arc4_c5", "zoro", "Zoro", AiLevel.Normal, Arena,
                     new BattleRules { TimerSeconds = 100f },
                     "Zoro ne retient plus ses lames : lis son rythme.",
                     "Garde parfaite sur sa ruée, puis enchaîne."),

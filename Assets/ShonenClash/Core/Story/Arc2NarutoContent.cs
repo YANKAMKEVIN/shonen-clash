@@ -71,7 +71,7 @@ namespace ShonenClash.Core.Story
                     new BattleRules(),
                     "Ses tirs de sable sont lents : dash de côté.",
                     "Quand il recule, place tes clones sur lui."),
-                Battle("arc2_c5", "naruto", "Naruto", AiLevel.Hard, Arena,
+                Battle("arc2_c5", "naruto", "Naruto", AiLevel.Normal, Arena,
                     new BattleRules { TimerSeconds = 100f },
                     "Naruto enchaîne vite : garde, puis riposte juste après.",
                     "Ses clones sont nombreux : vise celui qui frappe."),

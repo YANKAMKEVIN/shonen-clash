@@ -66,7 +66,7 @@ namespace ShonenClash.Core.Story
                 }),
 
                 // 6. L'épreuve de la lame libérée
-                Battle("arc3_c4", "ichigo", "Ichigo", AiLevel.Hard, Arena,
+                Battle("arc3_c4", "ichigo", "Ichigo", AiLevel.Normal, Arena,
                     new BattleRules { TimerSeconds = 100f },
                     "Ichigo teste ta lame : mêle onde et garde parfaite.",
                     "Après sa vague, il est ouvert : fonce et coupe."),

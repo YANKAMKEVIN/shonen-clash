@@ -37,7 +37,7 @@ namespace ShonenClash.Core.Story
                     new BattleRules(),
                     "Goku teste ton ki : téléporte-toi dans son dos.",
                     "Aura de ki quand il approche, puis riposte."),
-                Battle("final_c2", "naruto", "Naruto", AiLevel.Hard, Arena,
+                Battle("final_c2", "naruto", "Naruto", AiLevel.Normal, Arena,
                     new BattleRules { TimerSeconds = 100f },
                     "Naruto multiplie les clones : vise celui qui frappe.",
                     "Substitue-toi après son assaut, puis frappe."),
