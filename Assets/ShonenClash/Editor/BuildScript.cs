@@ -29,6 +29,7 @@ namespace ShonenClash.EditorTools
             ConfigurePlayer();
             Branding.GenerateIcons();   // icône et écran de démarrage générés par code (idempotent)
             EnsureAlwaysIncludedShaders();
+            CharacterImportSettings.BuildCharacterResources();   // prefab + clips Mixamo dans Resources/Characters/<id>/ (idempotent)
             AssetDatabase.SaveAssets();
             Debug.Log("[ShonenClash] Projet configuré");
         }
