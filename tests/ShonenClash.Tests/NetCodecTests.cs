@@ -578,5 +578,21 @@ namespace ShonenClash.Tests
             Assert.That(NetAddress.TryParse("abc", 1, out _), Is.False);
             Assert.That(NetAddress.Broadcast(47777).IsBroadcast, Is.True);
         }
+
+        [Test]
+        public void Net_address_parses_manual_endpoint_entry()
+        {
+            Assert.That(NetAddress.TryParseEndPoint(" 192.168.1.42 ", 47778, out NetAddress a), Is.True);
+            Assert.That(a, Is.EqualTo(new NetAddress(192, 168, 1, 42, 47778)));
+            Assert.That(NetAddress.TryParseEndPoint("10.0.0.5:50123", 47778, out a), Is.True);
+            Assert.That(a.Port, Is.EqualTo((ushort)50123));
+            Assert.That(NetAddress.TryParseEndPoint("10.0.0.5:", 47778, out _), Is.False);
+            Assert.That(NetAddress.TryParseEndPoint("10.0.0.5:0", 47778, out _), Is.False);
+            Assert.That(NetAddress.TryParseEndPoint("10.0.0.5:70000", 47778, out _), Is.False);
+            Assert.That(NetAddress.TryParseEndPoint("0.0.0.0", 47778, out _), Is.False);
+            Assert.That(NetAddress.TryParseEndPoint("255.255.255.255", 47778, out _), Is.False);
+            Assert.That(NetAddress.TryParseEndPoint("192.168.1", 47778, out _), Is.False);
+            Assert.That(NetAddress.TryParseEndPoint("", 47778, out _), Is.False);
+        }
     }
 }

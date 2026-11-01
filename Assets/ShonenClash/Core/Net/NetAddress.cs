@@ -57,6 +57,28 @@ namespace ShonenClash.Core.Net
             return true;
         }
 
+        /// <summary>
+        /// Lit « a.b.c.d » ou « a.b.c.d:port » (saisie manuelle de l'IP de l'hôte) ; sans port, <paramref name="defaultPort"/>.
+        /// Refuse un port nul ou hors limites, et 0.0.0.0 / 255.255.255.255 (pas des hôtes joignables).
+        /// </summary>
+        public static bool TryParseEndPoint(string text, ushort defaultPort, out NetAddress address)
+        {
+            address = default;
+            if (string.IsNullOrWhiteSpace(text)) return false;
+            string s = text.Trim();
+            ushort port = defaultPort;
+            int colon = s.IndexOf(':');
+            if (colon >= 0)
+            {
+                if (!ushort.TryParse(s.Substring(colon + 1), out port) || port == 0) return false;
+                s = s.Substring(0, colon);
+            }
+            if (!TryParse(s, port, out NetAddress parsed)) return false;
+            if (parsed.Ip == AnyIp || parsed.Ip == BroadcastIp || port == 0) return false;
+            address = parsed;
+            return true;
+        }
+
         public bool Equals(NetAddress other) => Ip == other.Ip && Port == other.Port;
         public override bool Equals(object obj) => obj is NetAddress other && Equals(other);
         public override int GetHashCode() => (int)(Ip * 31u + Port);
