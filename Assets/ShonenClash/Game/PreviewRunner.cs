@@ -67,6 +67,7 @@ namespace ShonenClash.Game
             cam.farClipPlane = 300f;
 
             var preview = MannequinPreview.Spawn(BaseMaterial);
+            var mixamoHero = MixamoPreview.SpawnBesideLineup(preview, "kevin", BaseMaterial);
             preview.transform.position = Vector3.zero;
 
             ArenaRoot arena = null;
@@ -77,7 +78,7 @@ namespace ShonenClash.Game
                 yield return null;
                 arena = ArenaBuilder.Build(ArenaTheme.ForId(id), ArenaHalfSize, BaseMaterial);
                 arena.ApplyToCamera(cam);
-                preview.FrameCamera(cam);
+                if (mixamoHero != null) MixamoPreview.FrameLineup(cam, preview); else preview.FrameCamera(cam);
                 yield return new WaitForSecondsRealtime(1.2f);
                 yield return Capture($"{++shot:00}-arene-{id}.png");
                 // Deuxième capture plus tard dans la séquence d'animation.
@@ -113,13 +114,22 @@ namespace ShonenClash.Game
             yield return null;
             arena = ArenaBuilder.Build(ArenaTheme.ForId(ArenaTheme.PontNavireId), ArenaHalfSize, BaseMaterial);
             arena.ApplyToCamera(cam);
-            preview.FrameCamera(cam);
+            if (mixamoHero != null) MixamoPreview.FrameLineup(cam, preview); else preview.FrameCamera(cam);
             foreach (var (label, tag, wait) in LineupHolds)
             {
                 if (!preview.HoldStep(label)) continue;
                 yield return new WaitForSecondsRealtime(wait);
                 yield return Capture($"{++shot:00}-ligne-{tag}.png");
             }
+            if (mixamoHero != null)
+                foreach (var s in MixamoPreview.Shots)
+                {
+                    mixamoHero.Hold(s.Action, s.Progress);
+                    yield return new WaitForSecondsRealtime(s.Wait);
+                    mixamoHero.FrameCloseUp(cam);
+                    yield return null;
+                    yield return Capture($"{++shot:00}-mixamo-{s.Tag}.png");
+                }
             preview.HoldStep("Intro");
             if (preview.FrameCloseUp(cam, "kevin", 0.8f))
             {
