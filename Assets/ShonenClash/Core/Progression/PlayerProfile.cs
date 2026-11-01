@@ -1,0 +1,298 @@
+using System;
+using System.Collections.Generic;
+
+namespace ShonenClash.Core.Progression
+{
+    /// <summary>Résultat d'un gain d'XP : niveaux gagnés (plusieurs possibles d'un coup), points de compétence, plafond.</summary>
+    public readonly struct LevelUpResult
+    {
+        public int XpGained { get; }
+        public int OldLevel { get; }
+        public int NewLevel { get; }
+        /// <summary>Vrai si le plafond du chapitre empêche de monter plus haut (l'XP en trop est conservée).</summary>
+        public bool CappedByChapter { get; }
+
+        public LevelUpResult(int xpGained, int oldLevel, int newLevel, bool cappedByChapter)
+        {
+            XpGained = xpGained;
+            OldLevel = oldLevel;
+            NewLevel = newLevel;
+            CappedByChapter = cappedByChapter;
+        }
+
+        public int LevelsGained => NewLevel - OldLevel;
+        public bool LeveledUp => NewLevel > OldLevel;
+        /// <summary>Points de compétence gagnés : 1 par niveau.</summary>
+        public int SkillPointsGained => SkillTree.PointsForLevel(NewLevel) - SkillTree.PointsForLevel(OldLevel);
+    }
+
+    /// <summary>Résultat d'un combat enregistré dans le profil : XP, première victoire, nouveau record, montée de niveau.</summary>
+    public readonly struct BattleReport
+    {
+        public bool Won { get; }
+        public XpBreakdown Xp { get; }
+        public bool FirstVictory { get; }
+        public bool NewBestRank { get; }
+        public LevelUpResult LevelUp { get; }
+
+        public BattleReport(bool won, XpBreakdown xp, bool firstVictory, bool newBestRank, LevelUpResult levelUp)
+        {
+            Won = won;
+            Xp = xp;
+            FirstVictory = firstVictory;
+            NewBestRank = newBestRank;
+            LevelUp = levelUp;
+        }
+    }
+
+    public enum EquipResult
+    {
+        Ok,
+        InvalidSlot,
+        SlotLocked,
+        SkillNotUnlocked,
+        /// <summary>La compétence existe mais n'est pas une technique (passif, stat).</summary>
+        NotATechnique,
+    }
+
+    /// <summary>
+    /// Profil du joueur : niveau et XP, compétences, techniques équipées, avancement de l'histoire, statistiques, options.
+    /// C# pur et déterministe ; l'écriture et la lecture passent par <see cref="ProfileSerializer"/>.
+    /// </summary>
+    public sealed class PlayerProfile
+    {
+        /// <summary>Nombre d'emplacements de techniques (T1, T2, T3).</summary>
+        public const int SlotCount = 3;
+        /// <summary>Chapitre à partir duquel le 3e emplacement s'ouvre (sinon dès que « ninja_clones » est débloquée).</summary>
+        public const string ThirdSlotChapter = ChapterIds.Arc2Naruto;
+        public const string ThirdSlotSkill = "ninja_clones";
+
+        readonly List<string> _unlockedSkills = new List<string>();
+        readonly string[] _equipped = new string[SlotCount];
+
+        public int Level { get; internal set; } = 1;
+        public int TotalXp { get; internal set; }
+
+        public StoryProgress Story { get; } = new StoryProgress();
+        public PlayerStats Stats { get; } = new PlayerStats();
+        public PlayerOptions Options { get; } = new PlayerOptions();
+
+        /// <summary>Profil d'un nouveau joueur : niveau 1, « noyau_tir » débloquée et équipée en T1.</summary>
+        public static PlayerProfile CreateNew()
+        {
+            var profile = new PlayerProfile();
+            profile._unlockedSkills.Add(SkillTree.StartingSkillId);
+            profile._equipped[0] = SkillTree.StartingSkillId;
+            return profile;
+        }
+
+        // ---------- Niveau et XP ----------
+
+        /// <summary>Plafond de niveau du chapitre courant.</summary>
+        public int LevelCap => LevelCaps.ForChapter(Story.CurrentChapter);
+
+        public bool IsLevelCapped => Level >= LevelCap;
+
+        /// <summary>XP accumulée dans le niveau courant (peut dépasser <see cref="XpToNextLevel"/> si le plafond bloque).</summary>
+        public int CurrentXp => TotalXp - XpCurve.TotalXpForLevel(Level);
+
+        /// <summary>XP à gagner pour le niveau suivant (0 au niveau 40).</summary>
+        public int XpToNextLevel => XpCurve.XpToNext(Level);
+
+        /// <summary>XP conservée au-delà du plafond : elle fera monter de niveau au chapitre suivant.</summary>
+        public int BankedXp => IsLevelCapped && Level < XpCurve.MaxLevel ? Math.Max(0, CurrentXp) : 0;
+
+        /// <summary>Niveaux déjà payés en XP mais retenus par le plafond du chapitre.</summary>
+        public int PendingLevels => XpCurve.LevelForTotalXp(TotalXp) - Level;
+
+        /// <summary>Ajoute de l'XP. Peut faire monter de plusieurs niveaux d'un coup, jusqu'au plafond du chapitre.</summary>
+        public LevelUpResult GrantXp(int xp)
+        {
+            int old = Level;
+            if (xp > 0) TotalXp = (int)Math.Min((long)TotalXp + xp, MaxStoredXp);
+            ApplyLevels();
+            return new LevelUpResult(Math.Max(0, xp), old, Level, PendingLevels > 0);
+        }
+
+        /// <summary>Limite de sécurité de l'XP totale stockée, loin au-dessus de ce que le jeu peut donner.</summary>
+        const int MaxStoredXp = 100000000;
+
+        void ApplyLevels()
+        {
+            int reachable = XpCurve.LevelForTotalXp(TotalXp);
+            int target = Math.Min(reachable, LevelCap);
+            if (target > Level) Level = target;
+        }
+
+        // ---------- Histoire ----------
+
+        /// <summary>Passe au chapitre suivant (index de nœud remis à 0) et libère l'XP conservée au-delà de l'ancien plafond.</summary>
+        public LevelUpResult AdvanceChapter()
+        {
+            string next = ChapterIds.Next(Story.CurrentChapter);
+            if (next == null) return new LevelUpResult(0, Level, Level, false);
+            Story.CurrentChapter = next;
+            Story.NextNodeIndex = 0;
+            int old = Level;
+            ApplyLevels();
+            return new LevelUpResult(0, old, Level, PendingLevels > 0);
+        }
+
+        /// <summary>
+        /// Enregistre un combat d'histoire : statistiques, meilleur rang, XP (bonus de première victoire du nœud) et niveaux.
+        /// Un identifiant vide (combat hors histoire) donne l'XP sans bonus de première victoire ni rang enregistré.
+        /// </summary>
+        public BattleReport RecordBattle(string battleId, BattleResult result)
+        {
+            Stats.BattlesPlayed++;
+            if (result.Won) Stats.BattlesWon++;
+            if (result.MaxCombo > Stats.BestCombo) Stats.BestCombo = result.MaxCombo;
+
+            bool first = result.Won && !string.IsNullOrEmpty(battleId) && !Story.IsCleared(battleId);
+            XpBreakdown xp = XpRewards.Compute(result, first);
+            bool newBest = result.Won && Story.RecordVictory(battleId, result.Grade);
+            LevelUpResult levelUp = GrantXp(xp.Total);
+            return new BattleReport(result.Won, xp, first, newBest, levelUp);
+        }
+
+        // ---------- Compétences ----------
+
+        public IReadOnlyList<string> UnlockedSkills => _unlockedSkills;
+
+        public bool IsSkillUnlocked(string skillId) => skillId != null && _unlockedSkills.Contains(skillId);
+
+        /// <summary>Points de compétence gagnés depuis le niveau 1.</summary>
+        public int SkillPointsEarned => SkillTree.PointsForLevel(Level);
+
+        public int SkillPointsSpent => SkillTree.CostOf(_unlockedSkills);
+
+        public int SkillPointsAvailable => Math.Max(0, SkillPointsEarned - SkillPointsSpent);
+
+        /// <summary>
+        /// Débloque une compétence si l'arc est atteint, les prérequis remplis et les points suffisants.
+        /// Une technique débloquée s'équipe d'elle-même dans le premier emplacement libre et ouvert.
+        /// </summary>
+        public SkillUnlockStatus TryUnlockSkill(string skillId)
+        {
+            SkillUnlockStatus status = SkillTree.Evaluate(this, skillId);
+            if (status != SkillUnlockStatus.Ok) return status;
+            _unlockedSkills.Add(skillId);
+            SkillNode node = SkillTree.Get(skillId);
+            if (node.IsTechnique)
+            {
+                for (int slot = 0; slot < SlotCount; slot++)
+                {
+                    if (string.IsNullOrEmpty(_equipped[slot]) && IsSlotUnlocked(slot))
+                    {
+                        _equipped[slot] = skillId;
+                        break;
+                    }
+                }
+            }
+            return SkillUnlockStatus.Ok;
+        }
+
+        /// <summary>Multiplicateurs de stats (PV, énergie, dégâts) que le noyau de combat applique au héros.</summary>
+        public StatModifiers ComputeModifiers() => SkillTree.ComputeModifiers(_unlockedSkills);
+
+        // ---------- Techniques équipées ----------
+
+        /// <summary>Les 3 emplacements (T1, T2, T3) ; un emplacement vide vaut null.</summary>
+        public IReadOnlyList<string> EquippedTechniques => _equipped;
+
+        /// <summary>Technique de l'emplacement (0 à 2), ou null si vide ou hors bornes.</summary>
+        public string GetEquippedTechnique(int slot) => slot >= 0 && slot < SlotCount ? _equipped[slot] : null;
+
+        /// <summary>Les emplacements 0 et 1 sont ouverts d'emblée ; le 3e s'ouvre à l'arc ninjutsu ou avec les clones.</summary>
+        public bool IsSlotUnlocked(int slot)
+        {
+            if (slot < 0 || slot >= SlotCount) return false;
+            if (slot < 2) return true;
+            return ChapterIds.IndexOf(Story.CurrentChapter) >= ChapterIds.IndexOf(ThirdSlotChapter) || IsSkillUnlocked(ThirdSlotSkill);
+        }
+
+        /// <summary>
+        /// Équipe une technique débloquée dans un emplacement ouvert. Si elle est déjà dans un autre emplacement,
+        /// les deux emplacements échangent leur contenu.
+        /// </summary>
+        public EquipResult EquipTechnique(int slot, string skillId)
+        {
+            if (slot < 0 || slot >= SlotCount) return EquipResult.InvalidSlot;
+            if (!IsSlotUnlocked(slot)) return EquipResult.SlotLocked;
+            if (!IsSkillUnlocked(skillId)) return EquipResult.SkillNotUnlocked;
+            if (!SkillTree.Get(skillId).IsTechnique) return EquipResult.NotATechnique;
+
+            for (int other = 0; other < SlotCount; other++)
+            {
+                if (other != slot && string.Equals(_equipped[other], skillId, StringComparison.Ordinal))
+                {
+                    _equipped[other] = _equipped[slot];
+                    break;
+                }
+            }
+            _equipped[slot] = skillId;
+            return EquipResult.Ok;
+        }
+
+        /// <summary>Vide un emplacement. Renvoie faux s'il était déjà vide ou hors bornes.</summary>
+        public bool UnequipTechnique(int slot)
+        {
+            if (slot < 0 || slot >= SlotCount || string.IsNullOrEmpty(_equipped[slot])) return false;
+            _equipped[slot] = null;
+            return true;
+        }
+
+        // ---------- Cohérence ----------
+
+        /// <summary>
+        /// Remet le profil dans un état cohérent après une lecture : chapitre connu, XP et niveau alignés sur le plafond,
+        /// compétences connues et sans doublon, techniques équipées valides, options bornées.
+        /// </summary>
+        public void Normalize()
+        {
+            if (!ChapterIds.IsKnown(Story.CurrentChapter)) Story.CurrentChapter = ChapterIds.Prologue;
+            if (Story.NextNodeIndex < 0) Story.NextNodeIndex = 0;
+
+            Level = Math.Min(Math.Max(Level, 1), XpCurve.MaxLevel);
+            TotalXp = Math.Min(Math.Max(TotalXp, XpCurve.TotalXpForLevel(Level)), MaxStoredXp);
+            Level = Math.Min(XpCurve.LevelForTotalXp(TotalXp), LevelCap);
+
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            var cleaned = new List<string>();
+            foreach (string id in _unlockedSkills)
+                if (id != null && SkillTree.TryGet(id, out _) && seen.Add(id)) cleaned.Add(id);
+            if (seen.Add(SkillTree.StartingSkillId)) cleaned.Insert(0, SkillTree.StartingSkillId);
+            _unlockedSkills.Clear();
+            _unlockedSkills.AddRange(cleaned);
+
+            var equippedSeen = new HashSet<string>(StringComparer.Ordinal);
+            for (int slot = 0; slot < SlotCount; slot++)
+            {
+                string id = _equipped[slot];
+                bool valid = !string.IsNullOrEmpty(id)
+                    && IsSlotUnlocked(slot)
+                    && IsSkillUnlocked(id)
+                    && SkillTree.Get(id).IsTechnique
+                    && equippedSeen.Add(id);
+                if (!valid) _equipped[slot] = null;
+            }
+
+            if (Stats.BattlesPlayed < 0) Stats.BattlesPlayed = 0;
+            if (Stats.BattlesWon < 0) Stats.BattlesWon = 0;
+            if (Stats.BestCombo < 0) Stats.BestCombo = 0;
+        }
+
+        // ---------- Accès réservé à la désérialisation ----------
+
+        internal void SetUnlockedSkillsRaw(IEnumerable<string> ids)
+        {
+            _unlockedSkills.Clear();
+            _unlockedSkills.AddRange(ids);
+        }
+
+        internal void SetEquippedRaw(int slot, string skillId)
+        {
+            if (slot >= 0 && slot < SlotCount) _equipped[slot] = skillId;
+        }
+    }
+}
