@@ -25,7 +25,9 @@ namespace ShonenClash.Core.Ai
 
         // --- Configuration ---
         readonly Random _rng;
-        readonly bool _isBoss;
+        bool _isBoss;
+        /// <summary>Comportement de boss (phase 2 agressive + signature). Posé automatiquement pour les boss du roster, réglable pour les boss d'histoire.</summary>
+        public bool BossMode { get => _isBoss; set => _isBoss = value; }
         readonly FighterStats _stats;
 
         /// <summary>Fiche du combattant piloté.</summary>

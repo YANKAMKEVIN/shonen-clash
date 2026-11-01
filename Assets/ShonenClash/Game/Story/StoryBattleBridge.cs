@@ -107,6 +107,7 @@ namespace ShonenClash.Game.Story
             match.ShowResultOnFinish = false;
 
             SetupHero();
+            SetupBoss();
             if (_tutorial != null) SetupTutorial();
             else if (_battle != null)
             {
@@ -129,6 +130,16 @@ namespace ShonenClash.Game.Story
         }
 
         // ---------- Préparation ----------
+
+        /// <summary>Tout boss de chapitre a deux phases (le roster ne le marque que pour le Gardien et l'Ombre).</summary>
+        void SetupBoss()
+        {
+            if (_battle == null || !_battle.IsBoss || _match == null || _match.P2 == null || _match.P2.Model == null) return;
+            FighterModel boss = _match.P2.Model;
+            boss.Stats.BossPhases = 2;
+            if (boss.Stats.PhaseTwoHpRatio <= 0f || boss.Stats.PhaseTwoHpRatio >= 1f) boss.Stats.PhaseTwoHpRatio = 0.5f;
+            if (_match.P2.Source is ShonenClash.Core.Ai.ArchetypeAi ai) ai.BossMode = true;
+        }
 
         void SetupHero()
         {
@@ -181,7 +192,7 @@ namespace ShonenClash.Game.Story
             KeepAlive(hero);
             KeepAlive(dummy);
             TutorialStep step = _eval.CurrentStep;
-            if (step != null && step.Condition.Kind == TutorialConditionKind.UseTechnique && hero.Energy < hero.Stats.EnergyMax)
+            if (step != null && (step.Condition.Kind == TutorialConditionKind.UseTechnique || step.Condition.Kind == TutorialConditionKind.SubstituteTimes) && hero.Energy < hero.Stats.EnergyMax)
                 hero.SetEnergy(hero.Stats.EnergyMax);
 
             if (_eval.StepJustCompleted) AudioDirector.Sfx(SfxId.UiConfirm, 1f, 0f);

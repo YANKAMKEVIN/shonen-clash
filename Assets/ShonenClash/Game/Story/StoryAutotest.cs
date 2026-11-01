@@ -649,6 +649,12 @@ namespace ShonenClash.Game.Story
                     else intent.AttackPressed = _ticks % 9 == 0;
                     break;
 
+                case TutorialConditionKind.SubstituteTimes:
+                    // Se laisser toucher par le mannequin, puis substituer pendant le hitstun.
+                    if (distance > 1.6f) intent.MoveY = 1f;
+                    intent.SubstitutePressed = self.State == FighterState.Hitstun || self.State == FighterState.GuardBroken;
+                    break;
+
                 case TutorialConditionKind.UseTechnique:
                     int slot = SlotOf(step.Condition.TechniqueId);
                     if (distance > 7f) intent.MoveY = 1f;
