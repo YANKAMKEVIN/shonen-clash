@@ -1,6 +1,6 @@
 # Shonen Clash — état du projet
 
-Dernière mise à jour : 1er novembre 2026 (P1 → P4 livrés, puis phase « suite » : arcs 2 à 4 + final, compétences du héros, polish, musique, iOS simulateur ; en attente des retours de Kevin).
+Dernière mise à jour : 1er novembre 2026, tard (P1 → P4, puis « suite », puis « finition 1 » : mannequins v2, modes Arcade/Survie/Entraînement, IA à trois niveaux équilibrée, musique composée, icône et chargement, arène du final). Kevin a validé au doigt la version P4 ; la finition 1 attend son regard.
 
 ## En une phrase
 
@@ -45,11 +45,13 @@ Assets/ShonenClash/
                               MatchEvent, CharacterData + Roster (9 persos + 2 boss), HeroTechniques (arbre du héros),
                               HeroSkillEffects (effets réels des compétences : aura, forme libérée, haki, forme finale…),
                               SimpleAi (repli)
-    Ai/                       ArchetypeAi (5 archétypes × 3 niveaux, boss phase 2), AiSettings, MatchSimulator (lots)
+    Ai/                       ArchetypeAi (5 archétypes × 3 niveaux, boss phase 2), AiSettings, AiLevelTuning (réglages par
+                              niveau/perso issus de l'outil AiLevelTuner), MatchSimulator (lots)
     Net/                      UdpChannel/LoopbackNetwork, NetProtocol/NetWriter/NetReader, IntentCodec, NetMatchState,
                               NetStateBuilder, HostSession/ClientSession, StateInterpolator, LanDiscovery/LanBeacon
     Progression/              PlayerProfile, XpCurve, LevelCaps, XpRewards, SkillTree, ISaveStore, ProfileSerializer
                               (JSON maison), ProfileRepository
+    Modes/                    ArcadeLadder, SurvivalRun, ArcadeScore (logique pure des modes Arcade/Survie)
     Story/                    StoryCatalog (6 chapitres : prologue, arcs 1 à 4, final ; un fichier *Content.cs chacun),
                               nœuds (Dialogue, Battle, Tutorial, Reward, ChapterEnd), StorySession, TutorialEvaluator,
                               TrainingDummyIntent
@@ -63,21 +65,25 @@ Assets/ShonenClash/
                               FighterSetup, Haptics, CombatPalette, FeelDirector + FeelSettings (hit-stop visuel,
                               secousses, ralenti K.O., plans d'intro/victoire ; FeelSettings.Enabled pour tout couper)
     Hud/                      HudController (miroir pour le slot B, zones sûres), FighterPanel, TouchControls, HudKit
-    Visual/                   mannequin procédural (MannequinRig, PoseLibrary, MannequinAnimator, CharacterLook, Preview)
+    Visual/                   mannequin procédural v2 (MannequinRig + Parts + Hair, MannequinFace (7 expressions),
+                              PoseLibrary, MannequinAnimator, CharacterLook, MannequinPreview)
     Art/                      ToonMaterials, ArenaBuilder/ArenaTheme (5 thèmes), HitVfx, AuraFactory, EnergyBeam
-    Audio/                    SfxSynth, SfxBank (25 effets), AudioDirector ; MusicSynth/MusicThemes/MusicDirector
-                              (musique procédurale : menu, 5 arènes, final, jingles ; option de volume)
+    Audio/                    SfxSynth, SfxBank (25 effets), AudioDirector ; MusicScore/MusicThemes/MusicSynth/MusicDirector
+                              (musique composée : leitmotiv de Kevin, 7 boucles + 2 jingles, intensité selon les PV)
     Flow/                     GameSession (contrat menu <-> arène), MenuShell (registre d'écrans), MenuBootstrap,
-                              UiKit, HomePanel, SelectPanel, OptionsPanel, LastFightPanel, MenuPrefs, MenuBackground
+                              UiKit, HomePanel, SelectPanel, OptionsPanel, LastFightPanel, MenuPrefs, MenuBackground,
+                              LoadingOverlay + SceneFlow (fondu de chargement)
+    Modes/                    panneaux Arcade/Survie/Entraînement et leurs ponts d'arène (ModeBridge), résultats
     Save/                     PlayerPrefsSaveStore
     Story/                    StoryRunner (directeur), StoryPanel (6 chapitres, rejeu), DialogueBox, StoryScreens
                               (carte-titre, récompense, fin d'histoire), StoryBattleBridge (tutoriel, indices, boss 2 phases,
                               compétences du héros), StoryReplay, StoryAutotest
     Net/                      NetRunner, LocalPvpPanel, NetMatchBridge (hôte/client dans l'arène), NetAutotest,
                               LocalNetworkInfo
-  Editor/  ShonenClash.Editor BuildScript (Setup, BuildAndroid, BuildMac, scènes Menu + Arena, matériaux de
-                              référence des shaders), AndroidManifestPermissions
-  Shaders/                    Toon (cel + contour), Aura, EnergyBeam, Sky
+  Editor/  ShonenClash.Editor BuildScript (Setup, BuildAndroid, BuildMac, BuildIosSimulator/Device, scènes, matériaux de
+                              référence des shaders), Branding (icônes générées par code, splash), AndroidManifestPermissions
+  Branding/                   icônes PNG générées (1024/512/192/48, adaptative Android)
+  Shaders/                    Toon (cel + contour), Aura, EnergyBeam, Sky ; 6 thèmes d'arène dont « Le Noyau fissuré » (final)
   Resources/ShaderRefs/       matériaux qui référencent les shaders maison (anti-stripping au build)
   Scenes/Menu.unity, Arena.unity   un objet chacune (MenuBootstrap, GameBootstrap)
   Materials/Base.mat          URP Lit de référence
@@ -160,13 +166,14 @@ Clavier sur Mac : WASD/flèches = déplacement, J = attaque (maintenir = coup lo
 - [x] **iOS** : build simulateur fonctionnel (menu + combat), `BuildIosDevice` prêt pour un iPhone.
 - [x] **P4** : PvP local Wi-Fi maison (découverte, lobby, hôte/client, interpolation, revanche, déconnexion) vérifié entre le Mac et l'A17 (RTT 33 ms, scores identiques, revanche OK).
 
+- [x] **Finition 1 (1er nov. nuit)** : mannequins v2 (visages, cheveux, tenues, intro par archétype), modes Arcade (tour des mondes), Survie, Entraînement, difficulté d'histoire, IA Facile/Difficile équilibrées, musique composée, icône + écran de chargement + v0.2.0, arène du final.
 - [x] **Suite (1er nov. soir)** : arcs 2 à 4 et final écrits et jouables (47 nœuds, boss à deux phases, autotest 6 chapitres), compétences du héros à effet réel avec leurs visuels, polish du ressenti (hit-stop, caméra, bannières anime, VFX), musique procédurale, build iOS simulateur.
 
 ## Prochaine tâche
 
 1. Retours de Kevin au doigt (voir « Non vérifié » dans `docs/qa/p1-p4-playtest.md`) : ressenti tactile, difficulté, lisibilité, PvP entre deux téléphones.
 2. Confirmer ou revoir les décisions prises sans lui (`docs/tech/plan-p1-p4.md` section 1), en particulier mannequins procéduraux vs Mixamo/VRoid.
-3. Ensuite : équilibrage fin d'après ses retours (IA Difficile/Facile par archétype, XP des arcs 2 à 4), iOS sur un vrai iPhone (`BuildIosDevice` + signature), puis éventuellement vrais rigs (Mixamo/VRoid) derrière `IFighterAnimator`.
+3. Ensuite : vrais modèles 3D (Mixamo/VRoid, comptes de Kevin requis) derrière `IFighterAnimator`, équilibrage fin d'après ses retours (IA Difficile/Facile par archétype, XP des arcs 2 à 4), iOS sur un vrai iPhone (`BuildIosDevice` + signature), puis éventuellement vrais rigs (Mixamo/VRoid) derrière `IFighterAnimator`.
 
 ## Prompt de reprise (à copier dans une session neuve)
 
