@@ -105,6 +105,11 @@ APP="Builds/macOS/ShonenClash.app/Contents/MacOS/Shonen Clash"
 "$APP" -shonen-story-autotest ~/dev/shonen-clash/Logs/story-N -shonen-story-chapter all ...   # prologue + arc 1
 "$APP" -shonen-net-autotest host -shonen-net-out ~/dev/shonen-clash/Logs/net-N [-shonen-net-rematch] ...   # hôte PvP
 
+# Build iOS (simulateur) : projet Xcode puis compilation et lancement
+$U -batchmode -quit -projectPath ~/dev/shonen-clash -buildTarget iOS -executeMethod ShonenClash.EditorTools.BuildScript.BuildIosSimulator -logFile Logs/build-ios-sim.log
+(cd Builds/iOS-sim && xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -sdk iphonesimulator -configuration Debug -derivedDataPath ~/dev/shonen-clash/Logs/ios-dd -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build)
+xcrun simctl boot <udid> ; xcrun simctl install <udid> Logs/ios-dd/Build/Products/Debug-iphonesimulator/ShonenClash.app ; xcrun simctl launch <udid> com.kevinyankam.shonenclash
+
 # Build Android + installation
 $U -batchmode -quit -projectPath ~/dev/shonen-clash -buildTarget Android -executeMethod ShonenClash.EditorTools.BuildScript.BuildAndroid -logFile Logs/build-android.log
 ADB=~/Library/Android/sdk/platform-tools/adb
@@ -147,6 +152,7 @@ Clavier sur Mac : WASD/flèches = déplacement, J = attaque (maintenir = coup lo
 - [x] **P1** : noyau étendu (énergie, ultime cinématique, coup lourd, garde parfaite/brisée, techniques, projectiles, substitution, combos, manches), mannequins procéduraux toon avec contours, 5 arènes, VFX et sons synthétisés, HUD complet (T1-T3, ULTI, combo, manches), cinématique d'ultime ; autotest Mac vert, 60 fps sur A17.
 - [x] **P2** : menus (accueil, sélection 9 persos, options, dernier combat), IA par archétype à 3 niveaux, simulateur de sets ; équilibrage des fiches du roster (voir `Core/Ai/README.md`).
 - [x] **P3** : prologue + arc 1 (dialogues, tutoriel, boss 2 phases, récompenses), progression (niveaux 1–40 plafonnés par chapitre, arbre, 3 emplacements), sauvegarde PlayerPrefs, autotest histoire vert de bout en bout.
+- [x] **iOS** : build simulateur fonctionnel (menu + combat), `BuildIosDevice` prêt pour un iPhone.
 - [x] **P4** : PvP local Wi-Fi maison (découverte, lobby, hôte/client, interpolation, revanche, déconnexion) vérifié entre le Mac et l'A17 (RTT 33 ms, scores identiques, revanche OK).
 
 ## Prochaine tâche

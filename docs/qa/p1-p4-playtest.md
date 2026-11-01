@@ -58,6 +58,12 @@ avec captures. Ce qui n'a pas pu l'être est listé en fin de document pour les 
 - Revanche (`rematch` des deux côtés) : deux sets d'affilée sur la même session, scores identiques des deux côtés,
   RTT 30–32 ms, 0 désynchronisation côté hôte, 3 recalages côté client (remises en place), sortie propre (`Logs/net-w3r`).
 
+## iOS (simulateur, vérifié)
+
+- `BuildScript.BuildIosSimulator` → projet Xcode `Builds/iOS-sim`, compilé avec `xcodebuild` (SDK simulateur, sans
+  signature), installé et lancé sur un iPhone 16 Pro simulé : menu puis combat rapide (arène pont_navire, toon, HUD)
+  rendus correctement en paysage (`Logs/ios-sim-menu.png`, `Logs/ios-sim-combat.png`). Pas d'iPhone physique testé.
+
 ## Non vérifié (retours de Kevin)
 
 - Ressenti au doigt : taille des boutons, stick flottant, lisibilité des coups et des techniques, difficulté des IA.
