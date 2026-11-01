@@ -169,6 +169,165 @@ namespace ShonenClash.Game.Visual
             AddLathe(center, rot, slot, ys, rs, rx, rz, lon);
         }
 
+        /// <summary>
+        /// Membre effilé (lathe) pendu sous <paramref name="top"/> le long de -Y local : rayon <paramref name="rTop"/> en haut,
+        /// <paramref name="rMid"/> à <paramref name="midT"/> (0 = haut, 1 = bas) — le galbe du muscle —, <paramref name="rBot"/> en bas,
+        /// extrémités arrondies. <paramref name="zScale"/> aplatit la section (profondeur / largeur).
+        /// </summary>
+        public void AddLimb(Vector3 top, float length, float rTop, float rMid, float rBot, float midT, Quaternion rot, int slot,
+            float zScale = 1f, int lon = 10)
+        {
+            midT = Mathf.Clamp(midT, 0.1f, 0.9f);
+            // Profil du bas vers le haut (sens attendu par AddLathe) : calotte basse, corps, calotte haute.
+            var ys = new float[11];
+            var rs = new float[11];
+            int k = 0;
+            for (int i = 0; i < 3; i++)
+            {
+                float phi = Mathf.Lerp(-Mathf.PI * 0.5f, -Mathf.PI * 0.12f, i / 2f);
+                ys[k] = -length + Mathf.Sin(phi) * rBot * 0.8f;
+                rs[k] = Mathf.Cos(phi) * rBot;
+                k++;
+            }
+            ys[k] = -length; rs[k] = rBot; k++;
+            ys[k] = -length * Mathf.Lerp(1f, midT, 0.5f); rs[k] = Mathf.Lerp(rBot, rMid, 0.75f); k++;
+            ys[k] = -length * midT; rs[k] = rMid; k++;
+            ys[k] = -length * midT * 0.5f; rs[k] = Mathf.Lerp(rTop, rMid, 0.6f); k++;
+            ys[k] = 0f; rs[k] = rTop; k++;
+            for (int i = 0; i < 3; i++)
+            {
+                float phi = Mathf.Lerp(Mathf.PI * 0.12f, Mathf.PI * 0.5f, i / 2f);
+                ys[k] = Mathf.Sin(phi) * rTop * 0.8f;
+                rs[k] = Mathf.Cos(phi) * rTop;
+                k++;
+            }
+            AddLathe(top, rot, slot, ys, rs, 1f, zScale, lon);
+        }
+
+        /// <summary>
+        /// Mèche / pointe effilée et courbée (cheveux, pans d'écharpe, cape) : axe = courbe quadratique
+        /// racine + dir·L·t + bend·L·t², section en losange (<paramref name="width"/> le long de <paramref name="sideHint"/>,
+        /// <paramref name="depth"/> perpendiculairement). <paramref name="tipScale"/> = largeur au bout (0 = pointe, 1 = sans effilement).
+        /// Facettes plates (sommets non partagés) : rendu cel net. Le pied, enfoui dans la calotte, n'est pas fermé.
+        /// </summary>
+        public void AddStrand(Vector3 root, Vector3 dir, Vector3 bend, float length, float width, float depth, Vector3 sideHint,
+            int slot, float tipScale = 0f, int segs = 4)
+        {
+            if (segs < 1) segs = 1;
+            var tris = _triangles[slot];
+            dir = dir.sqrMagnitude > 1e-8f ? dir.normalized : Vector3.up;
+            const int Sides = 4;
+            Vector3 prevC = root;
+            Vector3[] prev = null;
+            for (int i = 0; i <= segs; i++)
+            {
+                float t = (float)i / segs;
+                Vector3 c = root + (dir * t + bend * (t * t)) * length;
+                Vector3 tan = (dir + bend * (2f * t)).normalized;
+                Vector3 side = sideHint - Vector3.Dot(sideHint, tan) * tan;
+                if (side.sqrMagnitude < 1e-6f) side = Vector3.Cross(tan, Vector3.forward);
+                if (side.sqrMagnitude < 1e-6f) side = Vector3.Cross(tan, Vector3.right);
+                side.Normalize();
+                Vector3 nrm = Vector3.Cross(tan, side);
+                // Légère bosse près du pied puis effilement vers le bout.
+                float s = Mathf.Lerp(1f, tipScale, Mathf.Pow(t, 0.85f)) * (1f + 0.15f * Mathf.Sin(t * Mathf.PI) * (1f - t));
+                var ring = new Vector3[Sides];
+                if (i == segs && tipScale <= 0.001f)
+                    for (int j = 0; j < Sides; j++) ring[j] = c;
+                else
+                    for (int j = 0; j < Sides; j++)
+                    {
+                        float a = j * Mathf.PI * 0.5f;
+                        ring[j] = c + side * (Mathf.Cos(a) * width * 0.5f * s) + nrm * (Mathf.Sin(a) * depth * 0.5f * s);
+                    }
+                if (prev != null)
+                {
+                    Vector3 mid = (prevC + c) * 0.5f;
+                    for (int j = 0; j < Sides; j++)
+                    {
+                        int j1 = (j + 1) % Sides;
+                        AddTriOutward(prev[j], prev[j1], ring[j], mid, tris);
+                        AddTriOutward(prev[j1], ring[j1], ring[j], mid, tris);
+                    }
+                }
+                prev = ring;
+                prevC = c;
+            }
+            // Bout plat fermé si la mèche ne finit pas en pointe (pans d'écharpe, cape).
+            if (tipScale > 0.001f)
+            {
+                Vector3 inner = prevC - (dir + bend * 2f).normalized * (depth * 0.5f);
+                AddTriOutward(prev[0], prev[1], prev[2], inner, tris);
+                AddTriOutward(prev[0], prev[2], prev[3], inner, tris);
+            }
+        }
+
+        /// <summary>Triangle à facette plate, retourné si besoin pour que sa normale s'éloigne de <paramref name="inside"/>.</summary>
+        void AddTriOutward(Vector3 a, Vector3 b, Vector3 c, Vector3 inside, List<int> tris)
+        {
+            Vector3 n = Vector3.Cross(b - a, c - a);
+            if (n.sqrMagnitude < 1e-14f) return;
+            // Unity : sens horaire vu de l'extérieur, soit une normale Cross(b-a, c-a) dirigée vers l'extérieur.
+            bool flip = Vector3.Dot(n, (a + b + c) / 3f - inside) < 0f;
+            int i0 = _vertices.Count;
+            _vertices.Add(a);
+            _vertices.Add(flip ? c : b);
+            _vertices.Add(flip ? b : c);
+            tris.Add(i0); tris.Add(i0 + 1); tris.Add(i0 + 2);
+        }
+
+        /// <summary>
+        /// Polygone convexe plat (éventail depuis <paramref name="center"/>). <paramref name="ring"/> est donné dans le sens trigonométrique
+        /// vu de face depuis +Z (x croissant = droite du personnage) : la face est alors tournée vers +Z (visage).
+        /// </summary>
+        public void AddFan(Vector3 center, IList<Vector3> ring, int slot)
+        {
+            var tris = _triangles[slot];
+            int n = ring.Count;
+            if (n < 3) return;
+            int c = _vertices.Count;
+            _vertices.Add(center);
+            for (int i = 0; i < n; i++) _vertices.Add(ring[i]);
+            for (int i = 0; i < n; i++)
+            {
+                tris.Add(c);
+                tris.Add(c + 1 + i);
+                tris.Add(c + 1 + (i + 1) % n);
+            }
+        }
+
+        /// <summary>
+        /// Bande plate tournée vers +Z le long d'une polyligne : <paramref name="left"/>[i] / <paramref name="right"/>[i] sont les bords
+        /// (gauche = côté +normale 2D de la tangente). Sert aux traits du visage (cils, sourcils, bouche fermée, yeux fermés).
+        /// </summary>
+        public void AddStrip(IList<Vector3> left, IList<Vector3> right, int slot)
+        {
+            var tris = _triangles[slot];
+            int n = Mathf.Min(left.Count, right.Count);
+            for (int i = 0; i < n - 1; i++)
+            {
+                int b = _vertices.Count;
+                _vertices.Add(right[i]); _vertices.Add(right[i + 1]); _vertices.Add(left[i]); _vertices.Add(left[i + 1]);
+                tris.Add(b); tris.Add(b + 1); tris.Add(b + 2);
+                tris.Add(b + 1); tris.Add(b + 3); tris.Add(b + 2);
+            }
+        }
+
+        /// <summary>
+        /// Comme <see cref="ToMesh(string, List{int})"/>, mais avec une liste d'emplacements imposée (sous-maillages vides permis) :
+        /// plusieurs maillages interchangeables sur un même Renderer (expressions, mains) partagent ainsi le même tableau de matériaux.
+        /// </summary>
+        public Mesh ToMesh(string name, IList<int> fixedSlots)
+        {
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(_vertices);
+            mesh.subMeshCount = Mathf.Max(1, fixedSlots.Count);
+            for (int i = 0; i < fixedSlots.Count; i++) mesh.SetTriangles(_triangles[fixedSlots[i]], i);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
         /// <summary>Construit le maillage ; <paramref name="usedSlots"/> liste, dans l'ordre des sous-maillages, les emplacements non vides.</summary>
         public Mesh ToMesh(string name, List<int> usedSlots)
         {
