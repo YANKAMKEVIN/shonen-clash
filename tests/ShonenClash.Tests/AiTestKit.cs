@@ -45,6 +45,59 @@ namespace ShonenClash.Tests
             return t;
         }
 
+        /// <summary>Source d'intentions qui compte les débuts d'action offensive (coup, technique, ultime) de l'IA qu'elle enveloppe.</summary>
+        public sealed class AttackCounter : IIntentSource, IMatchAware
+        {
+            readonly ArchetypeAi _inner;
+            public int Attacks;
+            public AttackCounter(ArchetypeAi inner) { _inner = inner; }
+            public void Attach(MatchModel match, int slot) => _inner.Attach(match, slot);
+            public FighterIntent Sample(in FighterView self, in FighterView opponent, float dt)
+            {
+                FighterIntent i = _inner.Sample(self, opponent, dt);
+                if (i.AttackPressed || i.Technique1Pressed || i.Technique2Pressed || i.Technique3Pressed || i.UltimatePressed) Attacks++;
+                return i;
+            }
+        }
+
+        /// <summary>
+        /// Fréquence d'attaque (actions offensives lancées par seconde de combat) d'un niveau d'IA, moyennée sur le roster
+        /// jouable contre des adversaires du même niveau (<paramref name="sets"/> sets par personnage).
+        /// </summary>
+        public static double AttackRate(AiLevel level, int sets, int seed)
+        {
+            double attacks = 0, seconds = 0;
+            var roster = Roster.Playable;
+            for (int i = 0; i < roster.Count; i++)
+                for (int k = 0; k < sets; k++)
+                {
+                    var a = roster[i];
+                    var b = roster[(i + 1 + k) % roster.Count];
+                    int s = seed + i * 977 + k * 131;
+                    var ca = new AttackCounter(new ArchetypeAi(a, level, s * 2 + 1));
+                    var cb = new AttackCounter(new ArchetypeAi(b, level, s * 2 + 2));
+                    SimResult r = MatchSimulator.Run(a, ca, b, cb, SetRules.Versus, s, 400f);
+                    attacks += ca.Attacks + cb.Attacks;
+                    seconds += 2 * r.Duration;
+                }
+            return attacks / seconds;
+        }
+
+        /// <summary>Victoires du niveau <paramref name="hi"/> contre <paramref name="lo"/> pour un même personnage des deux côtés (côtés alternés).</summary>
+        public static int Duel(CharacterData c, AiLevel hi, AiLevel lo, int sets, int seed)
+        {
+            int w = 0;
+            for (int k = 0; k < sets; k++)
+            {
+                bool swap = (k & 1) == 1;
+                int s = seed + k;
+                SimResult r = swap ? MatchSimulator.Run(c, lo, c, hi, SetRules.Versus, s, 400f)
+                                   : MatchSimulator.Run(c, hi, c, lo, SetRules.Versus, s, 400f);
+                if (r.Winner == (swap ? 1 : 0)) w++;
+            }
+            return w;
+        }
+
         /// <summary>Mesures instantanées d'un combat simulé à la main (une manche).</summary>
         public sealed class Trace
         {

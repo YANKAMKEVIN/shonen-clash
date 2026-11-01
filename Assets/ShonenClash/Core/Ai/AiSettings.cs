@@ -56,17 +56,37 @@ namespace ShonenClash.Core.Ai
         public float StallLimit = 4f;
         /// <summary>Vrai : évite de faire briser sa garde (esquive ou recul quand la jauge est haute).</summary>
         public bool AvoidGuardBreak;
+        /// <summary>Facile : probabilité de lancer l'ultime à chaque décision quand il est prêt et à portée.</summary>
+        public float UltimateRate = 0.25f;
 
-        public static AiLevelSettings For(AiLevel level)
+        /// <summary>
+        /// Handicap de dégâts de l'IA (1 = aucun). <b>Non branché</b> : réservé aux modes histoire / arcade, qui pourront
+        /// l'appliquer aux dégâts infligés par l'IA (par exemple 0,7 pour un adversaire plus indulgent). Les niveaux Facile,
+        /// Normal et Difficile le laissent à 1 : leur difficulté vient uniquement des choix et du temps de réaction.
+        /// </summary>
+        public float HandicapDamageScale = 1f;
+
+        /// <summary>Réglages d'un niveau, communs à tous les archétypes (valeurs de base, avant <see cref="AiLevelTuning"/>).</summary>
+        public static AiLevelSettings For(AiLevel level) => ForBase(level);
+
+        /// <summary>Réglages d'un niveau pour un personnage : la base du niveau ajustée par <see cref="AiLevelTuning"/> (archétype, puis personnage).</summary>
+        public static AiLevelSettings For(AiLevel level, CharacterData character)
+        {
+            AiLevelSettings s = ForBase(level);
+            AiLevelTuning.Apply(level, character, s);
+            return s;
+        }
+
+        static AiLevelSettings ForBase(AiLevel level)
         {
             switch (level)
             {
                 case AiLevel.Easy:
                     return new AiLevelSettings
                     {
-                        ReactionMin = 0.35f, ReactionMax = 0.50f, DecisionMin = 0.35f, DecisionMax = 0.60f, Mistake = 0.32f,
-                        GuardSkill = 0.35f, PerfectGuard = 0f, Punish = 0.10f, TechniqueUse = 0.25f, UltimateWait = 0f,
-                        Substitute = 0f, ChainRestMin = 1.0f, ChainRestMax = 1.8f, QuickRise = 0.10f, Cancel = 0f, Dodge = 0.30f,
+                        ReactionMin = 0.35f, ReactionMax = 0.50f, DecisionMin = 0.30f, DecisionMax = 0.50f, Mistake = 0.22f,
+                        GuardSkill = 0.35f, PerfectGuard = 0f, Punish = 0.10f, TechniqueUse = 0.45f, UltimateWait = 0f,
+                        Substitute = 0.10f, ChainRestMin = 1.0f, ChainRestMax = 1.8f, QuickRise = 0.10f, Cancel = 0.10f, Dodge = 0.30f,
                         Aggression = 0.60f, HeavyVsGuard = 0.10f, AvoidGuardBreak = false, Safety = 0f, StallLimit = 9f,
                     };
                 case AiLevel.Hard:
@@ -123,6 +143,14 @@ namespace ShonenClash.Core.Ai
         {
             AiStyle style = For(character.Archetype);
             AiCharacterTuning.Apply(character.Id, style);
+            return style;
+        }
+
+        /// <summary>Plan de jeu d'un personnage à un niveau : le plan de base ajusté par <see cref="AiLevelTuning"/> (archétype, puis personnage).</summary>
+        public static AiStyle For(CharacterData character, AiLevel level)
+        {
+            AiStyle style = For(character);
+            AiLevelTuning.Apply(level, character, style);
             return style;
         }
 
