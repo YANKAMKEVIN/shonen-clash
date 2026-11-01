@@ -154,6 +154,7 @@ namespace ShonenClash.Game.Flow
         {
             if (_dirty) SaveProfile();
             if (_instance == this) _instance = null;
+            CurrentPanel = null; // sinon, au rechargement de la scène Menu, ShowPanel(même écran) ne reconstruit rien (écran vide)
             if (MenuShell.ShowPanelHandler == (Action<string>)ShowPanelInternal) MenuShell.ShowPanelHandler = null;
             if (MenuShell.BackHandler == (Action)GoBack) MenuShell.BackHandler = null;
         }
