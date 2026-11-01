@@ -137,17 +137,14 @@ namespace ShonenClash.Game.Story
 
             HeroTechniques.Equip(hero, GameSession.HeroEquippedTechniqueIds);
 
-            StatModifiers mods = StatModifiers.Identity;
+            // Stats de l'arbre + effets réels des compétences (HeroSkillEffects), puis plafond de PV du chapitre.
             StoryRunner runner = StoryRunner.Ensure();
-            if (runner.Profile != null) mods = runner.Profile.ComputeModifiers();
-
-            hero.Stats.MaxHp *= Mathf.Max(0.1f, mods.HpMultiplier);
-            hero.Stats.EnergyMax *= Mathf.Max(0.1f, mods.EnergyMultiplier);
+            HeroSkillEffects.Apply(hero, runner.Profile);
             if (_battle != null && _battle.Rules.IsHeroHpCapped && GameSession.HeroHpCapped)
+            {
                 hero.Stats.MaxHp = Mathf.Min(hero.Stats.MaxHp, _battle.Rules.HeroHpCap);
-            hero.SetHp(hero.Stats.MaxHp);
-            hero.SetEnergy(hero.Energy);
-            FighterSetup.ApplyDamageFactor(hero, mods.DamageMultiplier);
+                hero.SetHp(hero.Stats.MaxHp);
+            }
         }
 
         void SetupTutorial()
