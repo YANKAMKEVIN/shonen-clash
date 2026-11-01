@@ -1,4 +1,5 @@
 using ShonenClash.Core;
+using ShonenClash.Game.Combat;
 using UnityEngine;
 using UnityEngine.InputSystem.OnScreen;
 using UnityEngine.UI;
@@ -27,6 +28,8 @@ namespace ShonenClash.Game.Ui
             public Text Letter;
             public Text Cost;
             public TechniqueDef Shown;
+            public Image Glow;             // halo de disponibilité (ressenti)
+            public float Pulse;            // temps restant de la pulsation
             public int Affordable = -1;    // -1 inconnu, 0 non, 1 oui
             public bool Bound;
         }
@@ -38,6 +41,11 @@ namespace ShonenClash.Game.Ui
         int _ultiReady = -1;
         float _ultiShown = -1f;
         Color _energy = Color.white;
+
+        // Retours tactiles (FeelSettings) : pulsation des boutons qui deviennent disponibles, halo ATK en fenêtre d'enchaînement.
+        Image _atk, _atkGlow, _ultiGlow;
+        float _ultiPulse;
+        float _atkGlowShown = -1f;
 
         public static TouchControls Build(RectTransform parent, FighterController fighter, float scale)
         {
@@ -86,7 +94,8 @@ namespace ShonenClash.Game.Ui
 
             // --- Boutons (coin bas droite), positions = centre relatif au coin -----
             Vector2 br = new Vector2(1f, 0f);
-            MakeButton(root, "ATK", "ATK", PlayerIntentSource.AttackPath, new Vector2(-330f, 320f) * s, 230f * s, AtkColor, 46);
+            _atk = MakeButton(root, "ATK", "ATK", PlayerIntentSource.AttackPath, new Vector2(-330f, 320f) * s, 230f * s, AtkColor, 46);
+            _atkGlow = MakeGlow(_atk.transform, 230f * s);
             MakeButton(root, "DASH", "DASH", PlayerIntentSource.DashPath, new Vector2(-300f, 110f) * s, 160f * s, DashColor, 34);
             MakeButton(root, "GARDE", "GARDE", PlayerIntentSource.GuardPath, new Vector2(-490f, 110f) * s, 160f * s, GuardColor, 32);
             _tech[0] = MakeTech(root, 0, PlayerIntentSource.Technique1Path, new Vector2(-380f, 540f) * s, 140f * s);
@@ -103,6 +112,7 @@ namespace ShonenClash.Game.Ui
             _ultiFill.fillClockwise = true;
             _ultiFill.fillAmount = 0f;
             _ultiLabel = HudKit.Text(_ultiBg.transform, "Label", "ULTI", Mathf.RoundToInt(34 * s), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(ulti, ulti), new Color(1f, 1f, 1f, 0.55f), true);
+            _ultiGlow = MakeGlow(_ultiBg.transform, ulti);
             var ub = _ultiBg.gameObject.AddComponent<OnScreenButton>();
             ub.controlPath = PlayerIntentSource.UltimatePath;
         }
@@ -130,7 +140,16 @@ namespace ShonenClash.Game.Ui
             t.Cost = HudKit.Text(t.Image.transform, "Cost", "", Mathf.RoundToInt(24 * k), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -34f * k), new Vector2(size, 30f * k), new Color(1f, 1f, 1f, 0.85f), true);
             var b = t.Image.gameObject.AddComponent<OnScreenButton>();
             b.controlPath = path;
+            t.Glow = MakeGlow(t.Image.transform, size);
             return t;
+        }
+
+        /// <summary>Halo blanc (anneau) autour d'un bouton, invisible au repos : son alpha s'anime sans reconstruire le canvas.</summary>
+        static Image MakeGlow(Transform button, float size)
+        {
+            Image g = HudKit.Image(button, "Glow", Color.white, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size) * 1.14f, HudKit.Ring);
+            g.canvasRenderer.SetAlpha(0f);
+            return g;
         }
 
         void LateUpdate()
@@ -138,6 +157,42 @@ namespace ShonenClash.Game.Ui
             if (_fighter == null) return;
             for (int i = 0; i < _tech.Length; i++) RefreshTech(_tech[i], i);
             RefreshUlti();
+            UpdateFeedback(Time.unscaledDeltaTime);
+        }
+
+        /// <summary>Pulsations (échelle + halo) et clignotement du halo ATK pendant la fenêtre d'enchaînement.</summary>
+        void UpdateFeedback(float dt)
+        {
+            bool active = FeelSettings.Active;
+            for (int i = 0; i < _tech.Length; i++)
+            {
+                TechButton t = _tech[i];
+                if (t.Pulse <= 0f) continue;
+                t.Pulse = active ? t.Pulse - dt : 0f;
+                Pulse(t.Image.rectTransform, t.Glow, t.Pulse, FeelSettings.ButtonPulseSeconds, FeelSettings.ButtonPulseScale);
+            }
+            if (_ultiPulse > 0f)
+            {
+                _ultiPulse = active ? _ultiPulse - dt : 0f;
+                Pulse(_ultiBg.rectTransform, _ultiGlow, _ultiPulse, FeelSettings.UltiPulseSeconds, FeelSettings.UltiPulseScale);
+            }
+
+            float glow = 0f;
+            if (active && _fighter.ComboChainOpen)
+                glow = FeelSettings.ChainBlinkAlpha * (0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * Mathf.PI * 2f * FeelSettings.ChainBlinkHz));
+            if (Mathf.Abs(glow - _atkGlowShown) > 0.01f)
+            {
+                _atkGlowShown = glow;
+                _atkGlow.canvasRenderer.SetAlpha(glow);
+            }
+        }
+
+        static void Pulse(RectTransform button, Image glow, float left, float total, float maxScale)
+        {
+            float k = total > 0f ? Mathf.Clamp01(1f - left / total) : 1f;
+            float s = left > 0f && FeelSettings.MotionAllowed ? 1f + (maxScale - 1f) * Mathf.Sin(k * Mathf.PI) : 1f;
+            button.localScale = new Vector3(s, s, 1f);
+            if (glow != null) glow.canvasRenderer.SetAlpha(left > 0f ? (1f - k) * 0.9f : 0f);
         }
 
         void RefreshTech(TechButton t, int slot)
@@ -162,6 +217,8 @@ namespace ShonenClash.Game.Ui
             }
             int affordable = def != null && _fighter.TechniqueAffordable(slot) ? 1 : 0;
             if (affordable == t.Affordable) return;
+            // Devient disponible (et non au premier affichage) : pulsation.
+            if (affordable == 1 && t.Affordable == 0 && FeelSettings.Active) t.Pulse = FeelSettings.ButtonPulseSeconds;
             t.Affordable = affordable;
             t.Image.color = affordable == 1 ? new Color(_energy.r, _energy.g, _energy.b, 0.8f) : Disabled;
             t.Letter.color = affordable == 1 ? Color.white : new Color(1f, 1f, 1f, 0.4f);
@@ -178,6 +235,7 @@ namespace ShonenClash.Game.Ui
             int ready = _fighter.UltimateReady ? 1 : 0;
             if (ready != _ultiReady)
             {
+                if (ready == 1 && _ultiReady == 0 && FeelSettings.Active) _ultiPulse = FeelSettings.UltiPulseSeconds;
                 _ultiReady = ready;
                 _ultiBg.color = ready == 1 ? UltiReady : UltiIdle;
                 _ultiLabel.color = ready == 1 ? Color.white : new Color(1f, 1f, 1f, 0.55f);
