@@ -37,7 +37,9 @@ avec captures. Ce qui n'a pas pu l'être est listé en fin de document pour les 
 
 - Autotest histoire Mac, prologue + arc 1 : tous les nœuds parcourus (dialogues, tutoriel 5 étapes joué par IA, 9
   combats dont 2 relances, boss en phase 2 avec bannière, récompenses, fin de chapitre), 17 allers-retours de
-  sauvegarde identiques, 0 erreur Unity (`Logs/story-w3`, puis relance après correctifs).
+  sauvegarde identiques, 0 erreur Unity (`Logs/story-w3`). Relance après correctifs et nouvelle courbe d'XP
+  (`Logs/story-w3b`) : `ok`, 8/8 et 13/13 nœuds, héros niveau 12 avec 11 points de compétence en fin d'arc 1,
+  22 allers-retours de sauvegarde, écran Histoire final correct (chapitres terminés, « Arc 2 : bientôt »).
 - Correctifs issus du test : rapport d'autotest, écran Histoire vide au retour d'arène (menu), scène de dialogue
   opaque, courbe d'XP (le héros atteignait le plafond du chapitre dès le premier combat).
 
@@ -46,7 +48,8 @@ avec captures. Ce qui n'a pas pu l'être est listé en fin de document pour les 
 - Mac hôte / A17 client sur le même Wi-Fi, découverte par IP : lobby, prêt, compte à rebours synchronisé, set complet,
   mêmes scores des deux côtés (1-0), RTT moyen 33 ms, 820 états reçus, 1 463 intentions envoyées, 2 recalages > 2 m
   (remise en place de manche), fermeture propre (`Logs/net-w3`).
-- Revanche : voir `Logs/net-w3r`.
+- Revanche (`rematch` des deux côtés) : deux sets d'affilée sur la même session, scores identiques des deux côtés,
+  RTT 30–32 ms, 0 désynchronisation côté hôte, 3 recalages côté client (remises en place), sortie propre (`Logs/net-w3r`).
 
 ## Non vérifié (retours de Kevin)
 
