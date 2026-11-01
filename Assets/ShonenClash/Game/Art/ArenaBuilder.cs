@@ -23,6 +23,15 @@ namespace ShonenClash.Game.Art
         Material[] _pulseMats = new Material[0];
         Color[] _pulseBase = new Color[0];
 
+        // Noyau fissuré (noyau_final) : fissures et lueurs d'horizon pulsent en décalé, l'anneau central change de couleur.
+        Material[] _fissMats = new Material[0];
+        Color[] _fissBase = new Color[0];
+        Material[] _glowMats = new Material[0];
+        Color[] _glowBase = new Color[0];
+        Material _cycleRing;
+        Color[] _cycleKeys = new Color[0];
+        float _cycleSeconds = 8f;
+
         /// <summary>Confie un objet Unity (matériau, texture, maillage) à l'arène : il sera détruit avec elle.</summary>
         public void Own(Object o) { if (o != null) _owned.Add(o); }
 
@@ -37,6 +46,14 @@ namespace ShonenClash.Game.Art
         {
             _pulseMats = mats.ToArray();
             _pulseBase = baseColors.ToArray();
+        }
+
+        internal void SetFractured(Material[] fissMats, Color[] fissBase, Material[] glowMats, Color[] glowBase,
+            Material cycleRing, Color[] cycleKeys, float cycleSeconds)
+        {
+            _fissMats = fissMats; _fissBase = fissBase;
+            _glowMats = glowMats; _glowBase = glowBase;
+            _cycleRing = cycleRing; _cycleKeys = cycleKeys; _cycleSeconds = Mathf.Max(0.5f, cycleSeconds);
         }
 
         /// <summary>Caméra en couleur unie (horizon du thème) : repli propre si le dôme de ciel est absent.</summary>
@@ -58,6 +75,35 @@ namespace ShonenClash.Game.Art
                 float k = 0.82f + 0.18f * Mathf.Sin(_t * 1.6f + i * 1.3f);
                 _pulseMats[i].SetColor(ToonMaterials.EmissionColorId, _pulseBase[i] * k);
             }
+            UpdateFractured();
+        }
+
+        void UpdateFractured()
+        {
+            // Quatre fissures, une par univers, décalées d'un quart de période.
+            for (int i = 0; i < _fissMats.Length; i++)
+            {
+                float wave = 0.5f + 0.5f * Mathf.Sin(_t * 2.1f + i * Mathf.PI * 0.5f);
+                if (_fissMats[i] != null)
+                    _fissMats[i].SetColor(ToonMaterials.EmissionColorId, _fissBase[i] * (0.55f + 0.6f * wave));
+                if (i < _glowMats.Length && _glowMats[i] != null)
+                {
+                    Color g = _glowBase[i] * (0.6f + 0.4f * wave);
+                    g.a = _glowBase[i].a;
+                    _glowMats[i].SetColor(ToonMaterials.ColorId, g);
+                }
+            }
+
+            // Anneau central : violet, jaune, vert, bleu, rouge-orange, puis retour au violet, en boucle.
+            if (_cycleRing != null && _cycleKeys.Length > 1)
+            {
+                float u = Mathf.Repeat(_t, _cycleSeconds) / _cycleSeconds * (_cycleKeys.Length - 1);
+                int k = Mathf.Min(Mathf.FloorToInt(u), _cycleKeys.Length - 2);
+                float f = Mathf.SmoothStep(0f, 1f, u - k);
+                Color col = Color.Lerp(_cycleKeys[k], _cycleKeys[k + 1], f);
+                _cycleRing.SetColor(ToonMaterials.EmissionColorId, col * 1.7f);
+                _cycleRing.SetColor(ToonMaterials.BaseColorId, col * 0.5f);
+            }
         }
 
         void OnDestroy()
@@ -75,6 +121,9 @@ namespace ShonenClash.Game.Art
     /// </summary>
     public static class ArenaBuilder
     {
+        /// <summary>Durée d'un cycle complet de l'anneau central du Noyau fissuré (violet, quatre couleurs, violet).</summary>
+        const float CycleSeconds = 8f;
+
         /// <summary>
         /// Construit l'arène. <paramref name="halfSize"/> est la demi-largeur du terrain de jeu carré (colliders de murs à
         /// ±halfSize, comme l'arène de P0). <paramref name="fallbackLit"/> est le matériau URP Lit de repli si les shaders manquent.
@@ -112,12 +161,16 @@ namespace ShonenClash.Game.Art
                 case DecorKind.Forest: BuildForest(c); break;
                 case DecorKind.Pagodas: BuildPagodas(c); break;
                 case DecorKind.Ship: BuildShip(c); break;
+                case DecorKind.Fractured: BuildCrystals(c); BuildFractured(c); break;
             }
             c.Batch.Flush(c.Root, owner, "Batch");
             BuildSky(c);
             BuildEnvironment(c);
 
             owner.SetPulse(c.PulseMats, c.PulseBase);
+            if (theme.Decor == DecorKind.Fractured)
+                owner.SetFractured(c.FissMats.ToArray(), c.FissBase.ToArray(), c.GlowMats.ToArray(), c.GlowBase.ToArray(),
+                    c.CycleRing, c.CycleKeys, CycleSeconds);
             if (Camera.main != null) owner.ApplyToCamera(Camera.main);
             return owner;
         }
@@ -135,6 +188,14 @@ namespace ShonenClash.Game.Art
             public readonly DecorBatch Batch = new DecorBatch();
             public readonly List<Material> PulseMats = new List<Material>();
             public readonly List<Color> PulseBase = new List<Color>();
+
+            // Noyau fissuré (noyau_final)
+            public readonly List<Material> FissMats = new List<Material>();
+            public readonly List<Color> FissBase = new List<Color>();
+            public readonly List<Material> GlowMats = new List<Material>();
+            public readonly List<Color> GlowBase = new List<Color>();
+            public Material CycleRing;
+            public Color[] CycleKeys;
 
             // Étendue du sol (rectangle) : carré pour la plupart des thèmes, allongé pour le pont du navire.
             public float GroundMinX, GroundMaxX, GroundMinZ, GroundMaxZ;
@@ -311,7 +372,19 @@ namespace ShonenClash.Game.Art
             // Anneau central de repère de distance.
             Mesh ring = ArtMeshes.CreateAnnulus(h * 0.5f, h * 0.5f + 0.22f, 72, "ArenaRing");
             c.Owner.Own(ring);
-            c.Batch.Add(ringMat, ring, new Vector3(0f, 0.02f, 0f), Quaternion.identity, Vector3.one);
+            Material centralMat = ringMat;
+            if (t.Decor == DecorKind.Fractured)
+            {
+                // Noyau fissuré : l'anneau central a son propre matériau, animé par ArenaRoot (le liseré reste violet).
+                c.CycleKeys = new[]
+                {
+                    t.Ring, ArenaTheme.TerresKi().Energy, ArenaTheme.ForetNinja().Energy,
+                    ArenaTheme.SoulSociety().Energy, ArenaTheme.PontNavire().Energy, t.Ring
+                };
+                centralMat = c.Mat(t.Ring * 0.5f, glow, 0f, false);
+                c.CycleRing = centralMat;
+            }
+            c.Batch.Add(centralMat, ring, new Vector3(0f, 0.02f, 0f), Quaternion.identity, Vector3.one);
         }
 
         static void BuildWalls(Ctx c)
@@ -464,6 +537,235 @@ namespace ShonenClash.Game.Art
                 c.Add(purple, ArtMeshes.Crystal(), p + Vector3.up * 13.5f, new Vector3(3.5f, 7f, 3.5f), new Vector3(0f, c.R(0f, 360f), 0f));
             }
         }
+
+        // ------------------------------------------------------------------ Noyau fissuré (noyau_final)
+
+        /// <summary>
+        /// Quatre fissures lumineuses partant du centre (axes +X, +Z, -X, -Z : ki, chakra, spirituel, haki) et, au-delà de
+        /// chacune, un quart de décor fantôme emprunté au monde correspondant, reculé au-delà de 2 × demi-largeur.
+        /// Les cristaux et pylônes du Noyau (<see cref="BuildCrystals"/>) restent devant. Renderers ajoutés par rapport
+        /// à « noyau » : 4 fissures, 1 anneau central, 4 lueurs d'horizon et 9 matériaux de décor fantôme, soit 18.
+        /// </summary>
+        static void BuildFractured(Ctx c)
+        {
+            float h = c.H;
+            Color[] world =
+            {
+                ArenaTheme.TerresKi().Energy,       // +X : jaune ki
+                ArenaTheme.ForetNinja().Energy,     // +Z : vert chakra
+                ArenaTheme.SoulSociety().Energy,    // -X : bleu spirituel
+                ArenaTheme.PontNavire().Energy      // -Z : rouge-orange haki
+            };
+            float[] axis = { 0f, 90f, 180f, 270f };
+
+            // Fissures : un matériau émissif par univers, animé par ArenaRoot avec un quart de période de décalage.
+            for (int i = 0; i < 4; i++)
+            {
+                Color e = world[i];
+                Material m = c.Mat(e * 0.5f, e * 1.1f, 0f, false);
+                c.FissMats.Add(m);
+                c.FissBase.Add(e * 1.1f);
+                BuildFissure(c, m, axis[i], h * 2.1f, 0.5f);
+            }
+
+            // Lueurs d'horizon : quads additifs (shader Aura à plat) très loin derrière chaque quart.
+            for (int i = 0; i < 4; i++)
+            {
+                Color e = world[i];
+                e.a = 0.9f;
+                Material g = ToonMaterials.AuraFlat(e, 3.4f, true, c.Fallback);
+                g.SetFloat(ToonMaterials.ScaleId, 0.1f);
+                g.SetFloat(ToonMaterials.SpeedId, 0.35f);
+                c.Owner.Own(g);
+                c.GlowMats.Add(g);
+                c.GlowBase.Add(e);
+                Vector3 dir = Ctx.Polar(1f, axis[i]);
+                var go = MakeMeshObject(c, "HorizonGlow_" + i, ArtMeshes.Quad(), g, dir * 70f + Vector3.up * 4f, new Vector3(90f, 40f, 1f));
+                go.transform.rotation = Quaternion.LookRotation(-dir, Vector3.up);
+            }
+
+            BuildGhostDesert(c, world[0], axis[0]);
+            BuildGhostForest(c, world[1], axis[1]);
+            BuildGhostPagodas(c, world[2], axis[2]);
+            BuildGhostShip(c, world[3], axis[3]);
+        }
+
+        /// <summary>Fissure en marche aléatoire du centre vers <paramref name="axisDeg"/>, avec quelques branches courtes.</summary>
+        static void BuildFissure(Ctx c, Material m, float axisDeg, float length, float width)
+        {
+            Vector3 dir = Ctx.Polar(1f, axisDeg);
+            Vector3 side = new Vector3(-dir.z, 0f, dir.x);
+            const int n = 16;
+            const float r0 = 0.4f;
+            Vector3 prev = dir * r0;
+            float lateral = 0f;
+            float branchSign = c.Rng.NextDouble() < 0.5 ? 1f : -1f;
+            for (int i = 1; i <= n; i++)
+            {
+                float u = (float)i / n;
+                float r = Mathf.Lerp(r0, length, u);
+                lateral = Mathf.Clamp(lateral + c.R(-0.9f, 0.9f), -2.2f, 2.2f);
+                Vector3 p = dir * r + side * lateral;
+                float w = Mathf.Lerp(width, width * 0.45f, u);
+                FissureSegment(c, m, prev, p, w);
+
+                if (i % 4 == 2)
+                {
+                    // Branche : trois tronçons qui s'écartent de l'axe de 30 à 55 degrés, de plus en plus fins.
+                    float bAng = axisDeg + branchSign * c.R(30f, 55f);
+                    branchSign = -branchSign;
+                    Vector3 bd = Ctx.Polar(1f, bAng);
+                    Vector3 bPrev = p;
+                    for (int k = 1; k <= 3; k++)
+                    {
+                        Vector3 bp = p + bd * (k * c.R(0.9f, 1.6f)) + new Vector3(c.R(-0.35f, 0.35f), 0f, c.R(-0.35f, 0.35f));
+                        FissureSegment(c, m, bPrev, bp, w * (0.7f - 0.15f * k));
+                        bPrev = bp;
+                    }
+                }
+                prev = p;
+            }
+        }
+
+        static void FissureSegment(Ctx c, Material m, Vector3 a, Vector3 b, float width)
+        {
+            Vector3 d = b - a;
+            float len = d.magnitude;
+            if (len < 0.01f) return;
+            float yaw = -Mathf.Atan2(d.z, d.x) * Mathf.Rad2Deg;
+            // Légèrement plus long que le tronçon pour que les joints ne laissent pas de trou.
+            c.Box(m, (a + b) * 0.5f + Vector3.up * 0.03f, new Vector3(len * 1.12f, 0.04f, Mathf.Max(0.08f, width)), yaw);
+        }
+
+        /// <summary>Teinte fantomatique : désaturée, tirée vers le violet du Noyau, un peu assombrie.</summary>
+        static Color Ghostly(Color col)
+        {
+            float g = col.grayscale;
+            Color d = Color.Lerp(col, new Color(g, g, g, 1f), 0.5f);
+            d = Color.Lerp(d, new Color(0.42f, 0.3f, 0.65f, 1f), 0.3f) * 0.85f;
+            d.a = 1f;
+            return d;
+        }
+
+        /// <summary>Matériau de décor fantôme : couleur désaturée plus un léger émissif de la couleur de l'univers.</summary>
+        static Material GhostMat(Ctx c, Color col, Color world)
+        {
+            return c.Mat(Ghostly(col), world * 0.26f, 0f, false);
+        }
+
+        /// <summary>Point d'un quart de décor : l'écart d'angle reste dans ±36 degrés de l'axe (loin des pylônes en diagonale).</summary>
+        static Vector3 QuarterPoint(float radius, float axisDeg, float offsetDeg)
+        {
+            return Ctx.Polar(radius, axisDeg + offsetDeg);
+        }
+
+        static void BuildGhostDesert(Ctx c, Color world, float axis)
+        {
+            float h = c.H;
+            Material rock = GhostMat(c, new Color(0.66f, 0.4f, 0.22f), world);
+            Material band = GhostMat(c, new Color(0.82f, 0.56f, 0.3f), world);
+            const int mesas = 5;
+            for (int i = 0; i < mesas; i++)
+            {
+                float w = c.R(8f, 14f);
+                float hh = c.R(8f, 18f);
+                Vector3 p = QuarterPoint(c.R(h * 3.3f + w * 0.5f, h * 4.6f), axis, Mathf.Lerp(-32f, 32f, (i + c.R(-0.2f, 0.2f) + 0.5f) / mesas));
+                c.Add(rock, ArtMeshes.Cylinder(), p, new Vector3(w, hh, w), new Vector3(0f, c.R(0f, 360f), 0f));
+                c.Add(band, ArtMeshes.Cylinder(), p + Vector3.up * hh, new Vector3(w * 0.86f, 1.6f, w * 0.86f), Vector3.zero);
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                float w = c.R(3f, 6f);
+                c.Add(band, ArtMeshes.Cone(), QuarterPoint(c.R(h * 4.4f, h * 5.6f), axis, c.R(-34f, 34f)), new Vector3(w, c.R(14f, 26f), w), Vector3.zero);
+            }
+        }
+
+        static void BuildGhostForest(Ctx c, Color world, float axis)
+        {
+            float h = c.H;
+            Material trunk = GhostMat(c, new Color(0.32f, 0.19f, 0.1f), world);
+            Material leaf = GhostMat(c, new Color(0.16f, 0.46f, 0.18f), world);
+            const int count = 9;
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 p = QuarterPoint(c.R(h * 3.3f, h * 4.8f), axis, Mathf.Lerp(-34f, 34f, (i + c.R(-0.3f, 0.3f) + 0.5f) / count));
+                float trunkH = c.R(5f, 9f);
+                float trunkW = c.R(1.1f, 1.8f);
+                c.Add(trunk, ArtMeshes.Cylinder(), p, new Vector3(trunkW, trunkH, trunkW), Vector3.zero);
+                if (i % 2 == 0)
+                {
+                    float s = c.R(1f, 1.4f);
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float w = (5.6f - k * 1.3f) * s;
+                        c.Add(leaf, ArtMeshes.Cone(), p + Vector3.up * (trunkH * 0.4f + k * trunkH * 0.3f), new Vector3(w, trunkH * 0.6f, w), new Vector3(0f, c.R(0f, 360f), 0f));
+                    }
+                }
+                else
+                {
+                    float w = c.R(5.5f, 8f);
+                    c.Add(leaf, ArtMeshes.Sphere(), p + Vector3.up * (trunkH + w * 0.2f), new Vector3(w, w * 0.85f, w), Vector3.zero);
+                }
+            }
+        }
+
+        static void BuildGhostPagodas(Ctx c, Color world, float axis)
+        {
+            float h = c.H;
+            Material wall = GhostMat(c, new Color(0.93f, 0.94f, 0.98f), world);
+            Material roof = GhostMat(c, new Color(0.22f, 0.38f, 0.68f), world);
+            const int count = 4;
+            for (int i = 0; i < count; i++)
+            {
+                float ang = axis + Mathf.Lerp(-30f, 30f, (i + c.R(-0.15f, 0.15f) + 0.5f) / count);
+                float w = c.R(8f, 11f);
+                Vector3 p = Ctx.Polar(c.R(h * 3.4f + w * 0.8f, h * 4.4f), ang);
+                float yaw = -ang + 90f;
+                int tiers = 2 + c.Rng.Next(2);
+                float y = 0f;
+                for (int k = 0; k < tiers; k++)
+                {
+                    float wt = w * (1f - 0.2f * k);
+                    const float ht = 3.4f;
+                    c.Box(wall, p + new Vector3(0f, y + ht * 0.5f, 0f), new Vector3(wt, ht, wt), yaw);
+                    c.Add(roof, ArtMeshes.Pyramid(), p + new Vector3(0f, y + ht, 0f), new Vector3(wt * 2.1f, 2.0f, wt * 2.1f), new Vector3(0f, 45f + yaw, 0f));
+                    y += ht + 0.4f;
+                }
+            }
+            // Tronçon d'enceinte lointain, tangent à l'axe du quart.
+            Vector3 wp = Ctx.Polar(h * 5f, axis);
+            c.Box(wall, wp + Vector3.up * 3f, new Vector3(40f, 6f, 2f), -axis + 90f);
+            c.Box(roof, wp + Vector3.up * 6.2f, new Vector3(41f, 0.5f, 3f), -axis + 90f);
+        }
+
+        /// <summary>Quart du haki (axe -Z, 270 degrés) : le mât et ses voiles se déploient selon X, la mer s'étale en disques plats.</summary>
+        static void BuildGhostShip(Ctx c, Color world, float axis)
+        {
+            float h = c.H;
+            Material wood = GhostMat(c, new Color(0.42f, 0.27f, 0.14f), world);
+            Material cloth = GhostMat(c, new Color(0.96f, 0.91f, 0.8f), world);
+            Material sea = GhostMat(c, new Color(0.1f, 0.4f, 0.65f), world);
+
+            float mastR = h * 3.6f;
+            Vector3 b = Ctx.Polar(mastR, axis);
+            c.Add(wood, ArtMeshes.Cylinder(), b, new Vector3(0.9f, 26f, 0.9f), Vector3.zero);
+            AddYard(c, wood, b + Vector3.up * 21f, 13f);
+            AddYard(c, wood, b + Vector3.up * 12f, 14f);
+            c.Box(cloth, b + new Vector3(0f, 17f, 0.55f), new Vector3(11.5f, 8f, 0.18f));
+            c.Box(cloth, b + new Vector3(0f, 8.5f, 0.6f), new Vector3(12.5f, 7f, 0.18f));
+            // Coque basse sous le mât.
+            c.Box(wood, b + new Vector3(0f, 1.2f, -2f), new Vector3(16f, 2.4f, 7f));
+
+            for (int i = 0; i < 3; i++)
+            {
+                float d = c.R(14f, 22f);
+                Vector3 p = QuarterPoint(c.R(h * 2f + d * 0.5f + 2f, h * 4.4f), axis, Mathf.Lerp(-26f, 26f, (i + 0.5f) / 3f) + c.R(-4f, 4f));
+                // Pas sous la coque : on écarte les disques du mât.
+                if ((p - b).sqrMagnitude < 14f * 14f) p += (p - b).normalized * 14f;
+                c.Add(sea, ArtMeshes.Cylinder(), new Vector3(p.x, 0.02f, p.z), new Vector3(d, 0.1f, d), Vector3.zero);
+            }
+        }
+
 
         static void BuildDesert(Ctx c)
         {

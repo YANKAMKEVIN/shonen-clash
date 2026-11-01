@@ -12,7 +12,10 @@ namespace ShonenClash.Core.Story
     static class FinalContent
     {
         public const string ChapterId = "final";
+        /// <summary>Arène des dialogues et du chapitre (l'arène d'origine, sans les fissures).</summary>
         const string Arena = "noyau";
+        /// <summary>Arène des combats et du boss : le Noyau fissuré par les quatre mondes.</summary>
+        const string BattleArena = "noyau_final";
         const DialogueSide R = DialogueSide.Right;
 
         public static Chapter Build()
@@ -33,15 +36,15 @@ namespace ShonenClash.Core.Story
                 }),
 
                 // 2-4. Trois épreuves amicales : ki, ninjutsu, lame
-                Battle("final_c1", "goku", "Goku", AiLevel.Normal, Arena,
+                Battle("final_c1", "goku", "Goku", AiLevel.Normal, BattleArena,
                     new BattleRules(),
                     "Goku teste ton ki : téléporte-toi dans son dos.",
                     "Aura de ki quand il approche, puis riposte."),
-                Battle("final_c2", "naruto", "Naruto", AiLevel.Normal, Arena,
+                Battle("final_c2", "naruto", "Naruto", AiLevel.Normal, BattleArena,
                     new BattleRules { TimerSeconds = 100f },
                     "Naruto multiplie les clones : vise celui qui frappe.",
                     "Substitue-toi après son assaut, puis frappe."),
-                Battle("final_c3", "ichigo", "Ichigo", AiLevel.Normal, Arena,
+                Battle("final_c3", "ichigo", "Ichigo", AiLevel.Normal, BattleArena,
                     new BattleRules(),
                     "Ichigo teste ta lame : libère-la quand il recule.",
                     "Garde parfaite sur sa vague, puis coupe."),
@@ -63,7 +66,7 @@ namespace ShonenClash.Core.Story
 
                 // 6. Boss : Normal, dégâts atténués
                 AsBoss(
-                    Battle("final_boss", "ombre_noyau", "Ombre du Noyau", AiLevel.Normal, Arena,
+                    Battle("final_boss", "ombre_noyau", "Ombre du Noyau", AiLevel.Normal, BattleArena,
                         new BattleRules { TimerSeconds = 150f, OpponentDamageFactor = 0.9f },
                         "L'Ombre emprunte les quatre mondes : change de rythme.",
                         "Elle tire vite : esquive de côté et ferme l'écart."),

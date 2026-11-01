@@ -25,12 +25,14 @@ namespace ShonenClash.Game.Art
         /// <summary>Bâtiments à toits de pagode (Soul Society).</summary>
         Pagodas,
         /// <summary>Mât, voiles, caisses et mer (Pont du navire).</summary>
-        Ship
+        Ship,
+        /// <summary>Noyau fissuré par les quatre mondes : fissures colorées, quarts de décor fantômes (noyau_final).</summary>
+        Fractured
     }
 
     /// <summary>
     /// Données d'une arène thématisée. Les ids correspondent au contrat de docs/tech/plan-p1-p4.md :
-    /// noyau, terres_ki, foret_ninja, soul_society, pont_navire. Les champs sont publics et modifiables avant Build().
+    /// noyau, terres_ki, foret_ninja, soul_society, pont_navire, noyau_final. Les champs sont publics et modifiables avant Build().
     /// </summary>
     public sealed class ArenaTheme
     {
@@ -39,9 +41,10 @@ namespace ShonenClash.Game.Art
         public const string ForetNinjaId = "foret_ninja";
         public const string SoulSocietyId = "soul_society";
         public const string PontNavireId = "pont_navire";
+        public const string NoyauFinalId = "noyau_final";
 
         /// <summary>Tous les ids d'arène connus, dans l'ordre du contrat.</summary>
-        public static readonly string[] Ids = { NoyauId, TerresKiId, ForetNinjaId, SoulSocietyId, PontNavireId };
+        public static readonly string[] Ids = { NoyauId, TerresKiId, ForetNinjaId, SoulSocietyId, PontNavireId, NoyauFinalId };
 
         public string Id;
         public string DisplayName;
@@ -92,6 +95,7 @@ namespace ShonenClash.Game.Art
                 case ForetNinjaId: return ForetNinja();
                 case SoulSocietyId: return SoulSociety();
                 case PontNavireId: return PontNavire();
+                case NoyauFinalId: return NoyauFinal();
                 default: return Noyau();
             }
         }
@@ -124,6 +128,32 @@ namespace ShonenClash.Game.Art
                 Decor = DecorKind.Crystals,
                 Seed = 101
             };
+        }
+
+        /// <summary>
+        /// Arène du chapitre final : le Noyau retrouvé, fissuré par les quatre mondes. Base de <see cref="Noyau"/>
+        /// (dalles sombres, cristaux, pylônes) ; ciel, brouillard et ambiance violets, lumière un peu plus forte.
+        /// Les fissures, les quarts fantômes, l'anneau qui change de couleur et les lueurs d'horizon sont construits
+        /// par <see cref="ArenaBuilder"/> (<see cref="DecorKind.Fractured"/>).
+        /// </summary>
+        public static ArenaTheme NoyauFinal()
+        {
+            ArenaTheme t = Noyau();
+            t.Id = NoyauFinalId;
+            t.DisplayName = "Le Noyau fissuré";
+            t.SkyTop = new Color(0.06f, 0.01f, 0.16f);
+            t.SkyHorizon = new Color(0.4f, 0.16f, 0.66f);
+            t.SkyBottom = new Color(0.04f, 0.0f, 0.1f);
+            t.Fog = new Color(0.2f, 0.07f, 0.34f);
+            t.FogStart = 28f;
+            t.FogEnd = 105f;
+            t.LightColor = new Color(0.9f, 0.8f, 1f);
+            t.LightIntensity = 1.3f;
+            t.Ambient = new Color(0.36f, 0.28f, 0.52f);
+            t.Energy = new Color(0.65f, 0.3f, 1f);
+            t.Decor = DecorKind.Fractured;
+            t.Seed = 606;
+            return t;
         }
 
         public static ArenaTheme TerresKi()

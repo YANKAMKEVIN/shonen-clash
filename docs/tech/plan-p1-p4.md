@@ -38,7 +38,7 @@ découpage en vagues. À lire avant tout travail sur le projet. Le cadrage reste
 - Techniques d'un perso du roster : `<perso>_t1`, `<perso>_t2`, `<perso>_ulti` (ex. `goku_t1` = Kaméhaméha).
 - Compétences du héros (arbre, GDD 5.2) : `noyau_tir` (T1 de départ), `noyau_frappe`, `esquive`, `ki_teleport`, `ki_aura`, `ninja_clones`, `ninja_substitution`, `zanpakuto_liberee`, `haki_garde`, `fruit_capacite`, `noyau_forme_finale`, et stats `pv_plus_N`, `energie_plus_N`, `degats_plus_N`.
 - Chapitres : `prologue`, `arc1_dragonball`, `arc2_naruto`, `arc3_bleach`, `arc4_onepiece`, `final`. Combats : `<chapitre>_c1`…`_cN`, boss `<chapitre>_boss`.
-- Arènes : `noyau` (originale), `terres_ki`, `foret_ninja`, `soul_society`, `pont_navire`.
+- Arènes : `noyau` (originale), `terres_ki`, `foret_ninja`, `soul_society`, `pont_navire`, `noyau_final` (le Noyau fissuré par les quatre mondes : combats et boss du chapitre `final` ; les dialogues et le chapitre gardent `noyau`).
 
 ### Enums du noyau (namespace `ShonenClash.Core`)
 

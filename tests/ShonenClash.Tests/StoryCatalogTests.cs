@@ -21,7 +21,7 @@ namespace ShonenClash.Tests
         };
 
         static readonly string[] PlanChapters = { "prologue", "arc1_dragonball", "arc2_naruto", "arc3_bleach", "arc4_onepiece", "final" };
-        static readonly string[] PlanArenas = { "noyau", "terres_ki", "foret_ninja", "soul_society", "pont_navire" };
+        static readonly string[] PlanArenas = { "noyau", "terres_ki", "foret_ninja", "soul_society", "pont_navire", "noyau_final" };
 
         static IEnumerable<StoryNode> AllNodes()
         {
@@ -157,6 +157,21 @@ namespace ShonenClash.Tests
             }
             var prologueEnd = (ChapterEndNode)StoryCatalog.GetChapter("prologue").Nodes[^1];
             Assert.That(prologueEnd.NextChapterId, Is.EqualTo("arc1_dragonball"));
+        }
+
+        [Test]
+        public void Final_chapter_battles_use_the_fractured_core_arena()
+        {
+            Chapter final = StoryCatalog.GetChapter("final");
+            Assert.That(final.ArenaId, Is.EqualTo("noyau"), "les dialogues gardent l'arène d'origine");
+            int battles = 0;
+            foreach (var node in final.Nodes)
+            {
+                if (!(node is BattleNode battle)) continue;
+                battles++;
+                Assert.That(battle.ArenaId, Is.EqualTo("noyau_final"), battle.Id);
+            }
+            Assert.That(battles, Is.EqualTo(4));
         }
 
         [Test]

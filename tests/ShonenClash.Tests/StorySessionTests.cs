@@ -262,7 +262,7 @@ namespace ShonenClash.Tests
 
             PlayUntil(s, "final_boss");
             StoryBattleSetup ombre = s.PrepareBattle();
-            Assert.That(ombre.ArenaId, Is.EqualTo("noyau"));
+            Assert.That(ombre.ArenaId, Is.EqualTo("noyau_final"));
             Assert.That(ombre.OpponentId, Is.EqualTo("ombre_noyau"));
             Assert.That(ombre.AiLevel, Is.EqualTo(AiLevel.Normal));
             Assert.That(ombre.OpponentDamageFactor, Is.EqualTo(0.9f));
