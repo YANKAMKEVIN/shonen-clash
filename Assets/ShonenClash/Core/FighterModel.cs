@@ -1,15 +1,29 @@
 using System;
+using System.Collections.Generic;
 
 namespace ShonenClash.Core
 {
     /// <summary>
-    /// Simulation pure d'un combattant : machine à états, timers, vie, endurance.
-    /// Pas de UnityEngine : le contrôleur Unity applique <see cref="Velocity"/> et renvoie la position réelle.
+    /// Simulation pure d'un combattant : machine à états, timers, vie, endurance, énergie, jauges d'ultime et de garde,
+    /// combos. Pas de UnityEngine : le contrôleur Unity applique <see cref="Velocity"/> et renvoie la position réelle
+    /// (sauf quand <see cref="TeleportedThisTick"/> est vrai : il doit alors placer le corps à <see cref="Position"/>).
     /// </summary>
     public sealed class FighterModel
     {
+        public const int TechniqueSlots = 3;
+        /// <summary>Emplacement conventionnel de l'ultime dans les événements (<see cref="MatchEvent.Slot"/>).</summary>
+        public const int UltimateSlot = 3;
+        public const float UltimateBarsMax = 3f;
+
         public FighterStats Stats { get; }
         public string Name { get; }
+        /// <summary>Id du personnage (<see cref="Roster"/>), vide pour un combattant anonyme.</summary>
+        public string CharacterId { get; }
+
+        /// <summary>Techniques équipées (3 emplacements, null = vide). Remplaçables à tout moment (mode histoire).</summary>
+        public TechniqueDef[] Equipped { get; } = new TechniqueDef[TechniqueSlots];
+        /// <summary>Ultime équipé (null = aucun).</summary>
+        public TechniqueDef Ultimate { get; set; }
 
         public Planar Position { get; private set; }
         /// <summary>Direction du lock (vers la cible), unitaire.</summary>
@@ -21,40 +35,138 @@ namespace ShonenClash.Core
         public float Stamina { get; private set; }
         /// <summary>Vitesse planaire voulue pour ce tick (m/s), hors gravité.</summary>
         public Planar Velocity { get; private set; }
-        /// <summary>Vrai uniquement pendant le tick où la fenêtre active d'un coup s'ouvre.</summary>
+        /// <summary>Vrai uniquement pendant le tick où la fenêtre active d'un coup (léger ou lourd) s'ouvre.</summary>
         public bool HitWindowOpened { get; private set; }
+        /// <summary>Vrai uniquement pendant le tick où la fenêtre active d'une technique ou d'un ultime s'ouvre.</summary>
+        public bool TechniqueWindowOpened { get; private set; }
+        /// <summary>Vrai pendant le tick où le modèle a déplacé <see cref="Position"/> d'un coup (substitution, téléportation, reset de manche).</summary>
+        public bool TeleportedThisTick { get; private set; }
         /// <summary>Temps passé dans l'état courant.</summary>
         public float StateTime { get; private set; }
 
+        public float Energy { get; private set; }
+        /// <summary>Jauge d'ultime en barres, de 0 à <see cref="UltimateBarsMax"/>.</summary>
+        public float UltimateGauge { get; private set; }
+        public int UltimateBars => (int)Math.Floor(UltimateGauge + 1e-4f);
+        public float GuardGauge { get; private set; }
+        /// <summary>Invulnérabilité temporisée (relevée, substitution). Voir aussi <see cref="IsInvulnerable"/>.</summary>
+        public float InvulnerableTime { get; private set; }
+        /// <summary>Technique ou ultime en cours (états Technique / Ultimate), sinon null.</summary>
+        public TechniqueDef ActiveTechnique { get; private set; }
+        /// <summary>Emplacement de la technique en cours (0 à 2), <see cref="UltimateSlot"/> pour l'ultime, -1 sinon.</summary>
+        public int ActiveTechniqueSlot { get; private set; } = -1;
+        /// <summary>Boss : vrai dès que les PV passent sous <see cref="FighterStats.PhaseTwoHpRatio"/>.</summary>
+        public bool PhaseTwoReached { get; private set; }
+        /// <summary>Gelé par une cinématique d'ultime (lanceur ou victime).</summary>
+        public bool InCinematic { get; private set; }
+
+        // --- Combos (vu de l'attaquant) ---
+        /// <summary>Touches du combo en cours infligé par ce combattant (0 = aucun).</summary>
+        public int ComboCount { get; private set; }
+        public float ComboDamage { get; private set; }
+        public ComboRank ComboRank => ComboRanks.Evaluate(ComboCount, ComboDamage);
+        public int LastComboHits { get; private set; }
+        public float LastComboDamage { get; private set; }
+        public ComboRank LastComboRank { get; private set; }
+        public int BestComboHits { get; private set; }
+        public ComboRank BestComboRank { get; private set; }
+        /// <summary>Touches encaissées dans le combo subi en cours (sert à la dégressivité). 0 = libre.</summary>
+        public int ComboHitsTaken { get; private set; }
+        /// <summary>Dégâts réellement appliqués par le dernier <see cref="ReceiveHit(in HitInfo, Planar)"/>.</summary>
+        public float LastHitDamage { get; private set; }
+        /// <summary>Rang de la dernière touche reçue dans son combo (1 = première).</summary>
+        public int LastHitComboIndex { get; private set; }
+
+        // --- Statistiques cumulées (XP, autotests) ---
         public int HitsLanded { get; private set; }
         public int HitsBlocked { get; private set; }
         public int HitsTaken { get; private set; }
         public float DamageDealt { get; private set; }
+        public int PerfectGuards { get; private set; }
+        public int GuardBreaksSuffered { get; private set; }
+        public int TechniquesUsed { get; private set; }
+        public int UltimatesLanded { get; private set; }
+        public int Substitutions { get; private set; }
+        public int Knockdowns { get; private set; }
+
+        /// <summary>Indice dans le match (0 = A, 1 = B), -1 hors match.</summary>
+        internal int Slot = -1;
+        /// <summary>Liste d'événements du match ; null hors match (les événements sont alors ignorés).</summary>
+        internal List<MatchEvent> EventSink;
 
         float _dashCooldownLeft;
         Planar _dashDir;
         float _bufferedAttack = -1f;
         float _bufferedDash = -1f;
+        float _bufferedHeavy = -1f;
+        float _bufferedUltimate = -1f;
+        float _bufferedSubstitute = -1f;
+        readonly float[] _bufferedTechnique = { -1f, -1f, -1f };
         bool _nextAttackQueued;
         Planar _knockback;
+        float _attackHoldTime;
+        bool _heavyTriggered;
+        bool _guardHeldPrev;
+        float _guardPressedAgo = 999f;
+        float _stunDuration;
+        bool _targetKnown;
+        float _targetDistance = float.PositiveInfinity;
+        Planar _targetPos;
+        AttackStep _strike;
+        bool _rushArrived;
+        float _rushTraveled;
 
-        public FighterModel(FighterStats stats, string name, Planar position)
+        public FighterModel(FighterStats stats, string name, Planar position, string characterId = "")
         {
             Stats = stats ?? throw new ArgumentNullException(nameof(stats));
             Name = name;
+            CharacterId = characterId ?? "";
             Position = position;
             Hp = stats.MaxHp;
             Stamina = stats.StaminaMax;
+            Energy = Math.Min(stats.EnergyStart, stats.EnergyMax);
         }
 
         public bool IsAlive => State != FighterState.Dead;
+        public bool IsInvulnerable => InvulnerableTime > 0f || State == FighterState.Knockdown || State == FighterState.Substitute;
         public bool CanDash => Stamina >= Stats.DashStaminaCost && _dashCooldownLeft <= 0f;
+        public bool CanUseUltimate => Ultimate != null && UltimateGauge >= UltimateBarsMax - 1e-4f;
+        public bool CanSubstitute => Energy >= Stats.SubstituteEnergyCost;
+
         public AttackStep CurrentStep => ComboIndex >= 0 && ComboIndex < Stats.LightChain.Length
             ? Stats.LightChain[ComboIndex]
             : default;
 
+        /// <summary>Coup (léger ou lourd) dont la fenêtre active s'est ouverte ce tick.</summary>
+        public AttackStep CurrentStrike => _strike;
+
+        /// <summary>Coût réel en énergie d'une technique pour ce combattant.</summary>
+        public float TechniqueCost(TechniqueDef def) => def == null ? 0f : def.EnergyCost * Stats.TechniqueCostFactor;
+
+        public bool CanUseTechnique(int slot) =>
+            slot >= 0 && slot < TechniqueSlots && Equipped[slot] != null && Energy >= TechniqueCost(Equipped[slot]) - 1e-4f;
+
+        public int TechniqueReadyMask
+        {
+            get
+            {
+                int mask = 0;
+                for (int i = 0; i < TechniqueSlots; i++) if (CanUseTechnique(i)) mask |= 1 << i;
+                return mask;
+            }
+        }
+
         public FighterView View => new FighterView(Position, Facing, State, Phase, Hp, Stats.MaxHp,
-            Stamina, Stats.StaminaMax, Stats.Radius, Stats.AttackReach);
+            Stamina, Stats.StaminaMax, Stats.Radius, Stats.AttackReach,
+            Energy, Stats.EnergyMax, UltimateGauge, CanUseUltimate, GuardGauge, Stats.GuardGaugeMax,
+            ComboCount, IsInvulnerable, StateTime, TechniqueReadyMask, ActiveTechnique?.Id, PhaseTwoReached);
+
+        /// <summary>Remplace la technique d'un emplacement (0 à 2) ; null vide l'emplacement.</summary>
+        public void SetTechnique(int slot, TechniqueDef def)
+        {
+            if (slot < 0 || slot >= TechniqueSlots) throw new ArgumentOutOfRangeException(nameof(slot));
+            Equipped[slot] = def;
+        }
 
         /// <summary>Le propriétaire (contrôleur Unity) renvoie la position réellement atteinte après collisions.</summary>
         public void SetPosition(Planar position) => Position = position;
@@ -62,18 +174,102 @@ namespace ShonenClash.Core
         /// <summary>Intégration simple pour les simulations sans moteur physique (tests, autotest).</summary>
         public void Integrate(float dt) => Position += Velocity * dt;
 
-        public void Tick(in FighterIntent intent, Planar toTargetDir, float dt)
+        /// <summary>Réglages directs pour les tutoriels, l'histoire et les tests.</summary>
+        public void SetEnergy(float value) => Energy = Clamp(value, 0f, Stats.EnergyMax);
+        public void SetUltimateGauge(float bars) => UltimateGauge = Clamp(bars, 0f, UltimateBarsMax);
+        public void SetHp(float value)
+        {
+            Hp = Clamp(value, 0f, Stats.MaxHp);
+            CheckPhaseTwo();
+            if (Hp <= 0f && IsAlive) Enter(FighterState.Dead);
+        }
+
+        /// <summary>Remet le combattant en début de manche (PV, énergie, garde, état) à la position donnée.</summary>
+        public void ResetForRound(Planar position, bool keepUltimate)
+        {
+            Position = position;
+            Enter(FighterState.Neutral);
+            Hp = Stats.MaxHp;
+            Stamina = Stats.StaminaMax;
+            Energy = Math.Min(Stats.EnergyStart, Stats.EnergyMax);
+            GuardGauge = 0f;
+            if (!keepUltimate) UltimateGauge = 0f;
+            InvulnerableTime = 0f;
+            PhaseTwoReached = false;
+            InCinematic = false;
+            Velocity = Planar.Zero;
+            _knockback = Planar.Zero;
+            _dashCooldownLeft = 0f;
+            _bufferedAttack = _bufferedDash = _bufferedHeavy = _bufferedUltimate = _bufferedSubstitute = -1f;
+            for (int i = 0; i < TechniqueSlots; i++) _bufferedTechnique[i] = -1f;
+            _attackHoldTime = 0f;
+            _heavyTriggered = false;
+            _guardHeldPrev = false;
+            _guardPressedAgo = 999f;
+            ComboCount = 0;
+            ComboDamage = 0f;
+            ComboHitsTaken = 0;
+            HitWindowOpened = false;
+            TechniqueWindowOpened = false;
+            TeleportedThisTick = true;
+        }
+
+        /// <summary>Tick sans connaissance de la distance à la cible (pas de ruée bornée ni de substitution).</summary>
+        public void Tick(in FighterIntent intent, Planar toTargetDir, float dt) =>
+            Tick(intent, toTargetDir, float.PositiveInfinity, dt);
+
+        /// <summary>
+        /// Avance la simulation d'un tick. <paramref name="toTargetDir"/> : direction vers la cible ;
+        /// <paramref name="targetDistance"/> : distance centre à centre (infini si inconnue).
+        /// </summary>
+        public void Tick(in FighterIntent intent, Planar toTargetDir, float targetDistance, float dt)
         {
             HitWindowOpened = false;
+            TechniqueWindowOpened = false;
+            TeleportedThisTick = false;
             Velocity = Planar.Zero;
             if (toTargetDir.Magnitude > 1e-4f) Facing = toTargetDir.Normalized;
+            _targetKnown = !float.IsInfinity(targetDistance) && !float.IsNaN(targetDistance);
+            _targetDistance = _targetKnown ? targetDistance : float.PositiveInfinity;
+            _targetPos = _targetKnown ? Position + Facing * targetDistance : Position;
 
             if (State != FighterState.Dash)
                 Stamina = Math.Min(Stats.StaminaMax, Stamina + Stats.StaminaRegenPerSecond * dt);
             _dashCooldownLeft -= dt;
+            if (InvulnerableTime > 0f) InvulnerableTime = Math.Max(0f, InvulnerableTime - dt);
+            if (State == FighterState.Neutral) AddEnergy(Stats.EnergyRegenPerSecond * dt);
+            // Pas de garde infinie : la jauge de garde ne redescend que hors blocage.
+            if (State != FighterState.Guard && State != FighterState.GuardBroken)
+                GuardGauge = Math.Max(0f, GuardGauge - Stats.GuardGaugeRegenPerSecond * dt);
 
-            if (intent.AttackPressed) _bufferedAttack = Stats.InputBufferSeconds; else _bufferedAttack -= dt;
-            if (intent.DashPressed) _bufferedDash = Stats.InputBufferSeconds; else _bufferedDash -= dt;
+            // Garde parfaite : la fenêtre part du front montant du maintien de garde.
+            _guardPressedAgo += dt;
+            if (intent.GuardHeld && !_guardHeldPrev) _guardPressedAgo = 0f;
+            _guardHeldPrev = intent.GuardHeld;
+
+            float window = Stats.InputBufferSeconds;
+            Buffer(ref _bufferedAttack, intent.AttackPressed, window, dt);
+            Buffer(ref _bufferedDash, intent.DashPressed, window, dt);
+            Buffer(ref _bufferedUltimate, intent.UltimatePressed, window, dt);
+            Buffer(ref _bufferedSubstitute, intent.SubstitutePressed, window, dt);
+            for (int i = 0; i < TechniqueSlots; i++) Buffer(ref _bufferedTechnique[i], intent.TechniquePressed(i), window, dt);
+
+            // Coup lourd : détecté ici, par la durée de maintien d'ATK (une seule fois par maintien).
+            _bufferedHeavy -= dt;
+            if (intent.AttackHeld)
+            {
+                _attackHoldTime += dt;
+                if (!_heavyTriggered && _attackHoldTime >= Stats.HeavyHoldSeconds - 1e-4f)
+                {
+                    _heavyTriggered = true;
+                    _bufferedHeavy = window;
+                }
+            }
+            else
+            {
+                _attackHoldTime = 0f;
+                _heavyTriggered = false;
+            }
 
             // Recul imposé par un coup reçu : s'amortit, s'applique dans tous les états.
             float decay = Math.Max(0f, 1f - Stats.KnockbackDecay * dt);
@@ -91,7 +287,26 @@ namespace ShonenClash.Core
                     break;
 
                 case FighterState.Hitstun:
-                    if (StateTime >= Stats.HitstunDuration) Enter(FighterState.Neutral);
+                    if (_bufferedSubstitute > 0f && _targetKnown && CanSubstitute && !InCinematic) DoSubstitute();
+                    else if (StateTime >= _stunDuration) Enter(FighterState.Neutral);
+                    break;
+
+                case FighterState.GuardBroken:
+                    if (StateTime >= Stats.GuardBreakStunSeconds) Enter(FighterState.Neutral);
+                    break;
+
+                case FighterState.Knockdown:
+                    if (_bufferedDash > 0f && StateTime >= Stats.QuickRiseMinSeconds && Energy >= Stats.QuickRiseEnergyCost)
+                    {
+                        Energy -= Stats.QuickRiseEnergyCost;
+                        _bufferedDash = -1f;
+                        GetUp(true);
+                    }
+                    else if (StateTime >= Stats.KnockdownSeconds) GetUp(false);
+                    break;
+
+                case FighterState.Substitute:
+                    if (StateTime >= Stats.SubstituteSeconds) Enter(FighterState.Neutral);
                     break;
 
                 case FighterState.Dash:
@@ -109,37 +324,83 @@ namespace ShonenClash.Core
                     break;
 
                 case FighterState.Attack:
-                    TickAttack(move);
+                    TickAttack();
+                    break;
+
+                case FighterState.HeavyAttack:
+                    TickHeavy();
+                    break;
+
+                case FighterState.Technique:
+                case FighterState.Ultimate:
+                    TickTechnique(dt);
                     break;
 
                 case FighterState.Guard:
-                    if (_bufferedDash > 0f && CanDash) StartDash(move);
-                    else if (_bufferedAttack > 0f) StartAttack(0);
-                    else if (!intent.GuardHeld) Enter(FighterState.Neutral);
+                    if (TryStartFromFree(move)) break;
+                    if (!intent.GuardHeld) Enter(FighterState.Neutral);
                     else Velocity += move * (Stats.MoveSpeed * Stats.GuardMoveFactor);
                     break;
 
                 case FighterState.Neutral:
-                    if (_bufferedDash > 0f && CanDash) StartDash(move);
-                    else if (_bufferedAttack > 0f) StartAttack(0);
-                    else if (intent.GuardHeld) Enter(FighterState.Guard);
+                    if (TryStartFromFree(move)) break;
+                    if (intent.GuardHeld) Enter(FighterState.Guard);
                     else Velocity += move * Stats.MoveSpeed;
                     break;
             }
         }
 
-        void TickAttack(Planar move)
+        static void Buffer(ref float slot, bool pressed, float window, float dt)
+        {
+            if (pressed) slot = window; else slot -= dt;
+        }
+
+        static AttackPhase PhaseAt(float t, float startup, float active)
+        {
+            if (t < startup) return AttackPhase.Startup;
+            if (t < startup + active) return AttackPhase.Active;
+            return AttackPhase.Recovery;
+        }
+
+        /// <summary>Priorités depuis un état libre : ultime, technique, lourd, dash, attaque légère.</summary>
+        bool TryStartFromFree(Planar move)
+        {
+            if (TryStartSpecial()) return true;
+            if (_bufferedHeavy > 0f) { StartHeavy(); return true; }
+            if (_bufferedDash > 0f && CanDash) { StartDash(move); return true; }
+            if (_bufferedAttack > 0f) { StartAttack(0); return true; }
+            return false;
+        }
+
+        bool TryStartSpecial()
+        {
+            if (_bufferedUltimate > 0f && CanUseUltimate) { StartUltimate(); return true; }
+            for (int i = 0; i < TechniqueSlots; i++)
+                if (_bufferedTechnique[i] > 0f && CanUseTechnique(i)) { StartTechnique(i); return true; }
+            return false;
+        }
+
+        void TickAttack()
         {
             AttackStep step = CurrentStep;
             AttackPhase previous = Phase;
             float t = StateTime;
-            if (t < step.Startup) Phase = AttackPhase.Startup;
-            else if (t < step.Startup + step.Active) Phase = AttackPhase.Active;
-            else Phase = AttackPhase.Recovery;
+            Phase = PhaseAt(t, step.Startup, step.Active);
 
-            if (previous == AttackPhase.Startup && Phase == AttackPhase.Active) HitWindowOpened = true;
+            if (previous == AttackPhase.Startup && Phase == AttackPhase.Active)
+            {
+                _strike = step;
+                HitWindowOpened = true;
+            }
 
             if (Phase != AttackPhase.Recovery) Velocity += Facing * step.Lunge;
+
+            // Cancel : une technique, un ultime ou le coup lourd annulent la récupération d'un coup léger.
+            if (Phase == AttackPhase.Recovery)
+            {
+                if (TryStartSpecial()) return;
+                if (_bufferedHeavy > 0f) { StartHeavy(); return; }
+            }
 
             bool canChain = ComboIndex + 1 < Stats.LightChain.Length;
             if (_bufferedAttack > 0f && canChain && Phase != AttackPhase.Startup)
@@ -159,6 +420,45 @@ namespace ShonenClash.Core
                 if (_nextAttackQueued && canChain) StartAttack(ComboIndex + 1);
                 else Enter(FighterState.Neutral);
             }
+        }
+
+        void TickHeavy()
+        {
+            AttackStep step = Stats.HeavyAttack;
+            AttackPhase previous = Phase;
+            Phase = PhaseAt(StateTime, step.Startup, step.Active);
+            if (previous == AttackPhase.Startup && Phase == AttackPhase.Active)
+            {
+                _strike = step;
+                HitWindowOpened = true;
+            }
+            if (Phase != AttackPhase.Recovery) Velocity += Facing * step.Lunge;
+            if (Phase == AttackPhase.Recovery && TryStartSpecial()) return;
+            if (StateTime >= step.Total) Enter(FighterState.Neutral);
+        }
+
+        float RushStopDistance => Stats.AttackReach * 0.6f;
+
+        void TickTechnique(float dt)
+        {
+            TechniqueDef def = ActiveTechnique;
+            if (def == null) { Enter(FighterState.Neutral); return; }
+            AttackPhase previous = Phase;
+            Phase = PhaseAt(StateTime, def.Startup, def.Active);
+
+            if (def.Kind == TechniqueKind.Rush && Phase == AttackPhase.Startup && !_rushArrived)
+            {
+                if ((_targetKnown && _targetDistance <= RushStopDistance) || _rushTraveled >= def.Range)
+                    _rushArrived = true;
+                else
+                {
+                    Velocity += Facing * def.Speed;
+                    _rushTraveled += def.Speed * dt;
+                }
+            }
+
+            if (previous == AttackPhase.Startup && Phase == AttackPhase.Active) TechniqueWindowOpened = true;
+            if (StateTime >= def.Total) Enter(FighterState.Neutral);
         }
 
         void StartDash(Planar move)
@@ -181,6 +481,90 @@ namespace ShonenClash.Core
             Velocity += Facing * CurrentStep.Lunge;
         }
 
+        void StartHeavy()
+        {
+            _bufferedHeavy = -1f;
+            _bufferedAttack = -1f;
+            Enter(FighterState.HeavyAttack);
+            Phase = AttackPhase.Startup;
+            Velocity += Facing * Stats.HeavyAttack.Lunge;
+            Emit(MatchEventType.HeavyStarted);
+        }
+
+        void StartTechnique(int slot)
+        {
+            TechniqueDef def = Equipped[slot];
+            Energy = Math.Max(0f, Energy - TechniqueCost(def));
+            for (int i = 0; i < TechniqueSlots; i++) _bufferedTechnique[i] = -1f;
+            _bufferedAttack = -1f;
+            _bufferedHeavy = -1f;
+            Enter(FighterState.Technique);
+            ActiveTechnique = def;
+            ActiveTechniqueSlot = slot;
+            Phase = AttackPhase.Startup;
+            TechniquesUsed++;
+            Emit(MatchEventType.TechniqueStarted, def.Id, slot);
+            BeginRush(def);
+        }
+
+        void StartUltimate()
+        {
+            UltimateGauge = 0f;
+            _bufferedUltimate = -1f;
+            for (int i = 0; i < TechniqueSlots; i++) _bufferedTechnique[i] = -1f;
+            _bufferedAttack = -1f;
+            _bufferedHeavy = -1f;
+            Enter(FighterState.Ultimate);
+            ActiveTechnique = Ultimate;
+            ActiveTechniqueSlot = UltimateSlot;
+            Phase = AttackPhase.Startup;
+            Emit(MatchEventType.UltimateStarted, Ultimate.Id, UltimateSlot);
+            BeginRush(Ultimate);
+        }
+
+        void BeginRush(TechniqueDef def)
+        {
+            _rushArrived = false;
+            _rushTraveled = 0f;
+            if (def.Kind != TechniqueKind.Rush) return;
+            if (def.Teleport && _targetKnown && _targetDistance <= def.Range)
+            {
+                Position = _targetPos - Facing * RushStopDistance;
+                TeleportedThisTick = true;
+                _rushArrived = true;
+            }
+            Planar aim = _targetKnown ? _targetPos - Facing * RushStopDistance : Position + Facing * def.Range;
+            Emit(MatchEventType.RushStarted, def.Id, ActiveTechniqueSlot, aim);
+        }
+
+        void DoSubstitute()
+        {
+            Energy -= Stats.SubstituteEnergyCost;
+            _bufferedSubstitute = -1f;
+            Position = _targetPos + Facing * Stats.SubstituteBehindDistance;
+            TeleportedThisTick = true;
+            _knockback = Planar.Zero;
+            Velocity = Planar.Zero;
+            Enter(FighterState.Substitute);
+            InvulnerableTime = Stats.SubstituteInvulnerableSeconds;
+            Substitutions++;
+            Emit(MatchEventType.Substitution, null, -1, Position);
+        }
+
+        void GetUp(bool quick)
+        {
+            Enter(FighterState.Neutral);
+            InvulnerableTime = Stats.GetUpInvulnerableSeconds;
+            Emit(MatchEventType.GetUp, null, -1, Position, quick ? 1f : 0f);
+        }
+
+        void EnterKnockdown()
+        {
+            Enter(FighterState.Knockdown);
+            Knockdowns++;
+            Emit(MatchEventType.Knockdown);
+        }
+
         void Enter(FighterState state)
         {
             State = state;
@@ -191,36 +575,228 @@ namespace ShonenClash.Core
                 ComboIndex = -1;
                 _nextAttackQueued = false;
             }
+            if (state != FighterState.Technique && state != FighterState.Ultimate)
+            {
+                ActiveTechnique = null;
+                ActiveTechniqueSlot = -1;
+            }
+            // Le combo subi ne continue que tant qu'on reste « étourdi ».
+            if (state != FighterState.Hitstun && state != FighterState.GuardBroken) ComboHitsTaken = 0;
         }
 
+        /// <summary>Applique un coup reçu (API P0). <paramref name="fromAttackerDir"/> : direction unitaire attaquant → défenseur.</summary>
+        public HitOutcome ReceiveHit(float damage, Planar fromAttackerDir, float knockbackSpeed) =>
+            ReceiveHit(new HitInfo { Damage = damage, Knockback = knockbackSpeed }, fromAttackerDir);
+
         /// <summary>Applique un coup reçu. <paramref name="fromAttackerDir"/> : direction unitaire attaquant → défenseur.</summary>
-        public HitOutcome ReceiveHit(float damage, Planar fromAttackerDir, float knockbackSpeed)
+        public HitOutcome ReceiveHit(in HitInfo hit, Planar fromAttackerDir)
         {
-            if (!IsAlive) return HitOutcome.Miss;
+            LastHitDamage = 0f;
+            LastHitComboIndex = 0;
+            if (!IsAlive || IsInvulnerable || InCinematic) return HitOutcome.Miss;
 
             bool facingAttacker = Planar.Dot(Facing, -fromAttackerDir) > 0f;
-            if (State == FighterState.Guard && facingAttacker)
+            if (State == FighterState.Guard && facingAttacker && !hit.Unblockable)
             {
-                Hp = Math.Max(0f, Hp - damage * Stats.GuardDamageFactor);
+                if (_guardPressedAgo <= Stats.PerfectGuardWindow + 1e-4f)
+                {
+                    AddEnergy(Stats.EnergyOnPerfectGuard);
+                    PerfectGuards++;
+                    HitsBlocked++;
+                    return HitOutcome.PerfectGuard;
+                }
+
+                float pierce = Clamp(hit.GuardPierce, 0f, 1f);
+                float factor = Stats.GuardDamageFactor + (1f - Stats.GuardDamageFactor) * pierce;
+                float blocked = hit.Damage * factor;
+                ApplyDamage(blocked);
+                LastHitDamage = blocked;
                 _knockback = fromAttackerDir * Stats.GuardPushback;
                 HitsBlocked++;
+                AddEnergy(Stats.EnergyOnBlockTaken);
+                GainUltimate(blocked * Stats.UltimatePerDamageTaken);
                 if (Hp <= 0f) { Enter(FighterState.Dead); return HitOutcome.Killed; }
+
+                GuardGauge += (hit.Damage + hit.GuardFill) * Stats.GuardFillPerDamage;
+                if (GuardGauge >= Stats.GuardGaugeMax)
+                {
+                    GuardGauge = 0f;
+                    GuardBreaksSuffered++;
+                    Enter(FighterState.GuardBroken);
+                    return HitOutcome.GuardBroken;
+                }
                 return HitOutcome.Blocked;
             }
 
-            Hp = Math.Max(0f, Hp - damage);
-            _knockback = fromAttackerDir * knockbackSpeed;
+            int n = (State == FighterState.Hitstun || State == FighterState.GuardBroken) ? ComboHitsTaken + 1 : 1;
+            float scale = hit.Unscaled ? 1f : ComboScale(n);
+            float dmg = hit.Damage * scale;
+            ApplyDamage(dmg);
+            LastHitDamage = dmg;
+            LastHitComboIndex = n;
+            _knockback = fromAttackerDir * hit.Knockback;
             HitsTaken++;
+            AddEnergy(Stats.EnergyOnHitTaken);
+            GainUltimate(dmg * Stats.UltimatePerDamageTaken);
             if (Hp <= 0f) { Enter(FighterState.Dead); return HitOutcome.Killed; }
-            Enter(FighterState.Hitstun);
+
+            // Coupure anti-boucle : au-delà du seuil, la touche projette au sol (invulnérable), le combo s'arrête.
+            if (hit.Knockdown || n >= Stats.ComboCutoffHits) EnterKnockdown();
+            else
+            {
+                Enter(FighterState.Hitstun);
+                ComboHitsTaken = n;
+                _stunDuration = Stats.HitstunDuration;
+            }
             return HitOutcome.Hit;
         }
 
-        public void RegisterLanded(HitOutcome outcome, float damage)
+        /// <summary>Multiplicateur de dégâts de la n-ième touche d'un combo (1 = première).</summary>
+        public float ComboScale(int n) =>
+            Math.Max(Stats.ComboMinScale, 1f - Stats.ComboDecayPerHit * Math.Max(0, n - 1));
+
+        /// <summary>Étourdit sans dégâts (attaquant repoussé par une garde parfaite).</summary>
+        public void Stagger(float seconds, Planar push)
         {
-            if (outcome == HitOutcome.Miss) return;
-            HitsLanded++;
-            DamageDealt += outcome == HitOutcome.Blocked ? damage * Stats.GuardDamageFactor : damage;
+            if (!IsAlive || InCinematic) return;
+            _knockback = push;
+            Enter(FighterState.Hitstun);
+            _stunDuration = seconds;
         }
+
+        /// <summary>Enregistre un coup porté (dégâts réellement appliqués, rang de la touche dans le combo du défenseur).</summary>
+        public void RegisterLanded(HitOutcome outcome, float damageApplied, int defenderComboHits = 1, bool fromUltimate = false)
+        {
+            if (outcome == HitOutcome.Miss || outcome == HitOutcome.PerfectGuard) return;
+            HitsLanded++;
+            DamageDealt += damageApplied;
+            if (outcome == HitOutcome.Hit || outcome == HitOutcome.Killed)
+            {
+                AddEnergy(Stats.EnergyOnHitDealt);
+                if (defenderComboHits <= 1) EndCombo();
+                ComboCount = Math.Max(1, defenderComboHits);
+                ComboDamage += damageApplied;
+            }
+            else AddEnergy(Stats.EnergyOnBlockDealt);
+            if (!fromUltimate) GainUltimate(damageApplied * Stats.UltimatePerDamageDealt);
+        }
+
+        /// <summary>Clôt le combo en cours (appelé par le match quand la victime redevient libre).</summary>
+        public void EndCombo()
+        {
+            if (ComboCount <= 0) return;
+            LastComboHits = ComboCount;
+            LastComboDamage = ComboDamage;
+            LastComboRank = ComboRanks.Evaluate(ComboCount, ComboDamage);
+            if (ComboCount > BestComboHits) BestComboHits = ComboCount;
+            if (LastComboRank > BestComboRank) BestComboRank = LastComboRank;
+            if (ComboCount >= 2 && EventSink != null)
+                EventSink.Add(new MatchEvent
+                {
+                    Type = MatchEventType.ComboEnded, Fighter = Slot, Target = Slot >= 0 ? 1 - Slot : -1,
+                    Amount = ComboDamage, Hits = ComboCount, Rank = LastComboRank, Position = Position, Slot = -1,
+                });
+            ComboCount = 0;
+            ComboDamage = 0f;
+        }
+
+        // --- Ultime : cinématique pilotée par MatchModel ---
+
+        internal void BeginCinematicOwner(TechniqueDef ultimate)
+        {
+            Enter(FighterState.Ultimate);
+            ActiveTechnique = ultimate;
+            ActiveTechniqueSlot = UltimateSlot;
+            Phase = AttackPhase.Active;
+            InCinematic = true;
+            _knockback = Planar.Zero;
+            Freeze();
+        }
+
+        internal void BeginCinematicVictim()
+        {
+            Enter(FighterState.Hitstun);
+            _stunDuration = float.MaxValue;
+            InCinematic = true;
+            _knockback = Planar.Zero;
+            Freeze();
+        }
+
+        internal void EndCinematicOwner()
+        {
+            InCinematic = false;
+            UltimatesLanded++;
+            Enter(FighterState.Neutral);
+        }
+
+        /// <summary>
+        /// Dégâts de l'ultime en fin de cinématique : imblocables, non dégressifs, mais un ultime ne tue jamais
+        /// un combattant qui était à PV pleins (il reste au moins 1 PV). Projette au sol.
+        /// </summary>
+        internal HitOutcome ApplyUltimateHit(float damage, Planar fromAttackerDir, float knockback)
+        {
+            InCinematic = false;
+            LastHitDamage = 0f;
+            LastHitComboIndex = 0;
+            if (!IsAlive) return HitOutcome.Miss;
+            int n = (State == FighterState.Hitstun || State == FighterState.GuardBroken) ? ComboHitsTaken + 1 : 1;
+            float dmg = damage;
+            if (Hp >= Stats.MaxHp - 1e-3f) dmg = Math.Min(dmg, Hp - 1f);
+            dmg = Math.Max(0f, dmg);
+            ApplyDamage(dmg);
+            LastHitDamage = dmg;
+            LastHitComboIndex = n;
+            HitsTaken++;
+            GainUltimate(dmg * Stats.UltimatePerDamageTaken);
+            _knockback = fromAttackerDir * knockback;
+            if (Hp <= 0f) { Enter(FighterState.Dead); return HitOutcome.Killed; }
+            EnterKnockdown();
+            return HitOutcome.Hit;
+        }
+
+        /// <summary>Annule la vitesse et les signaux du tick (combattant gelé par une cinématique).</summary>
+        internal void Freeze()
+        {
+            Velocity = Planar.Zero;
+            HitWindowOpened = false;
+            TechniqueWindowOpened = false;
+            TeleportedThisTick = false;
+        }
+
+        void ApplyDamage(float dmg)
+        {
+            Hp = Math.Max(0f, Hp - dmg);
+            CheckPhaseTwo();
+        }
+
+        void CheckPhaseTwo()
+        {
+            if (Stats.BossPhases >= 2 && !PhaseTwoReached && Hp > 0f && Hp < Stats.MaxHp * Stats.PhaseTwoHpRatio)
+            {
+                PhaseTwoReached = true;
+                Emit(MatchEventType.PhaseTwo);
+            }
+        }
+
+        void AddEnergy(float amount) => Energy = Clamp(Energy + amount, 0f, Stats.EnergyMax);
+
+        void GainUltimate(float bars)
+        {
+            if (bars <= 0f || !IsAlive) return;
+            if (Hp < Stats.MaxHp * Stats.LastStandHpRatio) bars *= 1f + Stats.LastStandUltimateBonus;
+            UltimateGauge = Math.Min(UltimateBarsMax, UltimateGauge + bars);
+        }
+
+        void Emit(MatchEventType type, string techniqueId = null, int slot = -1, Planar? position = null, float amount = 0f)
+        {
+            if (EventSink == null) return;
+            EventSink.Add(new MatchEvent
+            {
+                Type = type, Fighter = Slot, Target = Slot >= 0 ? 1 - Slot : -1, TechniqueId = techniqueId,
+                Slot = slot, Position = position ?? Position, Amount = amount,
+            });
+        }
+
+        static float Clamp(float v, float min, float max) => v < min ? min : v > max ? max : v;
     }
 }

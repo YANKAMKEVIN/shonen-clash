@@ -1,6 +1,10 @@
 namespace ShonenClash.Core
 {
-    /// <summary>Réglages d'un combattant. Tout ce qui s'équilibre vit ici, pas dans le code des états.</summary>
+    /// <summary>
+    /// Réglages d'un combattant. Tout ce qui s'équilibre vit ici, pas dans le code des états.
+    /// Durées en secondes, distances en mètres, vitesses en m/s. Les valeurs par défaut sont celles du Polyvalent ;
+    /// <see cref="Roster"/> les ajuste par archétype.
+    /// </summary>
     [System.Serializable]
     public class FighterStats
     {
@@ -37,6 +41,94 @@ namespace ShonenClash.Core
 
         /// <summary>Mémoire des appuis quand l'action n'est pas possible tout de suite.</summary>
         public float InputBufferSeconds = 0.18f;
+
+        // --- Coup lourd (maintien d'ATK) ---
+
+        /// <summary>Durée de maintien d'ATK qui déclenche le coup lourd.</summary>
+        public float HeavyHoldSeconds = 0.25f;
+        public AttackStep HeavyAttack = new AttackStep
+        {
+            Startup = 0.34f, Active = 0.10f, Recovery = 0.45f, Damage = 80f, Lunge = 3.5f, Knockback = 7f,
+            GuardPierce = 0.3f, GuardFill = 40f, Knockdown = true,
+        };
+
+        // --- Énergie (0 à EnergyMax) ---
+
+        public float EnergyMax = 100f;
+        public float EnergyStart = 20f;
+        /// <summary>Régénération lente au repos (état neutre).</summary>
+        public float EnergyRegenPerSecond = 2.5f;
+        public float EnergyOnHitDealt = 5f;
+        public float EnergyOnHitTaken = 4f;
+        public float EnergyOnBlockDealt = 2f;
+        public float EnergyOnBlockTaken = 3f;
+        public float EnergyOnPerfectGuard = 15f;
+        /// <summary>Multiplicateur des coûts en énergie des techniques (Technique : réduit).</summary>
+        public float TechniqueCostFactor = 1f;
+
+        // --- Jauge d'ultime (0 à 3 barres) ---
+
+        /// <summary>Barres gagnées par point de dégât infligé (hors ultime).</summary>
+        public float UltimatePerDamageDealt = 0.0035f;
+        /// <summary>Barres gagnées par point de dégât reçu.</summary>
+        public float UltimatePerDamageTaken = 0.0025f;
+        /// <summary>« Dernier souffle » : sous ce ratio de PV, les gains d'ultime sont majorés.</summary>
+        public float LastStandHpRatio = 0.25f;
+        public float LastStandUltimateBonus = 0.25f;
+
+        // --- Garde ---
+
+        public float GuardGaugeMax = 100f;
+        /// <summary>Remplissage de la jauge de garde par point de dégât bloqué (Lourd : plus faible = garde solide).</summary>
+        public float GuardFillPerDamage = 0.6f;
+        /// <summary>Régénération de la jauge de garde, uniquement hors blocage.</summary>
+        public float GuardGaugeRegenPerSecond = 20f;
+        public float GuardBreakStunSeconds = 1.5f;
+        /// <summary>Fenêtre de garde parfaite après le début du maintien de la garde.</summary>
+        public float PerfectGuardWindow = 0.12f;
+        /// <summary>Recul imposé à l'attaquant au corps à corps sur garde parfaite.</summary>
+        public float PerfectGuardPushback = 6f;
+        /// <summary>Étourdissement de l'attaquant au corps à corps sur garde parfaite (fenêtre de contre).</summary>
+        public float PerfectGuardStagger = 0.3f;
+
+        // --- Projection au sol ---
+
+        public float KnockdownSeconds = 1.0f;
+        public float GetUpInvulnerableSeconds = 0.2f;
+        /// <summary>Remontée rapide (dash au sol) possible après ce délai, contre de l'énergie.</summary>
+        public float QuickRiseMinSeconds = 0.3f;
+        public float QuickRiseEnergyCost = 10f;
+
+        // --- Substitution ---
+
+        public float SubstituteEnergyCost = 25f;
+        public float SubstituteSeconds = 0.25f;
+        public float SubstituteInvulnerableSeconds = 0.4f;
+        /// <summary>Distance derrière l'adversaire où l'on réapparaît.</summary>
+        public float SubstituteBehindDistance = 1.4f;
+
+        // --- Combos ---
+
+        /// <summary>Perte de dégâts par touche au-delà de la première (dégressivité).</summary>
+        public float ComboDecayPerHit = 0.07f;
+        public float ComboMinScale = 0.35f;
+        /// <summary>À cette touche du combo, le défenseur est projeté au sol (coupure anti-boucle).</summary>
+        public int ComboCutoffHits = 10;
+
+        // --- Boss ---
+
+        /// <summary>1 = combattant normal, 2 = boss à deux phases.</summary>
+        public int BossPhases = 1;
+        /// <summary>Ratio de PV sous lequel la phase 2 commence.</summary>
+        public float PhaseTwoHpRatio = 0.5f;
+
+        /// <summary>Copie profonde (le tableau de la chaîne légère est dupliqué).</summary>
+        public FighterStats Clone()
+        {
+            var copy = (FighterStats)MemberwiseClone();
+            copy.LightChain = (AttackStep[])LightChain.Clone();
+            return copy;
+        }
     }
 
     [System.Serializable]
@@ -50,6 +142,12 @@ namespace ShonenClash.Core
         public float Lunge;
         /// <summary>Vitesse de recul imposée au défenseur touché (m/s).</summary>
         public float Knockback;
+        /// <summary>Part de la réduction de garde ignorée (0 à 1).</summary>
+        public float GuardPierce;
+        /// <summary>Remplissage supplémentaire de la jauge de garde.</summary>
+        public float GuardFill;
+        /// <summary>Projette au sol au lieu d'un hitstun.</summary>
+        public bool Knockdown;
 
         public float Total => Startup + Active + Recovery;
     }

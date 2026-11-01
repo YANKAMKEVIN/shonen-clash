@@ -1,0 +1,294 @@
+using System;
+using System.Collections.Generic;
+
+namespace ShonenClash.Core
+{
+    /// <summary>
+    /// Roster V1 (GDD 4.2) : 9 personnages jouables + 2 boss créés pour le jeu. Valeurs d'équilibrage initiales,
+    /// à régler en playtest. Les noms de techniques sont des références de travail.
+    /// Les fiches et techniques sont partagées : ne pas les modifier (utiliser <see cref="CharacterData.CreateFighter"/>
+    /// et <see cref="TechniqueDef"/> clonés si le mode histoire doit les altérer).
+    /// </summary>
+    public static class Roster
+    {
+        public const string Kevin = "kevin";
+        public const string Goku = "goku";
+        public const string Vegeta = "vegeta";
+        public const string Naruto = "naruto";
+        public const string Gaara = "gaara";
+        public const string Ichigo = "ichigo";
+        public const string Byakuya = "byakuya";
+        public const string Luffy = "luffy";
+        public const string Zoro = "zoro";
+        public const string GardienNoyau = "gardien_noyau";
+        public const string OmbreNoyau = "ombre_noyau";
+
+        static readonly CharacterData[] _playable;
+        static readonly CharacterData[] _bosses;
+        static readonly CharacterData[] _all;
+        static readonly Dictionary<string, CharacterData> _byId = new Dictionary<string, CharacterData>();
+        static readonly Dictionary<string, TechniqueDef> _techniques = new Dictionary<string, TechniqueDef>();
+        static readonly List<TechniqueDef> _techniqueList = new List<TechniqueDef>();
+
+        /// <summary>Les 9 personnages jouables, dans l'ordre de la sélection.</summary>
+        public static IReadOnlyList<CharacterData> Playable => _playable;
+        /// <summary>Les 2 boss (histoire).</summary>
+        public static IReadOnlyList<CharacterData> Bosses => _bosses;
+        /// <summary>Jouables puis boss.</summary>
+        public static IReadOnlyList<CharacterData> All => _all;
+        /// <summary>Toutes les techniques et ultimes du roster.</summary>
+        public static IReadOnlyList<TechniqueDef> Techniques => _techniqueList;
+
+        public static CharacterData Get(string id)
+        {
+            if (id != null && _byId.TryGetValue(id, out var c)) return c;
+            throw new KeyNotFoundException($"Personnage inconnu : {id}");
+        }
+
+        public static bool TryGet(string id, out CharacterData data)
+        {
+            data = null;
+            return id != null && _byId.TryGetValue(id, out data);
+        }
+
+        /// <summary>Technique par id (<c>goku_t1</c>, <c>noyau_tir</c>…), null si inconnue.</summary>
+        public static TechniqueDef FindTechnique(string id) =>
+            id != null && _techniques.TryGetValue(id, out var t) ? t : null;
+
+        /// <summary>Couleur d'énergie de référence d'un univers.</summary>
+        public static RgbColor UniverseColor(Universe u)
+        {
+            switch (u)
+            {
+                case Universe.DragonBall: return new RgbColor(1f, 0.85f, 0.25f);
+                case Universe.Naruto: return new RgbColor(0.3f, 0.9f, 0.45f);
+                case Universe.Bleach: return new RgbColor(0.35f, 0.6f, 1f);
+                case Universe.OnePiece: return new RgbColor(1f, 0.42f, 0.2f);
+                default: return new RgbColor(0.62f, 0.35f, 1f);
+            }
+        }
+
+        /// <summary>
+        /// Réglages de base d'un archétype.
+        /// Rapide : vitesse, dash moins cher, chaîne de 4 coups plus légers.
+        /// Lourd : PV, dégâts, garde solide (jauge qui se remplit moins vite), lourd qui brise mieux.
+        /// Zoneur : énergie abondante pour les tirs, corps à corps faible.
+        /// Technique : coûts de technique réduits, substitution et remontée moins chères.
+        /// </summary>
+        public static FighterStats StatsFor(Archetype archetype)
+        {
+            var s = new FighterStats();
+            switch (archetype)
+            {
+                case Archetype.Rapide:
+                    s.MaxHp = 920f;
+                    s.MoveSpeed = 5.8f;
+                    s.DashSpeed = 16f;
+                    s.DashCooldown = 0.1f;
+                    s.DashStaminaCost = 25f;
+                    s.StaminaRegenPerSecond = 32f;
+                    s.LightChain = new[]
+                    {
+                        Step(0.10f, 0.07f, 0.22f, 22f, 2.2f, 2.5f),
+                        Step(0.10f, 0.07f, 0.22f, 22f, 2.2f, 2.5f),
+                        Step(0.10f, 0.07f, 0.24f, 24f, 2.2f, 2.5f),
+                        Step(0.13f, 0.09f, 0.36f, 46f, 3.2f, 6f),
+                    };
+                    s.HeavyAttack = Heavy(0.30f, 0.09f, 0.42f, 70f, 4f, 7f, 0.25f, 35f);
+                    break;
+
+                case Archetype.Lourd:
+                    s.MaxHp = 1150f;
+                    s.MoveSpeed = 4.4f;
+                    s.DashSpeed = 12.5f;
+                    s.DashStaminaCost = 40f;
+                    s.LightChain = new[]
+                    {
+                        Step(0.14f, 0.09f, 0.30f, 30f, 2.0f, 3f),
+                        Step(0.14f, 0.09f, 0.30f, 30f, 2.0f, 3f),
+                        Step(0.18f, 0.11f, 0.48f, 66f, 3.0f, 7f),
+                    };
+                    s.HeavyAttack = Heavy(0.38f, 0.11f, 0.50f, 105f, 3.5f, 8f, 0.4f, 60f);
+                    s.GuardFillPerDamage = 0.4f;
+                    s.GuardDamageFactor = 0.25f;
+                    break;
+
+                case Archetype.Zoneur:
+                    s.MaxHp = 950f;
+                    s.MoveSpeed = 4.8f;
+                    s.AttackReach = 2.2f;
+                    s.LightChain = new[]
+                    {
+                        Step(0.13f, 0.08f, 0.28f, 20f, 1.8f, 2.5f),
+                        Step(0.13f, 0.08f, 0.28f, 20f, 1.8f, 2.5f),
+                        Step(0.17f, 0.10f, 0.44f, 44f, 2.5f, 5.5f),
+                    };
+                    s.HeavyAttack = Heavy(0.36f, 0.10f, 0.48f, 65f, 3f, 6.5f, 0.25f, 30f);
+                    s.EnergyStart = 30f;
+                    s.EnergyRegenPerSecond = 3.5f;
+                    break;
+
+                case Archetype.Technique:
+                    s.MaxHp = 980f;
+                    s.TechniqueCostFactor = 0.8f;
+                    s.SubstituteEnergyCost = 15f;
+                    s.QuickRiseEnergyCost = 6f;
+                    s.EnergyOnHitDealt = 6f;
+                    break;
+            }
+            return s;
+        }
+
+        static AttackStep Step(float startup, float active, float recovery, float damage, float lunge, float knockback) =>
+            new AttackStep { Startup = startup, Active = active, Recovery = recovery, Damage = damage, Lunge = lunge, Knockback = knockback };
+
+        static AttackStep Heavy(float startup, float active, float recovery, float damage, float lunge, float knockback, float pierce, float fill) =>
+            new AttackStep
+            {
+                Startup = startup, Active = active, Recovery = recovery, Damage = damage, Lunge = lunge, Knockback = knockback,
+                GuardPierce = pierce, GuardFill = fill, Knockdown = true,
+            };
+
+        static TechniqueDef Projectile(string id, string name, float cost, float startup, float damage, float range, float speed, float radius,
+            float knockback, float pierce = 0f, float fill = 0f, bool knockdown = false, float active = 0.1f, float recovery = 0.4f) =>
+            Register(new TechniqueDef
+            {
+                Id = id, DisplayName = name, Kind = TechniqueKind.Projectile, EnergyCost = cost, Startup = startup, Active = active,
+                Recovery = recovery, Damage = damage, Range = range, Speed = speed, Radius = radius, Knockback = knockback,
+                GuardPierce = pierce, GuardFill = fill, Knockdown = knockdown,
+            });
+
+        static TechniqueDef Zone(string id, string name, float cost, float delay, float damage, float radius, float knockback,
+            float pierce = 0f, float fill = 0f, bool knockdown = false, float active = 0.12f, float recovery = 0.45f) =>
+            Register(new TechniqueDef
+            {
+                Id = id, DisplayName = name, Kind = TechniqueKind.Zone, EnergyCost = cost, Startup = delay, Active = active,
+                Recovery = recovery, Damage = damage, Range = radius, Speed = 0f, Radius = radius, Knockback = knockback,
+                GuardPierce = pierce, GuardFill = fill, Knockdown = knockdown,
+            });
+
+        static TechniqueDef Rush(string id, string name, float cost, float startup, float damage, float range, float speed, float knockback,
+            float pierce = 0f, float fill = 0f, bool knockdown = false, bool teleport = false, float active = 0.1f, float recovery = 0.4f) =>
+            Register(new TechniqueDef
+            {
+                Id = id, DisplayName = name, Kind = TechniqueKind.Rush, EnergyCost = cost, Startup = startup, Active = active,
+                Recovery = recovery, Damage = damage, Range = range, Speed = speed, Radius = 0.5f, Knockback = knockback,
+                GuardPierce = pierce, GuardFill = fill, Knockdown = knockdown, Teleport = teleport,
+            });
+
+        static TechniqueDef Ulti(string id, string name, TechniqueKind kind, float startup, float damage, float range, float speed,
+            float radius, bool teleport = false, float cinematic = 3.5f) =>
+            Register(new TechniqueDef
+            {
+                Id = id, DisplayName = name, Kind = kind, EnergyCost = 0f, Startup = startup, Active = 0.12f, Recovery = 0.6f,
+                Damage = damage, Range = range, Speed = speed, Radius = radius, Knockback = 8f, Knockdown = true,
+                Teleport = teleport, IsUltimate = true, CinematicSeconds = cinematic,
+            });
+
+        static TechniqueDef Register(TechniqueDef t)
+        {
+            _techniques.Add(t.Id, t);
+            _techniqueList.Add(t);
+            return t;
+        }
+
+        static CharacterData Make(string id, string name, Universe u, Archetype a, TechniqueDef t1, TechniqueDef t2, TechniqueDef ulti,
+            RgbColor color, FighterStats stats = null, bool boss = false)
+        {
+            var c = new CharacterData
+            {
+                Id = id, DisplayName = name, Universe = u, Archetype = a, Stats = stats ?? StatsFor(a),
+                Technique1 = t1, Technique2 = t2, Technique3 = null, Ultimate = ulti, EnergyColor = color, IsBoss = boss,
+            };
+            _byId.Add(id, c);
+            return c;
+        }
+
+        static Roster()
+        {
+            // Héros : techniques de départ du mode histoire (remplaçables via FighterModel.SetTechnique).
+            var kevin = Make(Kevin, "Kevin Hoshino", Universe.Original, Archetype.Polyvalent,
+                Projectile("noyau_tir", "Tir de Noyau", 25f, 0.22f, 70f, 14f, 18f, 0.4f, 4f, recovery: 0.35f),
+                Rush("noyau_frappe", "Frappe convertie", 30f, 0.30f, 95f, 7f, 20f, 6f, pierce: 0.2f, fill: 20f),
+                Ulti("kevin_ulti", "Éclat de Noyau", TechniqueKind.Rush, 0.45f, 320f, 6f, 22f, 0.5f),
+                new RgbColor(0.62f, 0.35f, 1f));
+
+            var goku = Make(Goku, "Goku", Universe.DragonBall, Archetype.Rapide,
+                Projectile("goku_t1", "Kaméhaméha", 35f, 0.40f, 110f, 16f, 22f, 0.6f, 6f),
+                Rush("goku_t2", "Téléportation + coup", 30f, 0.20f, 80f, 9f, 30f, 5f, teleport: true, recovery: 0.35f),
+                Ulti("goku_ulti", "Kaméhaméha amplifié", TechniqueKind.Projectile, 0.60f, 340f, 18f, 26f, 0.9f),
+                new RgbColor(1f, 0.85f, 0.25f));
+
+            var vegeta = Make(Vegeta, "Vegeta", Universe.DragonBall, Archetype.Lourd,
+                Projectile("vegeta_t1", "Big Bang Attack", 35f, 0.35f, 120f, 14f, 17f, 0.7f, 7f, knockdown: true, recovery: 0.45f),
+                Projectile("vegeta_t2", "Galick Gun", 40f, 0.45f, 130f, 16f, 24f, 0.6f, 6f, recovery: 0.45f),
+                Ulti("vegeta_ulti", "Final Flash", TechniqueKind.Projectile, 0.70f, 360f, 18f, 24f, 1.0f),
+                new RgbColor(0.35f, 0.55f, 1f));
+
+            var naruto = Make(Naruto, "Naruto", Universe.Naruto, Archetype.Technique,
+                Zone("naruto_t1", "Multiclonage : assaut", 30f, 0.35f, 90f, 3.2f, 5f, fill: 20f),
+                Rush("naruto_t2", "Rasengan", 35f, 0.30f, 115f, 6f, 18f, 8f, pierce: 0.3f, knockdown: true),
+                Ulti("naruto_ulti", "Rasenshuriken", TechniqueKind.Projectile, 0.60f, 340f, 16f, 18f, 1.0f),
+                new RgbColor(0.3f, 0.9f, 0.45f));
+
+            var gaara = Make(Gaara, "Gaara", Universe.Naruto, Archetype.Zoneur,
+                Projectile("gaara_t1", "Sable offensif", 25f, 0.30f, 85f, 15f, 15f, 0.7f, 3f, fill: 20f, recovery: 0.35f),
+                Zone("gaara_t2", "Tsunami de sable", 40f, 0.50f, 120f, 4.5f, 7f, pierce: 0.3f, knockdown: true),
+                Ulti("gaara_ulti", "Funérailles du désert", TechniqueKind.Zone, 0.70f, 330f, 6f, 0f, 6f),
+                new RgbColor(0.6f, 0.85f, 0.4f));
+
+            var ichigo = Make(Ichigo, "Ichigo", Universe.Bleach, Archetype.Rapide,
+                Projectile("ichigo_t1", "Getsuga Tenshō", 30f, 0.30f, 100f, 14f, 24f, 0.6f, 5f, pierce: 0.2f),
+                Rush("ichigo_t2", "Shunpo + coup", 30f, 0.20f, 85f, 9f, 30f, 5f, teleport: true, recovery: 0.35f),
+                Ulti("ichigo_ulti", "Mugetsu", TechniqueKind.Rush, 0.50f, 360f, 9f, 30f, 0.5f, teleport: true),
+                new RgbColor(0.35f, 0.6f, 1f));
+
+            var byakuya = Make(Byakuya, "Byakuya", Universe.Bleach, Archetype.Zoneur,
+                Projectile("byakuya_t1", "Senbonzakura", 30f, 0.35f, 95f, 16f, 14f, 0.9f, 3f, fill: 25f, recovery: 0.35f),
+                Projectile("byakuya_t2", "Kidō : Byakurai", 25f, 0.25f, 90f, 18f, 30f, 0.3f, 4f, pierce: 0.2f, active: 0.08f, recovery: 0.3f),
+                Ulti("byakuya_ulti", "Senbonzakura Kageyoshi", TechniqueKind.Zone, 0.60f, 330f, 6.5f, 0f, 6.5f),
+                new RgbColor(0.55f, 0.7f, 1f));
+
+            var luffy = Make(Luffy, "Luffy", Universe.OnePiece, Archetype.Lourd,
+                Projectile("luffy_t1", "Pistol", 25f, 0.25f, 85f, 8f, 28f, 0.5f, 6f, recovery: 0.35f),
+                Zone("luffy_t2", "Gatling", 35f, 0.30f, 110f, 3f, 5f, fill: 30f),
+                Ulti("luffy_ulti", "Gear Fourth : Kong Gun", TechniqueKind.Rush, 0.55f, 370f, 7f, 22f, 0.5f),
+                new RgbColor(1f, 0.42f, 0.2f));
+
+            var zoro = Make(Zoro, "Zoro", Universe.OnePiece, Archetype.Technique,
+                Rush("zoro_t1", "Oni Giri", 30f, 0.25f, 100f, 7f, 24f, 6f, pierce: 0.35f, fill: 25f),
+                Zone("zoro_t2", "Tatsumaki", 35f, 0.40f, 110f, 3.5f, 8f, knockdown: true),
+                Ulti("zoro_ulti", "Asura", TechniqueKind.Rush, 0.50f, 360f, 6f, 22f, 0.5f),
+                new RgbColor(0.95f, 0.35f, 0.25f));
+
+            // Boss : barre de vie en deux phases (FighterModel.PhaseTwoReached sous 50 % de PV).
+            var gardienStats = StatsFor(Archetype.Lourd);
+            gardienStats.MaxHp = 1500f;
+            gardienStats.BossPhases = 2;
+            gardienStats.PhaseTwoHpRatio = 0.5f;
+            var gardien = Make(GardienNoyau, "Gardien du Noyau", Universe.Original, Archetype.Lourd,
+                Zone("gardien_noyau_t1", "Onde du Gardien", 35f, 0.60f, 120f, 4f, 7f, knockdown: true),
+                Projectile("gardien_noyau_t2", "Éclat de pierre", 25f, 0.40f, 90f, 14f, 16f, 0.6f, 5f),
+                Ulti("gardien_noyau_ulti", "Effondrement du Noyau", TechniqueKind.Zone, 0.80f, 300f, 6f, 0f, 6f),
+                new RgbColor(0.7f, 0.45f, 1f), gardienStats, boss: true);
+
+            var ombreStats = StatsFor(Archetype.Polyvalent);
+            ombreStats.MaxHp = 1700f;
+            ombreStats.BossPhases = 2;
+            ombreStats.PhaseTwoHpRatio = 0.5f;
+            ombreStats.TechniqueCostFactor = 0.85f;
+            for (int i = 0; i < ombreStats.LightChain.Length; i++) ombreStats.LightChain[i].Damage *= 1.1f;
+            var ombre = Make(OmbreNoyau, "Ombre du Noyau", Universe.Original, Archetype.Polyvalent,
+                Projectile("ombre_noyau_t1", "Tir d'ombre", 25f, 0.25f, 85f, 15f, 22f, 0.45f, 4f),
+                Rush("ombre_noyau_t2", "Pas de l'ombre", 30f, 0.25f, 95f, 10f, 28f, 6f, teleport: true),
+                Ulti("ombre_noyau_ulti", "Éclipse du Noyau", TechniqueKind.Projectile, 0.65f, 350f, 18f, 24f, 1.0f),
+                new RgbColor(0.4f, 0.15f, 0.6f), ombreStats, boss: true);
+
+            _playable = new[] { kevin, goku, vegeta, naruto, gaara, ichigo, byakuya, luffy, zoro };
+            _bosses = new[] { gardien, ombre };
+            _all = new CharacterData[_playable.Length + _bosses.Length];
+            Array.Copy(_playable, _all, _playable.Length);
+            Array.Copy(_bosses, 0, _all, _playable.Length, _bosses.Length);
+        }
+    }
+}
