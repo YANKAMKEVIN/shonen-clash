@@ -1,0 +1,167 @@
+using UnityEngine;
+
+namespace ShonenClash.Game.Visual
+{
+    /// <summary>
+    /// Préréglages de silhouette par identifiant de personnage du plan P1–P4 (minuscules, sans accent).
+    /// Rien d'officiel : couleurs, coiffures et accessoires évocateurs seulement. Chaque appel renvoie une copie modifiable.
+    /// </summary>
+    public static class CharacterLook
+    {
+        /// <summary>Tous les identifiants connus, dans l'ordre du roster puis les boss.</summary>
+        public static readonly string[] Ids =
+        {
+            "kevin", "goku", "vegeta", "naruto", "gaara", "ichigo", "byakuya", "luffy", "zoro", "gardien_noyau", "ombre_noyau",
+        };
+
+        /// <summary>Silhouette de l'identifiant demandé ; un identifiant inconnu donne un mannequin neutre.</summary>
+        public static MannequinLook ForId(string id)
+        {
+            switch (id)
+            {
+                case "kevin": return Kevin();
+                case "goku": return Goku();
+                case "vegeta": return Vegeta();
+                case "naruto": return Naruto();
+                case "gaara": return Gaara();
+                case "ichigo": return Ichigo();
+                case "byakuya": return Byakuya();
+                case "luffy": return Luffy();
+                case "zoro": return Zoro();
+                case "gardien_noyau": return GardienNoyau();
+                case "ombre_noyau": return OmbreNoyau();
+                default: return new MannequinLook { Id = id ?? "default" };
+            }
+        }
+
+        /// <summary>Comme <see cref="ForId(string)"/>, mais un identifiant inconnu prend <paramref name="fallbackOutfit"/> comme tenue.</summary>
+        public static MannequinLook ForId(string id, Color fallbackOutfit)
+        {
+            var look = ForId(id);
+            if (System.Array.IndexOf(Ids, id) < 0)
+            {
+                look.Outfit = fallbackOutfit;
+                look.Pants = Color.Lerp(fallbackOutfit, Color.black, 0.45f);
+                look.Accent = Color.Lerp(fallbackOutfit, Color.white, 0.55f);
+                look.Accessories = MannequinAccessory.Trim;
+            }
+            return look;
+        }
+
+        static Color C(float r, float g, float b) => new Color(r, g, b);
+
+        // Héros : cheveux en pointes violet sombre, tenue noire à liseré violet.
+        static MannequinLook Kevin() => new MannequinLook
+        {
+            Id = "kevin", Height = 1.78f, Build = 1.0f,
+            Hair = HairStyle.Spiky, HairScale = 1.2f, Sleeves = SleeveStyle.Short,
+            Accessories = MannequinAccessory.Trim | MannequinAccessory.Scarf,
+            HairColor = C(0.24f, 0.09f, 0.38f), Outfit = C(0.09f, 0.09f, 0.13f), Pants = C(0.07f, 0.07f, 0.1f),
+            Accent = C(0.62f, 0.25f, 1f), Accent2 = C(0.62f, 0.25f, 1f), Shoes = C(0.06f, 0.06f, 0.09f),
+            Eyes = C(0.45f, 0.2f, 0.8f), Trail = C(0.65f, 0.35f, 1f),
+        };
+
+        // Rapide : pointes dressées noires, tenue orange à ceinture et bottes bleues.
+        static MannequinLook Goku() => new MannequinLook
+        {
+            Id = "goku", Height = 1.75f, Build = 1.05f,
+            Hair = HairStyle.Spiky, HairScale = 1.35f, Sleeves = SleeveStyle.None,
+            Accessories = MannequinAccessory.Trim,
+            HairColor = C(0.05f, 0.05f, 0.07f), Outfit = C(1f, 0.46f, 0.05f), Pants = C(0.95f, 0.42f, 0.05f),
+            Accent = C(0.1f, 0.3f, 0.85f), Shoes = C(0.1f, 0.25f, 0.75f), Trail = C(1f, 0.85f, 0.3f),
+        };
+
+        // Lourd : plus petit et massif, pointes très hautes, combinaison bleue, gants et liserés blancs.
+        static MannequinLook Vegeta() => new MannequinLook
+        {
+            Id = "vegeta", Height = 1.68f, Build = 1.15f,
+            Hair = HairStyle.Spiky, HairScale = 1.8f, Sleeves = SleeveStyle.Long,
+            Accessories = MannequinAccessory.Trim | MannequinAccessory.Gloves,
+            HairColor = C(0.05f, 0.05f, 0.08f), Outfit = C(0.1f, 0.2f, 0.68f), Pants = C(0.1f, 0.2f, 0.68f),
+            Accent = C(0.95f, 0.95f, 0.9f), Shoes = C(0.92f, 0.92f, 0.88f), Trail = C(0.5f, 0.75f, 1f),
+        };
+
+        // Technique : cheveux blonds en pointes, tenue orange, bandeau sombre.
+        static MannequinLook Naruto() => new MannequinLook
+        {
+            Id = "naruto", Height = 1.7f, Build = 0.98f,
+            Hair = HairStyle.Spiky, HairScale = 1.0f, Sleeves = SleeveStyle.Long,
+            Accessories = MannequinAccessory.Headband | MannequinAccessory.Trim,
+            HairColor = C(0.98f, 0.84f, 0.2f), Outfit = C(1f, 0.5f, 0.1f), Pants = C(0.95f, 0.46f, 0.1f),
+            Accent = C(0.1f, 0.15f, 0.5f), Shoes = C(0.1f, 0.15f, 0.45f), Trail = C(0.4f, 0.9f, 0.3f),
+        };
+
+        // Zoneur : cheveux roux ébouriffés, long manteau terre, gourde de sable dans le dos.
+        static MannequinLook Gaara() => new MannequinLook
+        {
+            Id = "gaara", Height = 1.66f, Build = 0.9f,
+            Hair = HairStyle.Block, HairScale = 1.1f, Sleeves = SleeveStyle.Long,
+            Accessories = MannequinAccessory.GourdBack | MannequinAccessory.Trim,
+            Skin = C(0.95f, 0.8f, 0.7f), HairColor = C(0.72f, 0.14f, 0.08f), Outfit = C(0.4f, 0.28f, 0.22f), Pants = C(0.3f, 0.24f, 0.2f),
+            Accent = C(0.55f, 0.1f, 0.08f), Accent2 = C(0.86f, 0.72f, 0.46f), Shoes = C(0.2f, 0.16f, 0.14f), Eyes = C(0.1f, 0.1f, 0.1f),
+            Trail = C(0.9f, 0.75f, 0.45f),
+        };
+
+        // Rapide : pointes orange vif, tenue noire, grande lame dans le dos.
+        static MannequinLook Ichigo() => new MannequinLook
+        {
+            Id = "ichigo", Height = 1.8f, Build = 1.0f,
+            Hair = HairStyle.Spiky, HairScale = 1.1f, Sleeves = SleeveStyle.Long,
+            Accessories = MannequinAccessory.BladeBack | MannequinAccessory.Trim,
+            HairColor = C(1f, 0.52f, 0.12f), Outfit = C(0.07f, 0.07f, 0.09f), Pants = C(0.06f, 0.06f, 0.08f),
+            Accent = C(0.92f, 0.92f, 0.96f), Shoes = C(0.05f, 0.05f, 0.07f), Trail = C(0.3f, 0.6f, 1f),
+        };
+
+        // Zoneur : longs cheveux noirs, tenue sombre, écharpe claire, katana en main.
+        static MannequinLook Byakuya() => new MannequinLook
+        {
+            Id = "byakuya", Height = 1.82f, Build = 0.9f,
+            Hair = HairStyle.Long, HairScale = 1.0f, Sleeves = SleeveStyle.Long,
+            Accessories = MannequinAccessory.BladeHand | MannequinAccessory.Scarf | MannequinAccessory.Trim,
+            Skin = C(0.97f, 0.84f, 0.74f), HairColor = C(0.04f, 0.04f, 0.07f), Outfit = C(0.1f, 0.1f, 0.14f), Pants = C(0.08f, 0.08f, 0.11f),
+            Accent = C(0.95f, 0.95f, 0.98f), Shoes = C(0.9f, 0.9f, 0.92f), Trail = C(1f, 0.6f, 0.8f),
+        };
+
+        // Lourd : chapeau de paille, gilet rouge ouvert, short bleu, bras longs.
+        static MannequinLook Luffy() => new MannequinLook
+        {
+            Id = "luffy", Height = 1.72f, Build = 1.0f, ArmLength = 1.15f,
+            Hair = HairStyle.Block, HairScale = 1.0f, Sleeves = SleeveStyle.None,
+            Accessories = MannequinAccessory.StrawHat | MannequinAccessory.OpenVest,
+            HairColor = C(0.05f, 0.05f, 0.07f), Outfit = C(0.85f, 0.1f, 0.1f), Pants = C(0.2f, 0.3f, 0.6f),
+            Accent = C(0.8f, 0.08f, 0.08f), Accent2 = C(0.96f, 0.82f, 0.38f), Shoes = C(0.55f, 0.38f, 0.22f), Trail = C(1f, 0.45f, 0.3f),
+        };
+
+        // Technique : cheveux verts, tenue sombre à ceinture verte, trois lames à la hanche.
+        static MannequinLook Zoro() => new MannequinLook
+        {
+            Id = "zoro", Height = 1.82f, Build = 1.12f,
+            Hair = HairStyle.Block, HairScale = 1.0f, Sleeves = SleeveStyle.None,
+            Accessories = MannequinAccessory.TripleBlades | MannequinAccessory.OpenVest,
+            HairColor = C(0.25f, 0.68f, 0.28f), Outfit = C(0.14f, 0.28f, 0.2f), Pants = C(0.1f, 0.1f, 0.12f),
+            Accent = C(0.22f, 0.62f, 0.28f), Shoes = C(0.08f, 0.08f, 0.1f), Trail = C(0.4f, 0.9f, 0.5f),
+        };
+
+        // Boss : grand gabarit blanc cassé, émissif violet, cape courte, aucun cheveu.
+        static MannequinLook GardienNoyau() => new MannequinLook
+        {
+            Id = "gardien_noyau", Height = 2.0f, Build = 1.3f, ArmLength = 1.1f,
+            Hair = HairStyle.None, Sleeves = SleeveStyle.Long,
+            Accessories = MannequinAccessory.Trim | MannequinAccessory.Gloves | MannequinAccessory.ShortCape,
+            Skin = C(0.82f, 0.84f, 0.92f), Outfit = C(0.86f, 0.88f, 0.96f), Pants = C(0.8f, 0.82f, 0.92f),
+            Accent = C(0.6f, 0.4f, 1f), Accent2 = C(0.6f, 0.4f, 1f), Shoes = C(0.75f, 0.77f, 0.88f), Eyes = C(0.7f, 0.5f, 1f),
+            Glow = 1.2f, Trail = C(0.7f, 0.5f, 1f),
+        };
+
+        // Boss : presque noir, pointes dressées, liserés violets très lumineux.
+        static MannequinLook OmbreNoyau() => new MannequinLook
+        {
+            Id = "ombre_noyau", Height = 1.95f, Build = 1.2f, ArmLength = 1.08f,
+            Hair = HairStyle.Spiky, HairScale = 1.5f, Sleeves = SleeveStyle.Short,
+            Accessories = MannequinAccessory.Trim | MannequinAccessory.ShortCape,
+            Skin = C(0.12f, 0.1f, 0.18f), HairColor = C(0.07f, 0.05f, 0.12f), Outfit = C(0.06f, 0.05f, 0.1f), Pants = C(0.05f, 0.04f, 0.08f),
+            Accent = C(0.75f, 0.2f, 1f), Accent2 = C(0.75f, 0.2f, 1f), Shoes = C(0.05f, 0.04f, 0.08f), Eyes = C(0.9f, 0.4f, 1f),
+            Glow = 1.8f, Trail = C(0.8f, 0.3f, 1f),
+        };
+    }
+}
