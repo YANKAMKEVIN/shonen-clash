@@ -42,8 +42,30 @@ namespace ShonenClash.Game.Story
             box._lines = lines ?? Array.Empty<DialogueLine>();
             box._onFinished = onFinished;
             box.Build(root);
+            Current = box;
             box.NextLine();
             return box;
+        }
+
+        /// <summary>Boîte affichée (null sinon) ; sert à l'autotest d'histoire.</summary>
+        public static DialogueBox Current { get; private set; }
+
+        /// <summary>Index de la réplique affichée (0…), et nombre de répliques.</summary>
+        public int LineIndex => _index;
+        public int LineCount => _lines != null ? _lines.Count : 0;
+        public DialogueLine CurrentLine => _lines != null && _index >= 0 && _index < _lines.Count ? _lines[_index] : null;
+        public bool IsFinished => _finished;
+
+        /// <summary>Passe directement à la réplique suivante (ou termine le dialogue), sans attendre la machine à écrire.</summary>
+        public void AdvanceLine()
+        {
+            if (_finished) return;
+            NextLine();
+        }
+
+        void OnDestroy()
+        {
+            if (Current == this) Current = null;
         }
 
         void Build(RectTransform root)
