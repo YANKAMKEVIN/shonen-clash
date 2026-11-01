@@ -8,7 +8,7 @@ namespace ShonenClash.Game.Ui
     /// texture générée (disque + bloc blanc) pour que uGUI regroupe les images en peu de draw calls.
     /// Les textes utilisent la police intégrée LegacyRuntime.ttf.
     /// </summary>
-    public static class UiKit
+    public static class HudKit
     {
         static Texture2D _atlas;
         static Sprite _white, _circle, _ring;

@@ -51,39 +51,39 @@ namespace ShonenClash.Game.Ui
         {
             Vector2 anchor = _right ? new Vector2(1f, 1f) : new Vector2(0f, 1f);
             float sx = _right ? -1f : 1f;
-            Root = UiKit.Rect(parent, _right ? "PanelB" : "PanelA", anchor, Vector2.zero, new Vector2(900f, 200f));
+            Root = HudKit.Rect(parent, _right ? "PanelB" : "PanelA", anchor, Vector2.zero, new Vector2(900f, 200f));
             Color ui = _fighter != null ? _fighter.UiColor : Color.white;
             string name = _fighter != null ? _fighter.DisplayName : "?";
 
             // Portrait : pastille de couleur + initiale.
-            Image portrait = UiKit.Image(Root, "Portrait", ui, anchor, new Vector2(30f * sx, -26f), new Vector2(92f, 92f), UiKit.Circle);
-            UiKit.Image(portrait.transform, "Rim", new Color(0f, 0f, 0f, 0.6f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(92f, 92f), UiKit.Ring);
+            Image portrait = HudKit.Image(Root, "Portrait", ui, anchor, new Vector2(30f * sx, -26f), new Vector2(92f, 92f), HudKit.Circle);
+            HudKit.Image(portrait.transform, "Rim", new Color(0f, 0f, 0f, 0.6f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(92f, 92f), HudKit.Ring);
             string initial = string.IsNullOrEmpty(name) ? "?" : char.ToUpperInvariant(name[0]).ToString();
-            UiKit.Text(portrait.transform, "Initial", initial, 52, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(92f, 92f), null, true);
+            HudKit.Text(portrait.transform, "Initial", initial, 52, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(92f, 92f), null, true);
 
             float x0 = 138f * sx;
             // PV : traînée claire derrière le remplissage.
-            _hp = UiKit.Bar(Root, "HP", anchor, new Vector2(x0, -30f), new Vector2(680f, 36f), ui, !_right);
-            _hpTrail = UiKit.Image(_hp.transform.parent, "HP_Trail", new Color(1f, 0.95f, 0.85f, 0.85f), new Vector2(0.5f, 0.5f), Vector2.zero, ((RectTransform)_hp.transform).sizeDelta);
+            _hp = HudKit.Bar(Root, "HP", anchor, new Vector2(x0, -30f), new Vector2(680f, 36f), ui, !_right);
+            _hpTrail = HudKit.Image(_hp.transform.parent, "HP_Trail", new Color(1f, 0.95f, 0.85f, 0.85f), new Vector2(0.5f, 0.5f), Vector2.zero, ((RectTransform)_hp.transform).sizeDelta);
             _hpTrail.type = Image.Type.Filled;
             _hpTrail.fillMethod = Image.FillMethod.Horizontal;
             _hpTrail.fillOrigin = _hp.fillOrigin;
             _hpTrail.transform.SetSiblingIndex(0);
 
             TextAnchor align = _right ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
-            UiKit.Text(Root, "Name", name, 30, align, anchor, new Vector2(x0, -72f), new Vector2(420f, 36f), null, true);
+            HudKit.Text(Root, "Name", name, 30, align, anchor, new Vector2(x0, -72f), new Vector2(420f, 36f), null, true);
 
             // Manches gagnées : pastilles au bout de la barre.
             _pips = new Image[roundsToWin];
             for (int i = 0; i < roundsToWin; i++)
             {
                 float px = (138f + 680f - 14f - i * 34f) * sx;
-                _pips[i] = UiKit.Image(Root, "Pip" + i, PipOff, anchor, new Vector2(px, -76f), new Vector2(26f, 26f), UiKit.Circle, new Vector2(0.5f, 1f));
+                _pips[i] = HudKit.Image(Root, "Pip" + i, PipOff, anchor, new Vector2(px, -76f), new Vector2(26f, 26f), HudKit.Circle, new Vector2(0.5f, 1f));
             }
 
-            _energy = UiKit.Bar(Root, "Energy", anchor, new Vector2(x0, -114f), new Vector2(420f, 16f), EnergyColor, !_right, 2f);
-            _guardBg = UiKit.Image(Root, "Guard_Bg", new Color(0f, 0f, 0f, 0.5f), anchor, new Vector2((138f + 440f) * sx, -118f), new Vector2(150f, 8f));
-            _guard = UiKit.Image(_guardBg.transform, "Guard", new Color(0.75f, 0.9f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(146f, 4f));
+            _energy = HudKit.Bar(Root, "Energy", anchor, new Vector2(x0, -114f), new Vector2(420f, 16f), EnergyColor, !_right, 2f);
+            _guardBg = HudKit.Image(Root, "Guard_Bg", new Color(0f, 0f, 0f, 0.5f), anchor, new Vector2((138f + 440f) * sx, -118f), new Vector2(150f, 8f));
+            _guard = HudKit.Image(_guardBg.transform, "Guard", new Color(0.75f, 0.9f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(146f, 4f));
             _guard.type = Image.Type.Filled;
             _guard.fillMethod = Image.FillMethod.Horizontal;
             _guard.fillOrigin = _right ? (int)Image.OriginHorizontal.Right : (int)Image.OriginHorizontal.Left;
@@ -92,16 +92,16 @@ namespace ShonenClash.Game.Ui
             for (int i = 0; i < 3; i++)
             {
                 float ux = (138f + i * 128f) * sx;
-                _ulti[i] = UiKit.Bar(Root, "Ulti" + i, anchor, new Vector2(ux, -140f), new Vector2(120f, 14f), UltiOff, !_right, 2f);
+                _ulti[i] = HudKit.Bar(Root, "Ulti" + i, anchor, new Vector2(ux, -140f), new Vector2(120f, 14f), UltiOff, !_right, 2f);
                 _ulti[i].fillAmount = 0f;
             }
-            UiKit.Text(Root, "UltiLabel", "ULTIME", 20, align, anchor, new Vector2((138f + 3 * 128f + 6f) * sx, -136f), new Vector2(120f, 22f), new Color(1f, 0.9f, 0.6f, 0.8f), true);
+            HudKit.Text(Root, "UltiLabel", "ULTIME", 20, align, anchor, new Vector2((138f + 3 * 128f + 6f) * sx, -136f), new Vector2(120f, 22f), new Color(1f, 0.9f, 0.6f, 0.8f), true);
 
             // Combo : sur le côté, à mi-hauteur.
             Vector2 side = _right ? new Vector2(1f, 0.5f) : new Vector2(0f, 0.5f);
-            _comboCount = UiKit.Text(parent, _right ? "ComboB" : "ComboA", "", 64, _right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft,
+            _comboCount = HudKit.Text(parent, _right ? "ComboB" : "ComboA", "", 64, _right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft,
                 side, new Vector2(60f * sx, 190f), new Vector2(520f, 80f), new Color(1f, 0.95f, 0.8f), true);
-            _comboRank = UiKit.Text(parent, _right ? "RankB" : "RankA", "", 96, _right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft,
+            _comboRank = HudKit.Text(parent, _right ? "RankB" : "RankA", "", 96, _right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft,
                 side, new Vector2(60f * sx, 100f), new Vector2(200f, 110f), UltiOn, true);
             _comboCount.canvasRenderer.SetAlpha(0f);
             _comboRank.canvasRenderer.SetAlpha(0f);

@@ -41,7 +41,7 @@ namespace ShonenClash.Game.Ui
 
         public static TouchControls Build(RectTransform parent, FighterController fighter, float scale)
         {
-            var root = UiKit.Stretch(parent, "Touch");
+            var root = HudKit.Stretch(parent, "Touch");
             var tc = root.gameObject.AddComponent<TouchControls>();
             tc._fighter = fighter;
             tc._energy = fighter != null ? fighter.UiColor : Color.white;
@@ -60,21 +60,21 @@ namespace ShonenClash.Game.Ui
         void Create(RectTransform root, float s)
         {
             // --- Stick flottant : zone gauche de l'écran ---------------------------
-            var zone = UiKit.Rect(root, "StickZone", Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+            var zone = HudKit.Rect(root, "StickZone", Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
             zone.anchorMin = Vector2.zero;
             zone.anchorMax = new Vector2(0.42f, 0.78f);
             zone.offsetMin = Vector2.zero;
             zone.offsetMax = Vector2.zero;
             var hit = zone.gameObject.AddComponent<Image>();
-            hit.sprite = UiKit.White;
+            hit.sprite = HudKit.White;
             // Transparente mais rendue (sans cullTransparentMesh) : le GraphicRaycaster ignore les graphiques non dessinés.
             hit.color = new Color(1f, 1f, 1f, 0f);
             hit.raycastTarget = true;
 
             Vector2 rest = new Vector2(250f, 230f) * s;
-            Image baseImg = UiKit.Image(zone, "StickBase", new Color(1f, 1f, 1f, 0.22f), Vector2.zero, rest, new Vector2(260f, 260f) * s, UiKit.Ring, new Vector2(0.5f, 0.5f));
-            Image fill = UiKit.Image(baseImg.transform, "StickFill", new Color(1f, 1f, 1f, 0.08f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(250f, 250f) * s, UiKit.Circle);
-            Image knob = UiKit.Image(baseImg.transform, "StickKnob", new Color(1f, 1f, 1f, 0.6f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120f, 120f) * s, UiKit.Circle);
+            Image baseImg = HudKit.Image(zone, "StickBase", new Color(1f, 1f, 1f, 0.22f), Vector2.zero, rest, new Vector2(260f, 260f) * s, HudKit.Ring, new Vector2(0.5f, 0.5f));
+            Image fill = HudKit.Image(baseImg.transform, "StickFill", new Color(1f, 1f, 1f, 0.08f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(250f, 250f) * s, HudKit.Circle);
+            Image knob = HudKit.Image(baseImg.transform, "StickKnob", new Color(1f, 1f, 1f, 0.6f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120f, 120f) * s, HudKit.Circle);
             _ = fill;
             var stick = zone.gameObject.AddComponent<FloatingStick>();
             stick.Zone = zone;
@@ -94,26 +94,26 @@ namespace ShonenClash.Game.Ui
             _tech[2] = MakeTech(root, 2, PlayerIntentSource.Technique3Path, new Vector2(-110f, 300f) * s, 140f * s);
 
             float ulti = 150f * s;
-            _ultiBg = UiKit.Image(root, "ULTI", UltiIdle, br, new Vector2(-110f, 110f) * s, new Vector2(ulti, ulti), UiKit.Circle, new Vector2(0.5f, 0.5f));
+            _ultiBg = HudKit.Image(root, "ULTI", UltiIdle, br, new Vector2(-110f, 110f) * s, new Vector2(ulti, ulti), HudKit.Circle, new Vector2(0.5f, 0.5f));
             _ultiBg.raycastTarget = true;
-            _ultiFill = UiKit.Image(_ultiBg.transform, "Gauge", UltiReady, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(ulti, ulti), UiKit.Ring);
+            _ultiFill = HudKit.Image(_ultiBg.transform, "Gauge", UltiReady, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(ulti, ulti), HudKit.Ring);
             _ultiFill.type = Image.Type.Filled;
             _ultiFill.fillMethod = Image.FillMethod.Radial360;
             _ultiFill.fillOrigin = (int)Image.Origin360.Top;
             _ultiFill.fillClockwise = true;
             _ultiFill.fillAmount = 0f;
-            _ultiLabel = UiKit.Text(_ultiBg.transform, "Label", "ULTI", Mathf.RoundToInt(34 * s), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(ulti, ulti), new Color(1f, 1f, 1f, 0.55f), true);
+            _ultiLabel = HudKit.Text(_ultiBg.transform, "Label", "ULTI", Mathf.RoundToInt(34 * s), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(ulti, ulti), new Color(1f, 1f, 1f, 0.55f), true);
             var ub = _ultiBg.gameObject.AddComponent<OnScreenButton>();
             ub.controlPath = PlayerIntentSource.UltimatePath;
         }
 
         Image MakeButton(RectTransform root, string name, string label, string path, Vector2 center, float size, Color color, int font)
         {
-            Image img = UiKit.Image(root, name, color, new Vector2(1f, 0f), center, new Vector2(size, size), UiKit.Circle, new Vector2(0.5f, 0.5f));
+            Image img = HudKit.Image(root, name, color, new Vector2(1f, 0f), center, new Vector2(size, size), HudKit.Circle, new Vector2(0.5f, 0.5f));
             img.raycastTarget = true;
-            UiKit.Image(img.transform, "Rim", new Color(1f, 1f, 1f, 0.35f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), UiKit.Ring);
+            HudKit.Image(img.transform, "Rim", new Color(1f, 1f, 1f, 0.35f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), HudKit.Ring);
             float s = size / 160f;
-            UiKit.Text(img.transform, "Label", label, Mathf.RoundToInt(font * Mathf.Clamp(s, 0.7f, 1.4f)), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), null, true);
+            HudKit.Text(img.transform, "Label", label, Mathf.RoundToInt(font * Mathf.Clamp(s, 0.7f, 1.4f)), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), null, true);
             var b = img.gameObject.AddComponent<OnScreenButton>();
             b.controlPath = path;
             return img;
@@ -122,12 +122,12 @@ namespace ShonenClash.Game.Ui
         TechButton MakeTech(RectTransform root, int slot, string path, Vector2 center, float size)
         {
             var t = new TechButton();
-            t.Image = UiKit.Image(root, "T" + (slot + 1), Disabled, new Vector2(1f, 0f), center, new Vector2(size, size), UiKit.Circle, new Vector2(0.5f, 0.5f));
+            t.Image = HudKit.Image(root, "T" + (slot + 1), Disabled, new Vector2(1f, 0f), center, new Vector2(size, size), HudKit.Circle, new Vector2(0.5f, 0.5f));
             t.Image.raycastTarget = true;
-            UiKit.Image(t.Image.transform, "Rim", new Color(1f, 1f, 1f, 0.3f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), UiKit.Ring);
+            HudKit.Image(t.Image.transform, "Rim", new Color(1f, 1f, 1f, 0.3f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), HudKit.Ring);
             float k = size / 140f;
-            t.Letter = UiKit.Text(t.Image.transform, "Letter", "T" + (slot + 1), Mathf.RoundToInt(48 * k), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 10f * k), new Vector2(size, size), null, true);
-            t.Cost = UiKit.Text(t.Image.transform, "Cost", "", Mathf.RoundToInt(24 * k), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -34f * k), new Vector2(size, 30f * k), new Color(1f, 1f, 1f, 0.85f), true);
+            t.Letter = HudKit.Text(t.Image.transform, "Letter", "T" + (slot + 1), Mathf.RoundToInt(48 * k), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 10f * k), new Vector2(size, size), null, true);
+            t.Cost = HudKit.Text(t.Image.transform, "Cost", "", Mathf.RoundToInt(24 * k), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -34f * k), new Vector2(size, 30f * k), new Color(1f, 1f, 1f, 0.85f), true);
             var b = t.Image.gameObject.AddComponent<OnScreenButton>();
             b.controlPath = path;
             return t;
@@ -157,7 +157,7 @@ namespace ShonenClash.Game.Ui
                 {
                     string n = string.IsNullOrEmpty(def.DisplayName) ? def.Id : def.DisplayName;
                     t.Letter.text = string.IsNullOrEmpty(n) ? "T" : char.ToUpperInvariant(n[0]).ToString();
-                    t.Cost.text = UiKit.Number(Mathf.RoundToInt(_fighter.TechniqueCost(slot)));
+                    t.Cost.text = HudKit.Number(Mathf.RoundToInt(_fighter.TechniqueCost(slot)));
                 }
             }
             int affordable = def != null && _fighter.TechniqueAffordable(slot) ? 1 : 0;

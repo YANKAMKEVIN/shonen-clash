@@ -86,6 +86,10 @@ namespace ShonenClash.Game.Flow
             GameSession.ButtonScale = o.ButtonScale;
             GameSession.Vibration = o.VibrationEnabled;
             AudioDirector.SfxVolume = o.SfxVolume;
+            // Relais vers l'arène (le HUD et les vibrations lisent ces réglages statiques).
+            HudController.ButtonScale = o.ButtonScale;
+            HudController.ShowFps = GameSession.ShowFps;
+            ShonenClash.Game.Combat.Haptics.Enabled = o.VibrationEnabled;
         }
 
         // ------------------------------------------------------------------ coquille
@@ -136,6 +140,8 @@ namespace ShonenClash.Game.Flow
             }
             Time.timeScale = 1f;
             _instance = this;
+            // L'histoire sauvegarde sur le même stockage que le menu (PlayerPrefs).
+            ShonenClash.Game.Story.StoryRunner.SaveStoreFactory = () => new ShonenClash.Game.Save.PlayerPrefsSaveStore();
             UiModal.Reset();
             Reload();
             MenuPrefs.EnsureLoaded();

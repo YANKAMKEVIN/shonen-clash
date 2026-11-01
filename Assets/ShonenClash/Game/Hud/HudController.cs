@@ -118,7 +118,7 @@ namespace ShonenClash.Game
             // ne reconstruisent pas les barres.
             if (showTouchControls && _match != null)
             {
-                var touchHolder = UiKit.Stretch(_root, "TouchLayer");
+                var touchHolder = HudKit.Stretch(_root, "TouchLayer");
                 touchHolder.gameObject.AddComponent<Canvas>();
                 touchHolder.gameObject.AddComponent<GraphicRaycaster>();
                 _touchGroup = touchHolder.gameObject.AddComponent<CanvasGroup>();
@@ -126,7 +126,7 @@ namespace ShonenClash.Game
             }
 
             // Bloc du haut (barres, timer, combo).
-            _top = UiKit.Stretch(_root, "Top");
+            _top = HudKit.Stretch(_root, "Top");
             _topGroup = _top.gameObject.AddComponent<CanvasGroup>();
             _topGroup.blocksRaycasts = true;
             int roundsToWin = _match != null && _match.Set != null ? _match.Set.Rules.RoundsToWin : 2;
@@ -135,48 +135,48 @@ namespace ShonenClash.Game
                 _panelA = new FighterPanel(_top, _match.P1, false, roundsToWin);
                 _panelB = new FighterPanel(_top, _match.P2, true, roundsToWin);
             }
-            _timer = UiKit.Text(_top, "Timer", "90", 72, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(300f, 90f), null, true);
-            _fps = UiKit.Text(_top, "Fps", "", 22, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(300f, 28f), new Color(1f, 1f, 1f, 0.55f));
-            Button pause = UiKit.Button(_top, "Pause", "II", 34, new Vector2(0.5f, 1f), new Vector2(0f, -132f), new Vector2(72f, 72f),
-                new Color(0f, 0f, 0f, 0.4f), OnPausePressed, UiKit.Circle);
+            _timer = HudKit.Text(_top, "Timer", "90", 72, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(300f, 90f), null, true);
+            _fps = HudKit.Text(_top, "Fps", "", 22, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(300f, 28f), new Color(1f, 1f, 1f, 0.55f));
+            Button pause = HudKit.Button(_top, "Pause", "II", 34, new Vector2(0.5f, 1f), new Vector2(0f, -132f), new Vector2(72f, 72f),
+                new Color(0f, 0f, 0f, 0.4f), OnPausePressed, HudKit.Circle);
             _ = pause;
 
             for (int i = 0; i < 2; i++)
             {
                 Vector2 a = i == 0 ? new Vector2(0f, 1f) : new Vector2(1f, 1f);
-                _callouts[i] = UiKit.Text(_top, "Callout" + i, "", 40, i == 0 ? TextAnchor.UpperLeft : TextAnchor.UpperRight, a,
+                _callouts[i] = HudKit.Text(_top, "Callout" + i, "", 40, i == 0 ? TextAnchor.UpperLeft : TextAnchor.UpperRight, a,
                     new Vector2(i == 0 ? 140f : -140f, -168f), new Vector2(600f, 50f), new Color(1f, 0.95f, 0.6f), true);
                 _callouts[i].canvasRenderer.SetAlpha(0f);
             }
 
             // Bannière centrale : bande inclinée + texte.
-            _banner = UiKit.Rect(_root, "Banner", new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(2600f, 170f), new Vector2(0.5f, 0.5f));
-            _bannerBand = UiKit.Image(_banner, "Band", new Color(0f, 0f, 0f, 0.6f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(2600f, 170f), null, new Vector2(0.5f, 0.5f));
+            _banner = HudKit.Rect(_root, "Banner", new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(2600f, 170f), new Vector2(0.5f, 0.5f));
+            _bannerBand = HudKit.Image(_banner, "Band", new Color(0f, 0f, 0f, 0.6f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(2600f, 170f), null, new Vector2(0.5f, 0.5f));
             _bannerBand.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -3f);
-            _bannerText = UiKit.Text(_banner, "Text", "", 110, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1800f, 170f), null, true);
+            _bannerText = HudKit.Text(_banner, "Text", "", 110, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1800f, 170f), null, true);
             _bannerText.alignByGeometry = true;
             _banner.gameObject.SetActive(false);
 
             // Bandeau d'ultime : bande colorée qui traverse l'écran.
-            _ultiBanner = UiKit.Rect(_root, "UltimateBanner", new Vector2(0.5f, 0.5f), new Vector2(0f, -250f), new Vector2(2600f, 190f), new Vector2(0.5f, 0.5f));
-            _ultiBand = UiKit.Image(_ultiBanner, "Band", Color.white, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(2600f, 150f), null, new Vector2(0.5f, 0.5f));
+            _ultiBanner = HudKit.Rect(_root, "UltimateBanner", new Vector2(0.5f, 0.5f), new Vector2(0f, -250f), new Vector2(2600f, 190f), new Vector2(0.5f, 0.5f));
+            _ultiBand = HudKit.Image(_ultiBanner, "Band", Color.white, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(2600f, 150f), null, new Vector2(0.5f, 0.5f));
             _ultiBand.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 4f);
-            _ultiName = UiKit.Text(_ultiBanner, "Name", "", 92, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), new Vector2(1800f, 120f), null, true);
-            _ultiOwner = UiKit.Text(_ultiBanner, "Owner", "", 34, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 62f), new Vector2(1200f, 44f), new Color(1f, 1f, 1f, 0.9f), true);
+            _ultiName = HudKit.Text(_ultiBanner, "Name", "", 92, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), new Vector2(1800f, 120f), null, true);
+            _ultiOwner = HudKit.Text(_ultiBanner, "Owner", "", 34, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 62f), new Vector2(1200f, 44f), new Color(1f, 1f, 1f, 0.9f), true);
             _ultiBanner.gameObject.SetActive(false);
 
             // Indice de tutoriel, en bas au centre.
-            _hintBg = UiKit.Image(_root, "Hint", new Color(0f, 0f, 0f, 0.6f), new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(1000f, 100f), null, new Vector2(0.5f, 0f));
-            _hint = UiKit.Text(_hintBg.transform, "Text", "", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(960f, 90f), null, true);
+            _hintBg = HudKit.Image(_root, "Hint", new Color(0f, 0f, 0f, 0.6f), new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(1000f, 100f), null, new Vector2(0.5f, 0f));
+            _hint = HudKit.Text(_hintBg.transform, "Text", "", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(960f, 90f), null, true);
             _hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             _hintBg.gameObject.SetActive(false);
 
             // Bandes cinéma et flash.
-            _barTop = UiKit.Image(_root, "LetterboxTop", Color.black, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(4000f, 0f), null, new Vector2(0.5f, 1f));
-            _barBottom = UiKit.Image(_root, "LetterboxBottom", Color.black, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(4000f, 0f), null, new Vector2(0.5f, 0f));
+            _barTop = HudKit.Image(_root, "LetterboxTop", Color.black, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(4000f, 0f), null, new Vector2(0.5f, 1f));
+            _barBottom = HudKit.Image(_root, "LetterboxBottom", Color.black, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(4000f, 0f), null, new Vector2(0.5f, 0f));
             _barTop.gameObject.SetActive(false);
             _barBottom.gameObject.SetActive(false);
-            _flash = UiKit.StretchImage(_root, "Flash", Color.white);
+            _flash = HudKit.StretchImage(_root, "Flash", Color.white);
             _flash.gameObject.SetActive(false);
 
             if (_match != null && _match.Set != null && _match.Set.Match.Phase == MatchPhase.Intro) ShowBanner("PRÊT ?", 1.2f);
@@ -305,7 +305,7 @@ namespace ShonenClash.Game
             {
                 if (live && secs <= 10 && secs < _timerShown && secs > 0) AudioDirector.Sfx(SfxId.TimerTick, 0.5f, 0f);
                 _timerShown = secs;
-                _timer.text = UiKit.Number(secs);
+                _timer.text = HudKit.Number(secs);
             }
             bool red = suddenDeath || (live && secs <= 10);
             if (red != _timerRed)
@@ -418,16 +418,16 @@ namespace ShonenClash.Game
 
         void BuildPausePanel()
         {
-            Image dim = UiKit.StretchImage(_root, "Pause", new Color(0f, 0f, 0f, 0.65f));
+            Image dim = HudKit.StretchImage(_root, "Pause", new Color(0f, 0f, 0f, 0.65f));
             dim.raycastTarget = true;
             _pausePanel = dim.gameObject;
             Transform p = dim.transform;
-            UiKit.Text(p, "Title", "PAUSE", 110, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 230f), new Vector2(1200f, 150f), null, true);
-            UiKit.Button(p, "Resume", "REPRENDRE", 44, new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(520f, 120f),
+            HudKit.Text(p, "Title", "PAUSE", 110, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 230f), new Vector2(1200f, 150f), null, true);
+            HudKit.Button(p, "Resume", "REPRENDRE", 44, new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(520f, 120f),
                 new Color(0.95f, 0.35f, 0.15f, 0.95f), () => { _pausePanel.SetActive(false); _match.Pause(false); });
-            UiKit.Button(p, "Replay", "REJOUER", 44, new Vector2(0.5f, 0.5f), new Vector2(0f, -90f), new Vector2(520f, 120f),
+            HudKit.Button(p, "Replay", "REJOUER", 44, new Vector2(0.5f, 0.5f), new Vector2(0f, -90f), new Vector2(520f, 120f),
                 new Color(0.2f, 0.45f, 0.9f, 0.95f), () => _match.Restart());
-            UiKit.Button(p, "Menu", "MENU", 44, new Vector2(0.5f, 0.5f), new Vector2(0f, -240f), new Vector2(520f, 120f),
+            HudKit.Button(p, "Menu", "MENU", 44, new Vector2(0.5f, 0.5f), new Vector2(0f, -240f), new Vector2(520f, 120f),
                 new Color(0.25f, 0.25f, 0.3f, 0.95f), () => _match.GoToMenu());
             _pausePanel.transform.SetAsLastSibling();
         }
@@ -442,7 +442,7 @@ namespace ShonenClash.Game
             _controlsVisible = false;
             if (_pausePanel != null) _pausePanel.SetActive(false);
 
-            Image dim = UiKit.StretchImage(_root, "Result", new Color(0f, 0f, 0f, 0.62f));
+            Image dim = HudKit.StretchImage(_root, "Result", new Color(0f, 0f, 0f, 0.62f));
             dim.raycastTarget = true;
             _resultPanel = dim.gameObject;
             Transform p = dim.transform;
@@ -452,14 +452,14 @@ namespace ShonenClash.Game
             FighterController w = _match != null ? _match.Get(winner) : null;
             string title = winner < 0 ? "ÉGALITÉ" : winner == local ? "VICTOIRE !" : "DÉFAITE";
             Color titleColor = winner < 0 ? Color.white : winner == local ? new Color(1f, 0.85f, 0.25f) : new Color(0.75f, 0.8f, 0.95f);
-            UiKit.Text(p, "Title", title, 130, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 300f), new Vector2(1600f, 170f), titleColor, true);
+            HudKit.Text(p, "Title", title, 130, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 300f), new Vector2(1600f, 170f), titleColor, true);
             string sub = w != null ? w.DisplayName + " remporte le combat" : "Aucun vainqueur";
-            UiKit.Text(p, "Winner", sub, 46, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 190f), new Vector2(1600f, 60f), null, true);
+            HudKit.Text(p, "Winner", sub, 46, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 190f), new Vector2(1600f, 60f), null, true);
 
             int roundsA = o.P1Rounds, roundsB = o.P2Rounds;
             string nameA = _match != null && _match.P1 != null ? _match.P1.DisplayName : "J1";
             string nameB = _match != null && _match.P2 != null ? _match.P2.DisplayName : "J2";
-            UiKit.Text(p, "Rounds", nameA + "   " + roundsA + "  -  " + roundsB + "   " + nameB, 54, TextAnchor.MiddleCenter,
+            HudKit.Text(p, "Rounds", nameA + "   " + roundsA + "  -  " + roundsB + "   " + nameB, 54, TextAnchor.MiddleCenter,
                 new Vector2(0.5f, 0.5f), new Vector2(0f, 100f), new Vector2(1600f, 70f), new Color(1f, 0.95f, 0.85f), true);
 
             FighterController me = _match != null ? _match.Get(local) : null;
@@ -467,16 +467,16 @@ namespace ShonenClash.Game
             string combo = mm != null && mm.BestComboHits >= 2
                 ? "Meilleur combo : " + mm.BestComboHits + " coups  —  rang " + FighterPanel.RankText(mm.BestComboRank)
                 : "Meilleur combo : —";
-            UiKit.Text(p, "Combo", combo, 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(1600f, 56f), null, true);
+            HudKit.Text(p, "Combo", combo, 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(1600f, 56f), null, true);
             if (mm != null)
             {
                 string stats = "Coups portés " + mm.HitsLanded + "   ·   reçus " + mm.HitsTaken + "   ·   gardes parfaites " + mm.PerfectGuards;
-                UiKit.Text(p, "Stats", stats, 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(1700f, 46f), new Color(1f, 1f, 1f, 0.8f), true);
+                HudKit.Text(p, "Stats", stats, 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(1700f, 46f), new Color(1f, 1f, 1f, 0.8f), true);
             }
 
-            UiKit.Button(p, "Replay", "REJOUER", 46, new Vector2(0.5f, 0.5f), new Vector2(-300f, -200f), new Vector2(480f, 130f),
+            HudKit.Button(p, "Replay", "REJOUER", 46, new Vector2(0.5f, 0.5f), new Vector2(-300f, -200f), new Vector2(480f, 130f),
                 new Color(0.95f, 0.35f, 0.15f, 0.95f), () => { if (_match != null) _match.Restart(); });
-            UiKit.Button(p, "Menu", "MENU", 46, new Vector2(0.5f, 0.5f), new Vector2(300f, -200f), new Vector2(480f, 130f),
+            HudKit.Button(p, "Menu", "MENU", 46, new Vector2(0.5f, 0.5f), new Vector2(300f, -200f), new Vector2(480f, 130f),
                 new Color(0.25f, 0.3f, 0.4f, 0.95f), () =>
                 {
                     if (_match == null) return;
