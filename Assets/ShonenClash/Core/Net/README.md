@@ -16,7 +16,8 @@ l'IA, `FighterIntent`), l'hôte renvoie des **états**. Découverte par broadcas
 | `NetWriter.cs`, `NetReader.cs` | Binaire little-endian écrit à la main, blocs à longueur préfixée (extensibles) |
 | `NetProtocol.cs` | En-tête, types de messages, codecs des messages de contrôle et des trames d'intentions |
 | `IntentCodec.cs` | `FighterIntent` ↔ `PackedIntent` (masque de 32 bits + 2 axes sur 16 bits) |
-| `NetMatchState.cs` | `NetMatchState` / `NetFighterState` (état diffusé), `NetMatchRules` |
+| `NetMatchState.cs` | `NetMatchState` / `NetFighterState` / `NetProjectileState` / `NetMatchEvent` (état diffusé), `NetMatchRules` |
+| `NetStateBuilder.cs` | Côté hôte : `SetModel` → `NetMatchState` sans allocation, fenêtre d'événements répétés |
 | `NetSession.cs` | Socle commun : fiabilité, ping, timeout, Bye, lobby (perso, prêt, revanche) |
 | `HostSession.cs`, `ClientSession.cs` | Machines à états hôte et client |
 | `RemoteIntentSource.cs` | `IIntentSource` du combattant distant côté hôte |
@@ -42,13 +43,32 @@ Beacon (découverte, port 47777) : magic u32 "SCLB" | version u8 | bloc { salon 
 | `MatchEnd` (6) | H → C | oui | vainqueur i8 (-1 égalité), score hôte u8, score client u8 |
 | `Rematch` (7) | ↔ | oui | — |
 | `Bye` (8) | ↔ | oui* | raison u8 (`DisconnectReason`) |
+| `Rules` (9) | H → C | oui | bloc règles (comme dans `Welcome`) : l'hôte a changé l'arène ou les manches au lobby |
 | `Ack` (16) | ↔ | non | séquence acquittée u16 |
 | `Ping` / `Pong` (17/18) | ↔ | non | horloge de l'émetteur du Ping en ms u32 (renvoyée telle quelle) |
 | `IntentFrame` (19) | C → H | non | tick client u32, n u8, n × intention (boutons u32, axe X i16, axe Y i16), la plus récente d'abord |
-| `StateFrame` (20) | H → C | non | version u8, bloc match {tick u32, phase u8, temps restant f32, manche u8, score A u8, score B u8, vainqueur i8}, bloc combattant A, bloc combattant B |
+| `StateFrame` (20) | H → C | non | version u8 (= 2), bloc match, bloc combattant A, bloc combattant B, n u8 + n × bloc projectile, n u8 + n × bloc événement |
+
+Bloc match : tick u32, phase de manche u8, temps restant f32, manche u8 (1 = première), score A u8, score B u8,
+vainqueur de la manche i8 | *format 2* : phase du set u8, manches gagnantes u8, vainqueur du set i8, pause entre manches f32,
+temps dans la phase f32, drapeaux u8 (manche nulle, K.O., mort subite atteinte, cinématique, set nul), lanceur de la
+cinématique i8, temps et durée de la cinématique f32, id de l'ultime str.
 
 Bloc combattant : position X/Z f32, orientation X/Z f32, état u8, phase d'attaque u8, PV f32, PV max f32, énergie f32,
-endurance f32, endurance max f32, jauge d'ultime f32, combo i32 (≈ 50 octets ; un StateFrame complet ≈ 130 octets).
+endurance f32, endurance max f32, jauge d'ultime f32, combo i32 | *format 2* : énergie max f32, jauge de garde f32,
+garde max f32, temps dans l'état f32, rang dans la chaîne légère i8, rang de combo u8, techniques prêtes u8 (bits 0..2),
+drapeaux u8 (ultime prêt, invulnérable, phase 2), technique en cours str.
+
+Projectile : id i32, propriétaire i8, technique str, position X/Z, direction X/Z, vitesse, rayon f32, drapeaux u8 (vivant, ultime).
+Événement (`MatchEvent` du noyau) : id u16 (croissant), type u8, auteur i8, cible i8, valeur f32, position X/Z f32,
+emplacement i8, projectile i32, issue u8, raison u8, touches u8, rang u8, technique str.
+
+Tailles : état courant < 320 octets ; pire cas (8 projectiles, 16 événements) < 1 300 octets, sous la limite d'un datagramme.
+L'hôte répète chaque événement pendant `NetStateBuilder.EventWindowTicks` (15 ticks ≈ 7 états) ; le client les dédoublonne
+par identifiant (`ClientSession.MatchEventReceived`, levé une fois par événement, dans l'ordre).
+
+`Rules` (P4) permet à l'hôte de choisir l'arène et le nombre de manches après l'arrivée du client ; fiable et ordonné,
+il arrive toujours avant `Start`. Un client P0 l'ignorerait (même version de protocole : ajout compatible).
 
 `MatchEnd` ne figurait pas dans la liste initiale : il rend la transition vers l'écran de résultat fiable plutôt que de
 la déduire d'un `StateFrame` qui peut se perdre.
@@ -119,9 +139,9 @@ void FixedUpdate()                         // dt = MatchModel.FixedStep : UN app
 }
 ```
 
-`ConstruireEtat` : `NetFighterState.FromView(match.A.View, énergie, ultime, combo)` pour A et B, plus phase, temps
-restant, manche et scores. Dès que `FighterView` expose énergie / ultime / combo (P1), passer ces valeurs
-(ou simplifier `FromView`, voir « Points d'extension »).
+`ConstruireEtat` : un `NetStateBuilder` par match ; `builder.RecordTick(set)` juste après **chaque** `set.Tick`
+(sinon les événements du tick sont perdus), puis `host.PublishState(builder.Build(set))`. `Build` remplit manche,
+scores, phase du set, cinématique, les deux combattants (`NetFighterState.FromFighter`), projectiles et événements récents.
 
 Pendant `Ready` (compte à rebours), le match peut déjà exister en phase d'intro : publier son état permet au client
 d'afficher les positions de départ.
@@ -148,9 +168,12 @@ void Update()
     if (!client.Interpolator.HasState) return;
     NetMatchState s = client.Interpolator.Sample();
     // Transforms : s.A.Position / s.A.Facing → hôte, s.B → soi (Planar X/Z → Vector3 x/z).
-    // Animations : s.A.State / s.A.Phase. HUD : Hp/MaxHp, Energy, Ultimate, Combo, s.TimeLeft, s.Round, scores.
-    // FighterView si besoin (HUD partagé avec le solo) : s.A.ToView(rayon, portée) — rayon et portée viennent du roster.
+    // Animations : s.A.State / s.A.Phase / s.A.StateTime / s.A.ComboIndex. HUD : Hp/MaxHp, Energy, Ultimate, Combo,
+    // ComboRank, TechniqueReadyMask, s.TimeLeft, s.Round, s.ScoreA/B, s.SetPhase, s.IsSuddenDeath, s.CinematicActive.
+    // Projectiles : s.Projectiles[i], position affichée = client.Interpolator.ProjectilePosition(p).
+    // FighterView si besoin (HUD partagé avec le solo) : s.A.ToView(Roster.Get(id)).
 }
+// VFX, sons, bannières : client.MatchEventReceived += e => ... (e.ToMatchEvent() pour réutiliser le code du solo).
 ```
 
 Le client **ne simule pas** : il n'instancie pas de `MatchModel`, il applique les états. `client.LatestState` donne
@@ -159,15 +182,14 @@ puis, en lobby, `SetReady(true)`. Quitter : `Leave()` puis libérer le canal.
 
 ## Points d'extension
 
-- **Nouveaux booléens de `FighterIntent`** (AttackHeld, Technique1..3Pressed, UltimatePressed, SubstitutePressed) :
-  dans `IntentCodec.cs`, les bits sont déjà réservés (`AttackHeldBit` … `SubstitutePressedBit`) et les fronts déjà
-  dans `EdgeMask`. Il reste à ajouter une ligne par champ dans `Pack` et dans `Unpack` (commentaires « À la fusion P1 »).
-  Pas de changement de format ni de version.
+- **Booléens de `FighterIntent`** : les 9 champs (dont AttackHeld, Technique1..3Pressed, UltimatePressed,
+  SubstitutePressed) sont câblés dans `IntentCodec` ; un nouveau booléen prend un bit libre (9 à 31), s'ajoute à
+  `Pack`/`Unpack` et, si c'est un front, à `EdgeMask`. Pas de changement de format ni de version.
 - **Nouveaux champs d'état** (combattant ou match) : les ajouter à `NetFighterState` / `NetMatchState`, puis à la
   **fin** de `Write` et de `Read` (chaque lecture gardée par `r.Has(end, taille)`). Compatible dans les deux sens.
   Les enums `FighterState`, `AttackPhase`, `MatchPhase` sont transmis sur un octet : de nouvelles valeurs passent telles quelles.
-- **`FighterView` enrichie** (énergie, ultime, combo) : remplacer les paramètres optionnels de `NetFighterState.FromView`
-  par la lecture directe des champs.
+- **Nouvelle section d'état** (liste) : l'écrire après la liste d'événements ; `Read` s'arrête aujourd'hui après les
+  événements, un lecteur actuel ignore donc tout ce qui suit.
 
 ## Limites connues
 

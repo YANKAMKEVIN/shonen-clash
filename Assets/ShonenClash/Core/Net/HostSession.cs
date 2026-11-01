@@ -145,6 +145,26 @@ namespace ShonenClash.Core.Net
         }
 
         /// <summary>
+        /// Change les règles du salon (arène, manches, durée) avant le combat : Idle ou Lobby seulement.
+        /// Transmises au client (message Rules fiable, reçu avant un éventuel Start). Renvoie faux hors lobby.
+        /// </summary>
+        public bool SetRules(NetMatchRules rules)
+        {
+            if (State != SessionState.Idle && State != SessionState.Lobby) return false;
+            if (rules.RoundsToWin < 1) rules.RoundsToWin = 1;
+            if (string.IsNullOrEmpty(rules.ArenaId)) rules.ArenaId = NetMatchRules.Versus.ArenaId;
+            Rules = rules;
+            _options.Rules = rules;
+            if (IsPeerConnected)
+            {
+                new RulesMessage { Rules = rules }.Write(BeginReliable(MessageType.Rules));
+                EndReliable(MessageType.Rules);
+            }
+            RaiseRulesChanged();
+            return true;
+        }
+
+        /// <summary>
         /// Diffuse l'état du match (appeler à chaque tick ; l'envoi est limité à un tick sur <see cref="HostOptions.StateSendInterval"/>).
         /// Le tick est rempli automatiquement. Renvoie vrai si un paquet est parti.
         /// </summary>
