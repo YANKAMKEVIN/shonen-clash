@@ -231,7 +231,7 @@ namespace ShonenClash.Core
             var goku = Make(Goku, "Goku", Universe.DragonBall, Archetype.Rapide,
                 Projectile("goku_t1", "Kaméhaméha", 35f, 0.40f, 115f, 16f, 22f, 0.6f, 6f),
                 Rush("goku_t2", "Téléportation + coup", 30f, 0.20f, 50f, 9f, 30f, 5f, teleport: true, recovery: 0.35f),
-                Ulti("goku_ulti", "Kaméhaméha amplifié", TechniqueKind.Projectile, 0.60f, 440f, 18f, 26f, 0.9f),
+                Ulti("goku_ulti", "Kaméhaméha amplifié", TechniqueKind.Projectile, 0.60f, 380f, 18f, 26f, 0.9f),
                 new RgbColor(1f, 0.85f, 0.25f), Tuned(Archetype.Rapide, 870f, 1.0475f));
 
             var vegeta = Make(Vegeta, "Vegeta", Universe.DragonBall, Archetype.Lourd,

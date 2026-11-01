@@ -71,7 +71,7 @@ namespace ShonenClash.Core.Story
                     new BattleRules(),
                     "Il charge ses coups : téléporte-toi dans son dos.",
                     "Après une garde parfaite, il est grand ouvert."),
-                Battle("arc1_c5", "goku", "Goku", AiLevel.Hard, Arena,
+                Battle("arc1_c5", "goku", "Goku", AiLevel.Normal, Arena,
                     new BattleRules { TimerSeconds = 100f },
                     "Goku ne retient plus ses coups : lis son rythme.",
                     "Mélange téléportation et garde parfaite."),
