@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1a0504d3ae1a4768a44ea3a426ebfa0, type: 3}
+  m_Name: ClipSet
+  m_EditorClassIdentifier: ShonenClash.Game::ShonenClash.Game.Visual.MixamoClipSet
+  Model: {fileID: 8269992436439052666, guid: aa77c9561068d45299ab25248a0c0687, type: 3}
+  Avatar: {fileID: 9000000, guid: 13a33b0d31b7542a394351972d3811d5, type: 3}
+  Clips:
+  - {fileID: -203655887218126122, guid: 05eedd9f40ffe4e2d80701e41a036333, type: 3}
+  - {fileID: -203655887218126122, guid: 6b927cd1563c84a4896d7741bf7c6276, type: 3}
+  - {fileID: -203655887218126122, guid: 747c2655516794fa38016f90baad1226, type: 3}
+  - {fileID: -203655887218126122, guid: 228f3e64ddaff44eb89bbfcc6ea0a919, type: 3}
+  - {fileID: -203655887218126122, guid: d296683fbaf7244d89f80dd0d82926f2, type: 3}
+  - {fileID: -203655887218126122, guid: e4676d3e74ed84a87b873f13a9b81e2a, type: 3}
+  - {fileID: -203655887218126122, guid: 0c2c7a1cffe2c4bf396473ee12622c8a, type: 3}
+  - {fileID: -203655887218126122, guid: f1e92b2ce013c44538dd91b6ac590481, type: 3}
+  - {fileID: -203655887218126122, guid: b99ac22ca47e24bb6ba881da5988d67f, type: 3}
+  - {fileID: -203655887218126122, guid: ea4c0bb5aa34645b2a62d1355805692f, type: 3}
+  - {fileID: -203655887218126122, guid: a5e3661f3aa5f413191cd744b8a1a7c6, type: 3}
+  - {fileID: -203655887218126122, guid: 270d8b77bd7e149019b232bc51954920, type: 3}
+  - {fileID: -203655887218126122, guid: 720a59bfbad4a4a64bc8034aaa4be27a, type: 3}
+  SourceFolder: Assets/ShonenClash/Characters/Import/YBot
