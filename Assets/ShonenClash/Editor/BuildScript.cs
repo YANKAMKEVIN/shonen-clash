@@ -50,12 +50,37 @@ namespace ShonenClash.EditorTools
             Build(BuildTarget.StandaloneOSX, "Builds/macOS/ShonenClash.app");
         }
 
+        [MenuItem("Shonen Clash/Build iOS simulateur (Xcode)")]
+        public static void BuildIosSimulator()
+        {
+            Setup();
+            // Projet Xcode pour le simulateur : permet de valider la compilation iOS sans iPhone branché.
+            PlayerSettings.iOS.sdkVersion = iOSSdkVersion.SimulatorSDK;
+            PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneAndiPad;
+            PlayerSettings.iOS.requiresPersistentWiFi = true; // PvP local
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.iOS, ScriptingImplementation.IL2CPP);
+            Build(BuildTarget.iOS, "Builds/iOS-sim");
+        }
+
+        [MenuItem("Shonen Clash/Build iOS appareil (Xcode)")]
+        public static void BuildIosDevice()
+        {
+            Setup();
+            PlayerSettings.iOS.sdkVersion = iOSSdkVersion.DeviceSDK;
+            PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneAndiPad;
+            PlayerSettings.iOS.requiresPersistentWiFi = true;
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.iOS, ScriptingImplementation.IL2CPP);
+            Build(BuildTarget.iOS, "Builds/iOS");
+        }
+
+        static string TargetArg(BuildTarget t) => t == BuildTarget.Android ? "Android" : t == BuildTarget.iOS ? "iOS" : "OSXUniversal";
+
         static void Build(BuildTarget target, string output)
         {
             // Sans -buildTarget, URP peut retirer des passes de shaders pour la nouvelle cible (monde invisible). On refuse.
             if (Application.isBatchMode && EditorUserBuildSettings.activeBuildTarget != target)
             {
-                Debug.LogError($"[ShonenClash] Lancer Unity avec -buildTarget {(target == BuildTarget.Android ? "Android" : "OSXUniversal")} (cible active : {EditorUserBuildSettings.activeBuildTarget})");
+                Debug.LogError($"[ShonenClash] Lancer Unity avec -buildTarget {TargetArg(target)} (cible active : {EditorUserBuildSettings.activeBuildTarget})");
                 EditorApplication.Exit(3);
                 return;
             }
