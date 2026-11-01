@@ -28,6 +28,13 @@ namespace ShonenClash.Core.Progression
             foreach (string id in profile.UnlockedSkills) w.Value(id);
             w.EndArray();
 
+            w.Name("grantedSkills");
+            w.BeginArray();
+            var granted = new List<string>(profile.GrantedSkills);
+            granted.Sort(StringComparer.Ordinal);
+            foreach (string id in granted) w.Value(id);
+            w.EndArray();
+
             w.Name("equipped");
             w.BeginArray();
             for (int slot = 0; slot < PlayerProfile.SlotCount; slot++) w.Value(profile.GetEquippedTechnique(slot));
@@ -96,6 +103,14 @@ namespace ShonenClash.Core.Progression
                 foreach (object item in skills)
                     if (item is string id) ids.Add(id);
                 result.SetUnlockedSkillsRaw(ids);
+            }
+
+            if (root.TryGetValue("grantedSkills", out object grantedNode) && grantedNode is List<object> grantedList)
+            {
+                var ids = new List<string>();
+                foreach (object item in grantedList)
+                    if (item is string id) ids.Add(id);
+                result.SetGrantedSkillsRaw(ids);
             }
 
             if (root.TryGetValue("equipped", out object equippedNode) && equippedNode is List<object> equipped)

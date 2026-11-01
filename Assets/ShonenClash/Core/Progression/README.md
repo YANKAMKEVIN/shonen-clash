@@ -38,9 +38,24 @@ C# pur (aucun `UnityEngine`, pas de réflexion, pas de `System.Text.Json`), dét
 
 ## XP d'un combat
 
-Victoire : base 100, plus bonus de rang (D +0 %, C +10 %, B +25 %, A +45 %, S +70 %), plus bonus de PV restants (jusqu'à
-+25 %), le tout multiplié par l'IA (facile 80 %, normal 100 %, difficile 130 %), plus 50 XP à la première victoire d'un nœud.
-Défaite : 25 XP de consolation, ajustés par l'IA, sans bonus.
+Victoire : base 70, plus bonus de rang (D +0 %, C +10 %, B +25 %, A +45 %, S +70 %), plus bonus de PV restants (jusqu'à
++25 %), le tout multiplié par l'IA (facile 80 %, normal 100 %, difficile 130 %), plus 30 XP à la première victoire d'un nœud.
+Défaite : 20 XP de consolation, ajustés par l'IA, sans bonus.
+
+## Rythme de progression
+
+La courbe (`XpCurve`) coûte 20 XP au niveau 1, monte de 30 XP par niveau jusqu'à 228 XP (niveau 8), reste à 228 jusqu'au
+niveau 12, puis descend à 205 XP pour les arcs suivants. Total pour le niveau 40 : 7 464 XP. Elle est réglée avec
+les combats et récompenses réels pour que le plafond de chaque chapitre tombe à peu près au boss :
+prologue, niveau 5 au boss ; arc 1, niveau 9 à 11 avant le boss puis 12 au boss. `ProgressionPacingTests` rejoue ce
+parcours (récompenses de nœuds de 150/250/300 XP comprises) ; les arcs 2 à 4 y sont une hypothèse à remplacer par le contenu réel.
+Quand le contenu change (nombre de combats, récompenses), relancer ces tests et ajuster `XpCurve`/`XpRewards`.
+
+## Compétences offertes par l'histoire
+
+`profile.GrantSkill(id)` (récompense de nœud) débloque une compétence sans coût, sans prérequis ni condition d'arc, et
+sans consommer de point de compétence (`GrantedSkills`, sauvegardées dans le profil). Une technique offerte s'équipe d'elle-même
+dans un emplacement libre ouvert. Si la compétence avait été achetée, ses points sont rendus.
 
 ## Sauvegarde
 

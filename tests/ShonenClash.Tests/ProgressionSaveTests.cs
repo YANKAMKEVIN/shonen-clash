@@ -17,6 +17,8 @@ namespace ShonenClash.Tests
             p.TryUnlockSkill("ki_aura");
             p.TryUnlockSkill("ninja_clones");
             p.TryUnlockSkill("pv_plus_1");
+            p.GrantSkill("ki_teleport");
+            p.GrantSkill("haki_garde");
             p.EquipTechnique(2, "ki_aura");
             p.Story.SetNextNodeIndex(3);
             p.Story.RecordVictory("prologue_c1", ComboGrade.S);
@@ -37,6 +39,8 @@ namespace ShonenClash.Tests
             Assert.That(actual.CurrentXp, Is.EqualTo(expected.CurrentXp));
             Assert.That(actual.UnlockedSkills, Is.EqualTo(expected.UnlockedSkills));
             Assert.That(actual.EquippedTechniques, Is.EqualTo(expected.EquippedTechniques));
+            Assert.That(actual.GrantedSkills, Is.EquivalentTo(expected.GrantedSkills));
+            Assert.That(actual.SkillPointsAvailable, Is.EqualTo(expected.SkillPointsAvailable));
             Assert.That(actual.Story.CurrentChapter, Is.EqualTo(expected.Story.CurrentChapter));
             Assert.That(actual.Story.NextNodeIndex, Is.EqualTo(expected.Story.NextNodeIndex));
             Assert.That(actual.Story.Completed, Is.EqualTo(expected.Story.Completed));

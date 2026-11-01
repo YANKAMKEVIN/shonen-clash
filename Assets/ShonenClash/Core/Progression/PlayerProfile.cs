@@ -68,6 +68,7 @@ namespace ShonenClash.Core.Progression
         public const string ThirdSlotSkill = "ninja_clones";
 
         readonly List<string> _unlockedSkills = new List<string>();
+        readonly HashSet<string> _grantedSkills = new HashSet<string>(StringComparer.Ordinal);
         readonly string[] _equipped = new string[SlotCount];
 
         public int Level { get; internal set; } = 1;
@@ -164,9 +165,22 @@ namespace ShonenClash.Core.Progression
         /// <summary>Points de compétence gagnés depuis le niveau 1.</summary>
         public int SkillPointsEarned => SkillTree.PointsForLevel(Level);
 
-        public int SkillPointsSpent => SkillTree.CostOf(_unlockedSkills);
+        /// <summary>Points dépensés : coût des compétences achetées (les compétences offertes par l'histoire ne comptent pas).</summary>
+        public int SkillPointsSpent
+        {
+            get
+            {
+                int sum = 0;
+                foreach (string id in _unlockedSkills)
+                    if (!_grantedSkills.Contains(id) && SkillTree.TryGet(id, out SkillNode node)) sum += node.Cost;
+                return sum;
+            }
+        }
 
         public int SkillPointsAvailable => Math.Max(0, SkillPointsEarned - SkillPointsSpent);
+
+        /// <summary>Compétences offertes par l'histoire (sans coût ni prérequis), sous-ensemble de <see cref="UnlockedSkills"/>.</summary>
+        public IReadOnlyCollection<string> GrantedSkills => _grantedSkills;
 
         /// <summary>
         /// Débloque une compétence si l'arc est atteint, les prérequis remplis et les points suffisants.
@@ -177,19 +191,35 @@ namespace ShonenClash.Core.Progression
             SkillUnlockStatus status = SkillTree.Evaluate(this, skillId);
             if (status != SkillUnlockStatus.Ok) return status;
             _unlockedSkills.Add(skillId);
-            SkillNode node = SkillTree.Get(skillId);
-            if (node.IsTechnique)
+            AutoEquip(skillId);
+            return SkillUnlockStatus.Ok;
+        }
+
+        /// <summary>
+        /// Offre une compétence (récompense d'histoire) : sans coût, sans prérequis, sans condition d'arc, et elle ne
+        /// consomme aucun point de compétence. Si elle avait déjà été achetée, ses points sont rendus.
+        /// Renvoie faux si l'identifiant est inconnu ou si la compétence était déjà offerte.
+        /// </summary>
+        public bool GrantSkill(string skillId)
+        {
+            if (!SkillTree.TryGet(skillId, out SkillNode node)) return false;
+            if (!_grantedSkills.Add(skillId)) return false;
+            if (!_unlockedSkills.Contains(skillId)) _unlockedSkills.Add(skillId);
+            AutoEquip(skillId);
+            return true;
+        }
+
+        void AutoEquip(string skillId)
+        {
+            if (!SkillTree.Get(skillId).IsTechnique) return;
+            for (int slot = 0; slot < SlotCount; slot++)
             {
-                for (int slot = 0; slot < SlotCount; slot++)
+                if (string.IsNullOrEmpty(_equipped[slot]) && IsSlotUnlocked(slot) && !Array.Exists(_equipped, e => e == skillId))
                 {
-                    if (string.IsNullOrEmpty(_equipped[slot]) && IsSlotUnlocked(slot))
-                    {
-                        _equipped[slot] = skillId;
-                        break;
-                    }
+                    _equipped[slot] = skillId;
+                    break;
                 }
             }
-            return SkillUnlockStatus.Ok;
         }
 
         /// <summary>Multiplicateurs de stats (PV, énergie, dégâts) que le noyau de combat applique au héros.</summary>
@@ -264,6 +294,7 @@ namespace ShonenClash.Core.Progression
             if (seen.Add(SkillTree.StartingSkillId)) cleaned.Insert(0, SkillTree.StartingSkillId);
             _unlockedSkills.Clear();
             _unlockedSkills.AddRange(cleaned);
+            _grantedSkills.RemoveWhere(id => !seen.Contains(id));
 
             var equippedSeen = new HashSet<string>(StringComparer.Ordinal);
             for (int slot = 0; slot < SlotCount; slot++)
@@ -288,6 +319,12 @@ namespace ShonenClash.Core.Progression
         {
             _unlockedSkills.Clear();
             _unlockedSkills.AddRange(ids);
+        }
+
+        internal void SetGrantedSkillsRaw(IEnumerable<string> ids)
+        {
+            _grantedSkills.Clear();
+            foreach (string id in ids) _grantedSkills.Add(id);
         }
 
         internal void SetEquippedRaw(int slot, string skillId)

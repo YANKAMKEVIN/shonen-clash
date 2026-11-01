@@ -263,6 +263,70 @@ namespace ShonenClash.Tests
             Assert.That(p.GetEquippedTechnique(2), Is.EqualTo("ki_aura"));
         }
 
+        // ---------- Compétences offertes par l'histoire ----------
+
+        [Test]
+        public void Granted_skill_costs_nothing_and_ignores_arc_and_prerequisites()
+        {
+            var p = PlayerProfile.CreateNew();
+            Assert.That(p.SkillPointsAvailable, Is.EqualTo(0));
+            Assert.That(p.GrantSkill("ki_teleport"), Is.True, "arc 1 pas atteint, prérequis esquive absent, 0 point");
+            Assert.That(p.IsSkillUnlocked("ki_teleport"), Is.True);
+            Assert.That(p.SkillPointsSpent, Is.EqualTo(0));
+            Assert.That(p.SkillPointsAvailable, Is.EqualTo(0));
+            Assert.That(p.GrantedSkills, Does.Contain("ki_teleport"));
+        }
+
+        [Test]
+        public void Granted_skill_leaves_earned_points_available_for_purchases()
+        {
+            var p = Profile(ChapterIds.Prologue, 5);
+            p.GrantSkill("ki_teleport");
+            Assert.That(p.SkillPointsAvailable, Is.EqualTo(4));
+            Assert.That(p.TryUnlockSkill("esquive"), Is.EqualTo(SkillUnlockStatus.Ok));
+            Assert.That(p.SkillPointsAvailable, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void Granted_skill_satisfies_prerequisites_of_other_skills()
+        {
+            var p = Profile(ChapterIds.Arc1Dragonball, 12);
+            p.GrantSkill("esquive");
+            Assert.That(p.TryUnlockSkill("ki_teleport"), Is.EqualTo(SkillUnlockStatus.Ok));
+        }
+
+        [Test]
+        public void Granting_twice_or_an_unknown_skill_changes_nothing()
+        {
+            var p = PlayerProfile.CreateNew();
+            Assert.That(p.GrantSkill("ki_aura"), Is.True);
+            Assert.That(p.GrantSkill("ki_aura"), Is.False);
+            Assert.That(p.GrantSkill("magie_noire"), Is.False);
+            Assert.That(p.GrantSkill(null), Is.False);
+            Assert.That(p.UnlockedSkills, Is.EqualTo(new[] { "noyau_tir", "ki_aura" }));
+        }
+
+        [Test]
+        public void Granting_a_purchased_skill_refunds_its_points()
+        {
+            var p = Profile(ChapterIds.Prologue, 5);
+            p.TryUnlockSkill("noyau_frappe");
+            Assert.That(p.SkillPointsAvailable, Is.EqualTo(3));
+            Assert.That(p.GrantSkill("noyau_frappe"), Is.True);
+            Assert.That(p.SkillPointsAvailable, Is.EqualTo(4));
+            Assert.That(p.UnlockedSkills, Is.EqualTo(new[] { "noyau_tir", "noyau_frappe" }), "pas de doublon");
+        }
+
+        [Test]
+        public void Granted_technique_equips_itself_and_stat_skill_applies()
+        {
+            var p = PlayerProfile.CreateNew();
+            p.GrantSkill("ki_teleport");
+            Assert.That(p.GetEquippedTechnique(1), Is.EqualTo("ki_teleport"));
+            p.GrantSkill("pv_plus_1");
+            Assert.That(p.ComputeModifiers().HpMultiplier, Is.EqualTo(1.08f).Within(1e-5f));
+        }
+
         [Test]
         public void Equip_validates_slot_and_skill()
         {
