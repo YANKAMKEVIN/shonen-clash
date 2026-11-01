@@ -109,9 +109,10 @@ namespace ShonenClash.Core.Story
         /// <summary>Passe un combat en combat de boss à 2 phases.</summary>
         public static BattleNode AsBoss(BattleNode node, float phase2HpRatio, string signatureName,
                                         string signatureDescription, float telegraphSeconds, string banner,
-                                        params string[] phase2Hints)
+                                        int signatureSlot = 1, params string[] phase2Hints)
         {
             node.IsBoss = true;
+            node.Phase2SignatureSlot = signatureSlot;
             node.Phase2HpRatio = phase2HpRatio;
             node.Phase2SignatureName = signatureName;
             node.Phase2SignatureDescription = signatureDescription;

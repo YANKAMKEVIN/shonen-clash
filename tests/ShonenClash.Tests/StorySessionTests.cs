@@ -1,0 +1,246 @@
+using NUnit.Framework;
+using ShonenClash.Core;
+using ShonenClash.Core.Progression;
+using ShonenClash.Core.Story;
+
+namespace ShonenClash.Tests
+{
+    public class StorySessionTests
+    {
+        static BattleResult Win(AiLevel level = AiLevel.Normal) => new BattleResult(true, ComboGrade.B, 0.6f, level, 5);
+        static BattleResult Loss() => new BattleResult(false, ComboGrade.D, 0f, AiLevel.Normal, 1);
+
+        /// <summary>Joue le nœud courant comme le ferait le StoryRunner (victoire à chaque combat).</summary>
+        static void PlayCurrent(StorySession s)
+        {
+            switch (s.CurrentNode.Kind)
+            {
+                case StoryNodeKind.Dialogue: Assert.That(s.CompleteDialogue(), Is.True); break;
+                case StoryNodeKind.Tutorial: Assert.That(s.CompleteTutorial(), Is.True); break;
+                case StoryNodeKind.Reward: Assert.That(s.ClaimReward(), Is.Not.Null); break;
+                case StoryNodeKind.Battle: Assert.That(s.ResolveBattle(Win(((BattleNode)s.CurrentNode).AiLevel)).Won, Is.True); break;
+                case StoryNodeKind.ChapterEnd: Assert.That(s.CompleteChapter(), Is.Not.Null); break;
+            }
+        }
+
+        static void PlayUntil(StorySession s, string nodeId)
+        {
+            for (int guard = 0; guard < 100 && s.CurrentNode != null && s.CurrentNode.Id != nodeId; guard++) PlayCurrent(s);
+            Assert.That(s.CurrentNode?.Id, Is.EqualTo(nodeId));
+        }
+
+        [Test]
+        public void A_new_profile_starts_on_the_prologue_dialogue_and_only_the_right_action_advances()
+        {
+            var s = new StorySession(PlayerProfile.CreateNew());
+            Assert.That(s.CurrentChapterId, Is.EqualTo("prologue"));
+            Assert.That(s.CurrentNode.Id, Is.EqualTo("prologue_d1"));
+            Assert.That(s.CanContinue, Is.True);
+            Assert.That(s.CompleteTutorial(), Is.False);
+            Assert.That(s.ClaimReward(), Is.Null);
+            Assert.That(s.ResolveBattle(Win()), Is.Null);
+            Assert.That(s.CompleteChapter(), Is.Null);
+            Assert.That(s.PrepareBattle(), Is.Null, "pas de combat sur un dialogue");
+            Assert.That(s.CompleteDialogue(), Is.True);
+            Assert.That(s.CurrentNode.Id, Is.EqualTo("prologue_t1"));
+            Assert.That(StorySession.Describe(s.CurrentNode), Is.EqualTo("Tutoriel : Premiers pas"));
+        }
+
+        [Test]
+        public void Tutorial_setup_uses_the_training_dummy_and_keeps_the_required_technique()
+        {
+            var profile = PlayerProfile.CreateNew();
+            profile.UnequipTechnique(0);
+            var s = new StorySession(profile);
+            PlayUntil(s, "prologue_t1");
+            StoryBattleSetup setup = s.PrepareBattle();
+            Assert.That(setup.IsTutorial, Is.True);
+            Assert.That(setup.Tutorial.Id, Is.EqualTo("prologue_t1"));
+            Assert.That(setup.OpponentId, Is.EqualTo(StoryBattleSetup.TutorialDummyCharacterId));
+            Assert.That(setup.OpponentName, Is.EqualTo("Mannequin d'entraînement"));
+            Assert.That(setup.ArenaId, Is.EqualTo("noyau"));
+            Assert.That(setup.RoundsToWin, Is.EqualTo(1));
+            Assert.That(setup.HeroTechniqueIds, Does.Contain("noyau_tir"), "l'étape T1 doit rester faisable");
+            Assert.That(profile.GetEquippedTechnique(0), Is.Null, "le profil n'est pas modifié");
+        }
+
+        [Test]
+        public void Battle_setup_copies_the_rules_of_the_node()
+        {
+            var s = new StorySession(PlayerProfile.CreateNew());
+            PlayUntil(s, "prologue_c1");
+            StoryBattleSetup setup = s.PrepareBattle();
+            Assert.That(setup.IsTutorial, Is.False);
+            Assert.That(setup.ChapterId, Is.EqualTo("prologue"));
+            Assert.That(setup.NodeId, Is.EqualTo("prologue_c1"));
+            Assert.That(setup.OpponentId, Is.EqualTo("kevin"));
+            Assert.That(setup.OpponentName, Is.EqualTo("Écho de Kevin"));
+            Assert.That(setup.AiLevel, Is.EqualTo(AiLevel.Easy));
+            Assert.That(setup.RoundsToWin, Is.EqualTo(1));
+            Assert.That(setup.RoundSeconds, Is.EqualTo(60f));
+            Assert.That(setup.OpponentHpFactor, Is.EqualTo(0.6f));
+            Assert.That(setup.OpponentDamageFactor, Is.EqualTo(0.7f));
+            Assert.That(setup.HeroHpCapped, Is.True);
+            Assert.That(setup.HeroHpCap, Is.EqualTo(1000f));
+            Assert.That(setup.HeroTechniqueIds[0], Is.EqualTo("noyau_tir"));
+            Assert.That(setup.HeroModifiers.HpMultiplier, Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void A_defeat_gives_consolation_xp_and_stays_on_the_battle_a_victory_advances()
+        {
+            var s = new StorySession(PlayerProfile.CreateNew());
+            PlayUntil(s, "prologue_c1");
+            BattleOutcome lost = s.ResolveBattle(Loss());
+            Assert.That(lost.Won, Is.False);
+            Assert.That(lost.Report.Xp.Total, Is.GreaterThan(0));
+            Assert.That(s.CurrentNode.Id, Is.EqualTo("prologue_c1"), "Réessayer rejoue le même combat");
+            Assert.That(s.Profile.Story.IsCleared("prologue_c1"), Is.False);
+
+            BattleOutcome won = s.ResolveBattle(Win(AiLevel.Easy));
+            Assert.That(won.Won, Is.True);
+            Assert.That(won.Report.FirstVictory, Is.True);
+            Assert.That(won.After.TotalXp - won.Before.TotalXp, Is.EqualTo(won.Report.Xp.Total));
+            Assert.That(s.Profile.Story.IsCleared("prologue_c1"), Is.True);
+            Assert.That(s.CurrentNode.Id, Is.EqualTo("prologue_c2"));
+            Assert.That(s.Profile.Stats.BattlesPlayed, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void Boss_nodes_point_to_their_signature_technique_slot()
+        {
+            var prologueBoss = (BattleNode)StoryCatalog.GetNode("prologue", StoryCatalog.IndexOfNode("prologue", "prologue_boss"));
+            Assert.That(prologueBoss.Phase2SignatureSlot, Is.EqualTo(1));
+            TechniqueDef onde = Roster.Get(prologueBoss.OpponentId).DefaultTechniques[prologueBoss.Phase2SignatureSlot];
+            Assert.That(onde.DisplayName, Is.EqualTo(prologueBoss.Phase2SignatureName));
+            Assert.That(onde.Startup, Is.GreaterThanOrEqualTo(prologueBoss.Phase2TelegraphSeconds - 1e-4f));
+
+            var arcBoss = (BattleNode)StoryCatalog.GetNode("arc1_dragonball", StoryCatalog.IndexOfNode("arc1_dragonball", "arc1_boss"));
+            Assert.That(arcBoss.Phase2SignatureSlot, Is.EqualTo(0), "Vegeta : sa technique 1 plus souvent");
+            Assert.That(Roster.Get(arcBoss.OpponentId).DefaultTechniques[0], Is.Not.Null);
+
+            var normal = (BattleNode)StoryCatalog.GetNode("prologue", StoryCatalog.IndexOfNode("prologue", "prologue_c1"));
+            Assert.That(normal.Phase2SignatureSlot, Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void Chapter_map_shows_progress_then_completion()
+        {
+            var s = new StorySession(PlayerProfile.CreateNew());
+            var statuses = s.GetAllStatuses();
+            Assert.That(statuses.Count, Is.EqualTo(StoryCatalog.Chapters.Count));
+            Assert.That(statuses[0].State, Is.EqualTo(ChapterState.InProgress));
+            Assert.That(statuses[0].BattlesCleared, Is.EqualTo(0));
+            Assert.That(statuses[0].BattleCount, Is.EqualTo(StoryCatalog.CountBattles("prologue")));
+            Assert.That(statuses[1].State, Is.EqualTo(ChapterState.Locked));
+
+            PlayUntil(s, "prologue_d2");
+            Assert.That(s.GetStatus(StoryCatalog.GetChapter("prologue")).BattlesCleared, Is.EqualTo(2));
+
+            PlayUntil(s, "arc1_d1");
+            statuses = s.GetAllStatuses();
+            Assert.That(statuses[0].State, Is.EqualTo(ChapterState.Completed));
+            Assert.That(statuses[0].BattlesCleared, Is.EqualTo(statuses[0].BattleCount));
+            Assert.That(statuses[1].State, Is.EqualTo(ChapterState.InProgress));
+        }
+
+        [Test]
+        public void Prologue_reward_and_chapter_end_release_the_level_cap()
+        {
+            var s = new StorySession(PlayerProfile.CreateNew());
+            PlayUntil(s, "prologue_r1");
+            RewardOutcome reward = s.ClaimReward();
+            Assert.That(reward.Node.Xp, Is.EqualTo(150));
+            Assert.That(reward.After.TotalXp - reward.Before.TotalXp, Is.EqualTo(150));
+            Assert.That(reward.EquippedSlot, Is.EqualTo(0), "noyau_tir déjà équipé en T1");
+            Assert.That(s.Profile.Level, Is.LessThanOrEqualTo(LevelCaps.ForChapter("prologue")));
+
+            Assert.That(s.CurrentNode.Kind, Is.EqualTo(StoryNodeKind.ChapterEnd));
+            ChapterEndOutcome end = s.CompleteChapter();
+            Assert.That(end.StoryFinished, Is.False);
+            Assert.That(end.NextChapterId, Is.EqualTo("arc1_dragonball"));
+            Assert.That(end.NextChapter, Is.Not.Null);
+            Assert.That(end.After.Level, Is.GreaterThanOrEqualTo(end.Before.Level));
+            Assert.That(s.CurrentNode.Id, Is.EqualTo("arc1_d1"));
+            Assert.That(s.CurrentNodeIndex, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Arc1_teleport_reward_is_unlocked_and_equipped_even_with_full_slots()
+        {
+            var s = new StorySession(PlayerProfile.CreateNew());
+            PlayUntil(s, "arc1_d1");
+            // Le joueur achète la Frappe : T1 et T2 sont pleins, T3 est verrouillé avant l'arc 2.
+            Assert.That(s.Profile.TryUnlockSkill("noyau_frappe"), Is.EqualTo(SkillUnlockStatus.Ok));
+            Assert.That(s.Profile.GetEquippedTechnique(1), Is.EqualTo("noyau_frappe"));
+            Assert.That(s.Profile.IsSlotUnlocked(2), Is.False);
+
+            PlayUntil(s, "arc1_r1");
+            RewardOutcome reward = s.ClaimReward();
+            Assert.That(reward.GrantedSkillId, Is.EqualTo("ki_teleport"));
+            Assert.That(s.Profile.IsSkillUnlocked("ki_teleport"), Is.True, "offerte même sans le prérequis « esquive »");
+            Assert.That(reward.EquippedTechniqueId, Is.EqualTo("ki_teleport"));
+            Assert.That(reward.EquippedSlot, Is.EqualTo(1));
+            Assert.That(s.Profile.GetEquippedTechnique(1), Is.EqualTo("ki_teleport"));
+
+            Assert.That(s.CurrentNode.Id, Is.EqualTo("arc1_t1"));
+            s.Profile.UnequipTechnique(1);
+            StoryBattleSetup setup = s.PrepareBattle();
+            Assert.That(setup.HeroTechniqueIds, Does.Contain("ki_teleport"), "le tutoriel la remet pour sa durée");
+            Assert.That(setup.ArenaId, Is.EqualTo("terres_ki"));
+        }
+
+        [Test]
+        public void Whole_prologue_and_arc1_can_be_finished_then_the_story_waits_for_arc2()
+        {
+            var s = new StorySession(PlayerProfile.CreateNew());
+            for (int guard = 0; guard < 200 && s.CanContinue; guard++) PlayCurrent(s);
+
+            Assert.That(s.CanContinue, Is.False);
+            Assert.That(s.CurrentChapterId, Is.EqualTo("arc2_naruto"));
+            Assert.That(s.IsWaitingForContent, Is.True);
+            Assert.That(s.IsStoryFinished, Is.False);
+            Assert.That(s.Profile.IsSkillUnlocked("ki_teleport"), Is.True);
+            Assert.That(s.Profile.IsSkillUnlocked("ki_aura"), Is.True);
+            Assert.That(s.Profile.Level, Is.LessThanOrEqualTo(LevelCaps.ForChapter("arc2_naruto")));
+            Assert.That(s.Profile.Level, Is.GreaterThan(5));
+            foreach (ChapterStatus status in s.GetAllStatuses())
+            {
+                Assert.That(status.State, Is.EqualTo(ChapterState.Completed), status.Chapter.Id);
+                Assert.That(status.BattlesCleared, Is.EqualTo(status.BattleCount), status.Chapter.Id);
+            }
+        }
+
+        [Test]
+        public void Progress_survives_a_save_and_reload_after_each_node()
+        {
+            var store = new InMemorySaveStore();
+            var repository = new ProfileRepository(store);
+            var s = new StorySession(repository.Load().Profile);
+            for (int i = 0; i < 6; i++)
+            {
+                PlayCurrent(s);
+                repository.Save(s.Profile);
+                var reloaded = new StorySession(repository.Load().Profile);
+                Assert.That(reloaded.CurrentNode.Id, Is.EqualTo(s.CurrentNode.Id));
+                Assert.That(reloaded.Profile.TotalXp, Is.EqualTo(s.Profile.TotalXp));
+                s = reloaded;
+            }
+            Assert.That(s.CurrentNode.Id, Is.EqualTo("prologue_r1"), "d1, t1, c1, c2, d2, boss joués");
+            Assert.That(s.Profile.Story.IsCleared("prologue_boss"), Is.True);
+        }
+
+        [Test]
+        public void Level_snapshot_ratio_is_bounded()
+        {
+            var profile = PlayerProfile.CreateNew();
+            LevelSnapshot fresh = LevelSnapshot.Of(profile);
+            Assert.That(fresh.Level, Is.EqualTo(1));
+            Assert.That(fresh.Ratio, Is.EqualTo(0f));
+            profile.GrantXp(100000);
+            LevelSnapshot capped = LevelSnapshot.Of(profile);
+            Assert.That(capped.Capped, Is.True);
+            Assert.That(capped.Ratio, Is.EqualTo(1f));
+        }
+    }
+}
