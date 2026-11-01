@@ -252,7 +252,22 @@ namespace ShonenClash.Game.Net
             {
                 _runner.Shutdown();
                 Show(View.Home);
+                ShowLastOutcome();
             }
+        }
+
+        /// <summary>
+        /// Retour de l'arène : le menu rouvre cet écran quand <see cref="GameSession.LastOutcome"/> est valide en PvP local
+        /// (MenuBootstrap). On affiche le motif d'une partie interrompue, puis on consomme le résultat.
+        /// </summary>
+        void ShowLastOutcome()
+        {
+            MatchOutcomeSummary o = GameSession.LastOutcome;
+            bool pvp = GameSession.Mode == GameMode.LocalPvpHost || GameSession.Mode == GameMode.LocalPvpClient;
+            if (!o.Valid || !pvp) return;
+            GameSession.LastOutcome = default;
+            if (o.Disconnected)
+                ShowMessage("Partie interrompue.\n" + NetRunner.Describe(_runner.LastDisconnectReason, _runner.StateBeforeDisconnect));
         }
 
         void OnDisable()

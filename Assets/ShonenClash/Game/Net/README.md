@@ -2,17 +2,17 @@
 
 Couche Unity du PvP local Wi-Fi (P4). Le protocole, les sessions et l'état diffusé vivent dans `Core/Net`
 (voir `Assets/ShonenClash/Core/Net/README.md`, testés hors Unity) ; ici : le cycle de vie des sockets, l'écran
-« PvP local » et, en phase 2, le pont avec l'arène.
+« PvP local » et le pont avec l'arène.
 
 ## Fichiers
 
 | Fichier | Rôle |
 |---|---|
-| `NetRunner.cs` | MonoBehaviour `DontDestroyOnLoad`, ordre d'exécution −200. Possède les `UdpChannel`, la session (`HostSession` / `ClientSession`), la découverte LAN et le verrou multicast Android. `Tick` une fois par `FixedUpdate`, découverte en `Update`, nettoyage (`Bye`, sockets) à `Shutdown`, `OnApplicationQuit`, `OnDestroy` et au retour sur la scène Menu |
+| `NetRunner.cs` | MonoBehaviour `DontDestroyOnLoad`, ordre d'exécution −200. Possède les `UdpChannel`, la session (`HostSession` / `ClientSession`), la découverte LAN et le verrou multicast Android. `Tick` une fois par pas de 1/60 s (accumulateur en temps réel dans `Update`, avant la boucle de `MatchManager` ; insensible au ralenti de l'ultime), découverte en `Update`, nettoyage (`Bye`, sockets) à `Shutdown`, `OnApplicationQuit`, `OnDestroy` et au retour sur la scène Menu |
 | `LocalNetworkInfo.cs` | IPv4 locale du téléphone (interface Wi-Fi, sinon `WifiManager` sous Android, sinon la route par défaut) et broadcast dirigé du sous-réseau |
 | `LocalPvpPanel.cs` | Écran `MenuShell.LocalPvp` (uGUI construit par code), enregistré par `[RuntimeInitializeOnLoadMethod]` ; nom du joueur (`PlayerPrefs` « player_name ») |
 | `NetUi.cs` | Constructeurs uGUI (texte, bouton, champ de saisie) dans le style du HUD |
-| `NetMatchBridge.cs` | Pont arène ↔ session : **vide, documenté** (phase 2) |
+| `NetMatchBridge.cs` | Pont arène ↔ session, créé par `GameBootstrap.OnMatchCreated` en mode LocalPvpHost / LocalPvpClient : sources d'intentions, publication des états, application côté client, résultat, revanche, déconnexion |
 
 ## Flux
 
@@ -27,7 +27,8 @@ Lobby (les deux) : grille des 9 persos (SelectCharacter), l'hôte choisit l'arè
 Les deux prêts : Start (compte à rebours 3 s, tick de départ commun) ── NetRunner.MatchStart
            ── GameSession { Mode = LocalPvpHost/Client, P1 = perso hôte (A), P2 = perso client (B), ArenaId,
               RoundsToWin, RoundSeconds, NetSession, IsConfigured } ── LoadSceneAsync(GameSession.ArenaScene)
-Arène (phase 2) : NetMatchBridge ── fin, revanche, déconnexion ── retour Menu ── NetRunner.Shutdown()
+Arène : NetMatchBridge ── compte à rebours commun ── set ── résultat ── REVANCHE (même session, arène rechargée)
+           ou MENU / déconnexion ── NetRunner.Shutdown() ── Menu (qui rouvre cet écran et affiche le motif)
 ```
 
 Sur **les deux** téléphones P1 = combattant A = hôte et P2 = B = client ; le joueur local est
@@ -74,24 +75,46 @@ obligatoire pour les cibles SDK futures ; à ajouter le jour où `AndroidTargetS
 - Pas de prédiction locale : le client voit son perso avec ≈ RTT/2 + 33 ms de retard (voir `Core/Net/README.md`).
 - Un seul adversaire ; pas de reconnexion après une déconnexion (nouvelle session obligatoire).
 - Téléphone verrouillé ou application en pause : plus de tick, l'autre côté expire en 3 s.
-- Pas de `Time.timeScale = 0` en PvP (les ticks réseau sont dans `FixedUpdate`).
+- Pas de pause en PvP : le bouton pause du HUD propose de quitter le combat (les ticks réseau tournent en temps réel).
 - Isolation client (Wi-Fi invité, certains routeurs) : ni découverte ni connexion possibles ; le point d'accès d'un des
   deux téléphones fonctionne en général (saisie de l'IP affichée par l'hôte si le broadcast ne passe pas).
 - iOS (plus tard) : `NSLocalNetworkUsageDescription` et entitlement multicast.
 
-## Phase 2 : pont arène (`NetMatchBridge`)
+## Pont arène (`NetMatchBridge`)
 
-À écrire après la fusion de p1-unity. API attendue côté arène :
+| | Hôte | Client |
+|---|---|---|
+| Intentions | P1 = tactile (`PlayerIntentSource`), `P2.Source = host.RemoteIntents` | à chaque pas réseau (`NetRunner.SessionTicked`) : `PlayerIntentSource` → `SendIntent` (combattant B) |
+| Simulation | gelée pendant le compte à rebours (session Ready), libérée en Fighting | `SimulationEnabled = false`, combattants en pilotage externe |
+| État | `AfterTick` : `NetStateBuilder.RecordTick` + `PublishState` (30 Hz) ; positions de départ publiées pendant le compte à rebours | `BeforeVisualUpdate` : état interpolé → `ApplyExternalState` (P1 = A, P2 = B), `ProjectileView.Report`, `UltimateDirector.SetExternalState` (temps recalé de `Interpolator.Lag`), `Hud.SetExternalScore` |
+| Événements | routeur local | `MatchEventReceived` → `MatchManager.DispatchEvents` (VFX, sons, bannières, combos) ; `RoundFinished` affiché par le pont (K.O. lu dans l'état, pas dans le modèle local) ; `SetFinished` ignoré |
+| Fin | `Finished` → `host.EndMatch(vainqueur, manches A, manches B)` | `MatchEnd` → `MatchManager.FinishExternal(résumé du point de vue de A)` |
+| Vue | caméra derrière A | caméra derrière B (`ArenaCamera.SetTargets(P2, P1)`), contrôles tactiles liés à P2 |
 
-- `MatchManager` : `Model` (le `SetModel`), `P1` / `P2` (`FighterController`), `SimulationEnabled`, événements
-  `BeforeTick` / `AfterTick` (dans `FixedUpdate`, après la simulation d'un tick), `Finished`, et une source d'intentions
-  par combattant (`FighterController.Source` ou équivalent, `IIntentSource`).
-- `FighterController.ApplyExternalState(pos, facing, state, phase, hp, energy, ultimate, combo)` ; idéalement aussi
-  `stateTime` et `comboIndex` (poses du mannequin), `activeTechniqueId` (visuel de la technique) et une téléportation
-  sans interpolation (le client reçoit des sauts > 2 m tels quels).
-- HUD : un moyen de l'alimenter depuis un `NetMatchState` plutôt que depuis le modèle (PV, énergie, ultime, combo,
-  techniques prêtes, timer, manche, scores, mort subite) et de rejouer les bannières à partir des `MatchEvent`.
-- Projectiles et VFX : une entrée « spawn / move / despawn par id » et « jouer un `MatchEvent` » côté client.
-- Écran de résultat : boutons « Revanche » et « Menu » branchables.
+Commun : repères « VOUS · nom » / « ADV · nom » sous les barres ; compte à rebours 3-2-1 ; le bouton pause du HUD
+ouvre « Quitter le combat ? » (pas de pause en réseau) ; écran de résultat propre au PvP (VICTOIRE / DÉFAITE du point
+de vue local, manches, REVANCHE, MENU). REVANCHE → `RequestRematch` ; quand les deux l'ont demandée, la session
+revient au lobby, chacun se remet prêt automatiquement, et le `Start` suivant recharge l'arène avec la même session
+(sockets ouvertes, `GameSession` inchangée). Déconnexion en combat → bannière « ADVERSAIRE PARTI » / « CONNEXION
+PERDUE », `LastOutcome.Disconnected = true`, retour au menu au bout de 3 s ; sur l'écran de résultat, REVANCHE se grise
+et le motif s'affiche. Couvert hors Unity par `NetEndToEndTests` (set complet et revanche à 10 % de perte, 60 ms).
 
-Détail du câblage : commentaire de classe de `NetMatchBridge.cs`.
+### Limites du pont
+
+- Les panneaux du HUD restent A à gauche, B à droite sur les deux téléphones (le HUD n'a pas d'option de miroir) ;
+  les repères « VOUS » / « ADV » indiquent le côté local. Un miroir complet demande une option dans `HudController`.
+- Client : jauge de garde non affichée (`FighterController.GuardRatio` vaut 0 en pilotage externe), stats de l'écran
+  de résultat réduites aux manches.
+- Les événements arrivent avec l'état le plus récent alors que les positions sont interpolées (≈ 33 ms de décalage).
+
+### À tester à deux téléphones
+
+1. Héberger / Rejoindre par la liste, puis par IP manuelle ; refus d'un 3e téléphone (« Ce salon a déjà un adversaire »).
+2. Lobby : persos des deux côtés, arène et manches changées par l'hôte visibles chez le client, Prêt / annuler.
+3. Compte à rebours identique sur les deux écrans, arène chargée des deux côtés.
+4. Combat : contrôles du client (B), caméra derrière soi, techniques, ultime (cinématique et ralenti chez les deux),
+   projectiles, mort subite, bannières de manches, chrono et scores identiques.
+5. Fin : même résultat (VICTOIRE d'un côté, DÉFAITE de l'autre), REVANCHE des deux côtés → nouveau combat, puis MENU.
+6. Déconnexion : couper le Wi-Fi d'un téléphone en plein combat (retour menu des deux côtés en ≈ 3 s, motif affiché),
+   quitter par le bouton pause, verrouiller un téléphone.
+7. Point d'accès d'un des deux téléphones (découverte ou saisie d'IP).
