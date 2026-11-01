@@ -191,24 +191,82 @@ namespace ShonenClash.Tests
         }
 
         [Test]
-        public void Whole_prologue_and_arc1_can_be_finished_then_the_story_waits_for_arc2()
+        public void Whole_prologue_and_arc1_can_be_finished_and_arc2_starts_on_its_first_dialogue()
         {
             var s = new StorySession(PlayerProfile.CreateNew());
-            for (int guard = 0; guard < 200 && s.CanContinue; guard++) PlayCurrent(s);
+            PlayUntil(s, "arc2_d1");
 
-            Assert.That(s.CanContinue, Is.False);
+            Assert.That(s.CanContinue, Is.True);
             Assert.That(s.CurrentChapterId, Is.EqualTo("arc2_naruto"));
-            Assert.That(s.IsWaitingForContent, Is.True);
+            Assert.That(s.CurrentChapter.ArenaId, Is.EqualTo("foret_ninja"));
+            Assert.That(s.IsWaitingForContent, Is.False);
             Assert.That(s.IsStoryFinished, Is.False);
             Assert.That(s.Profile.IsSkillUnlocked("ki_teleport"), Is.True);
             Assert.That(s.Profile.IsSkillUnlocked("ki_aura"), Is.True);
             Assert.That(s.Profile.Level, Is.LessThanOrEqualTo(LevelCaps.ForChapter("arc2_naruto")));
             Assert.That(s.Profile.Level, Is.GreaterThan(5));
-            foreach (ChapterStatus status in s.GetAllStatuses())
-            {
-                Assert.That(status.State, Is.EqualTo(ChapterState.Completed), status.Chapter.Id);
-                Assert.That(status.BattlesCleared, Is.EqualTo(status.BattleCount), status.Chapter.Id);
-            }
+            ChapterStatus prologue = s.GetStatus(StoryCatalog.GetChapter("prologue"));
+            ChapterStatus arc1 = s.GetStatus(StoryCatalog.GetChapter("arc1_dragonball"));
+            Assert.That(prologue.State, Is.EqualTo(ChapterState.Completed));
+            Assert.That(arc1.State, Is.EqualTo(ChapterState.Completed));
+            Assert.That(arc1.BattlesCleared, Is.EqualTo(arc1.BattleCount));
+            Assert.That(s.GetStatus(StoryCatalog.GetChapter("arc2_naruto")).State, Is.EqualTo(ChapterState.InProgress));
+            Assert.That(s.GetStatus(StoryCatalog.GetChapter("final")).State, Is.EqualTo(ChapterState.Locked));
+        }
+
+        [Test]
+        public void Arc2_clones_are_equipped_for_the_tutorial_and_substitution_needs_no_slot()
+        {
+            var s = new StorySession(PlayerProfile.CreateNew());
+            PlayUntil(s, "arc2_r1");
+            RewardOutcome clones = s.ClaimReward();
+            Assert.That(clones.GrantedSkillId, Is.EqualTo("ninja_clones"));
+            Assert.That(clones.EquippedTechniqueId, Is.EqualTo("ninja_clones"));
+            Assert.That(s.Profile.GetEquippedTechnique(clones.EquippedSlot), Is.EqualTo("ninja_clones"));
+
+            Assert.That(s.CurrentNode.Id, Is.EqualTo("arc2_t1"));
+            s.Profile.UnequipTechnique(clones.EquippedSlot);
+            StoryBattleSetup tutorial = s.PrepareBattle();
+            Assert.That(tutorial.IsTutorial, Is.True);
+            Assert.That(tutorial.ArenaId, Is.EqualTo("foret_ninja"));
+            Assert.That(tutorial.HeroTechniqueIds, Does.Contain("ninja_clones"), "le tutoriel remet les clones");
+            Assert.That(s.CompleteTutorial(), Is.True);
+
+            PlayUntil(s, "arc2_r2");
+            RewardOutcome substitution = s.ClaimReward();
+            Assert.That(substitution.GrantedSkillId, Is.EqualTo("ninja_substitution"));
+            Assert.That(substitution.EquippedTechniqueId, Is.Empty, "ninja_substitution est un passif, pas une technique équipable");
+            Assert.That(s.CurrentNode.Id, Is.EqualTo("arc2_t2"));
+            Assert.That(s.PrepareBattle().Tutorial.Steps[0].Condition.Kind, Is.EqualTo(TutorialConditionKind.SubstituteTimes));
+        }
+
+        [Test]
+        public void Boss_setups_carry_their_difficulty_and_damage_factor()
+        {
+            var s = new StorySession(PlayerProfile.CreateNew());
+            PlayUntil(s, "arc2_boss");
+            StoryBattleSetup gaara = s.PrepareBattle();
+            Assert.That(gaara.IsBoss, Is.True);
+            Assert.That(gaara.OpponentId, Is.EqualTo("gaara"));
+            Assert.That(gaara.AiLevel, Is.EqualTo(AiLevel.Normal));
+            Assert.That(gaara.OpponentDamageFactor, Is.EqualTo(1f));
+            Assert.That(gaara.RoundSeconds, Is.EqualTo(120f));
+
+            PlayUntil(s, "arc4_boss");
+            StoryBattleSetup luffy = s.PrepareBattle();
+            Assert.That(luffy.ArenaId, Is.EqualTo("pont_navire"));
+            Assert.That(luffy.AiLevel, Is.EqualTo(AiLevel.Hard));
+            Assert.That(luffy.OpponentDamageFactor, Is.EqualTo(0.85f));
+            Assert.That(luffy.HeroTechniqueIds, Does.Contain("fruit_capacite").Or.Contain("zanpakuto_liberee"),
+                "les techniques gagnées sont équipées");
+
+            PlayUntil(s, "final_boss");
+            StoryBattleSetup ombre = s.PrepareBattle();
+            Assert.That(ombre.ArenaId, Is.EqualTo("noyau"));
+            Assert.That(ombre.OpponentId, Is.EqualTo("ombre_noyau"));
+            Assert.That(ombre.AiLevel, Is.EqualTo(AiLevel.Hard));
+            Assert.That(ombre.OpponentDamageFactor, Is.EqualTo(0.9f));
+            Assert.That(s.Profile.IsSkillUnlocked("noyau_forme_finale"), Is.True, "la forme finale précède l'Ombre");
         }
 
         [Test]

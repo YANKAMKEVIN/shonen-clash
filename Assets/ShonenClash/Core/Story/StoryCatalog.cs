@@ -12,6 +12,10 @@ namespace ShonenClash.Core.Story
         {
             PrologueContent.Build(),
             Arc1DragonBallContent.Build(),
+            Arc2NarutoContent.Build(),
+            Arc3BleachContent.Build(),
+            Arc4OnePieceContent.Build(),
+            FinalContent.Build(),
         };
 
         /// <summary>Chapitres disponibles dans l'ordre de jeu.</summary>
