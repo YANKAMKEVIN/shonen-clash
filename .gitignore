@@ -116,3 +116,6 @@ InitTestScene*.unity*
 # Projet de tests dotnet hors Unity
 tests/**/bin/
 tests/**/obj/
+
+# Le projet de tests dotnet doit être versionné
+!tests/**/*.csproj
