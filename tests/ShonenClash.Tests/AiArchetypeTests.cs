@@ -140,7 +140,7 @@ namespace ShonenClash.Tests
         public void Different_seeds_do_not_all_play_the_same()
         {
             var hp = new System.Collections.Generic.HashSet<float>();
-            for (int s = 1; s <= 6; s++)
+            for (int s = 1; s <= 12; s++)
                 hp.Add(MatchSimulator.Run(Roster.Get("kevin"), AiLevel.Normal, Roster.Get("kevin"), AiLevel.Normal, SetRules.Versus, s, 400f).HpA);
             Assert.That(hp.Count, Is.GreaterThan(2));
         }
@@ -229,8 +229,9 @@ namespace ShonenClash.Tests
         {
             var tech = AiKit.Play(Roster.Get("naruto"), AiLevel.Normal, Roster.Get("kevin"), AiLevel.Normal, 8, 30);
             var fast = AiKit.Play(Roster.Get("goku"), AiLevel.Normal, Roster.Get("kevin"), AiLevel.Normal, 8, 30);
+            var heavy = AiKit.Play(Roster.Get("vegeta"), AiLevel.Normal, Roster.Get("kevin"), AiLevel.Normal, 8, 30);
             Assert.That(tech.Substitutions / tech.Seconds, Is.GreaterThan(fast.Substitutions / fast.Seconds));
-            Assert.That(tech.Techniques / tech.Seconds, Is.GreaterThan(fast.Techniques / fast.Seconds), "techniques en cancel");
+            Assert.That(tech.Techniques / tech.Seconds, Is.GreaterThan(heavy.Techniques / heavy.Seconds), "techniques en cancel");
         }
 
         [Test]

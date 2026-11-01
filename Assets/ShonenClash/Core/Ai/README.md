@@ -109,13 +109,42 @@ Les valeurs par défaut des styles ont été réglées par descente de coordonn�
 l'outil `AiCharacterTuner.cs` la calcule, mais il sur-ajuste le bruit des simulations sans réduire l'écart global : **mieux vaut
 corriger la fiche du roster** (`Roster.cs`) puis relancer le rapport.
 
-### Écarts d'équilibrage connus (Normal contre Normal, 100 sets par paire)
+### Équilibrage des données du roster (1er novembre 2026)
 
-Taux de victoire moyens : Naruto 71 %, Vegeta 68 %, Goku 61 %, Kevin 60 %, Zoro 55 %, Luffy 46 %, Ichigo 38 %, Byakuya 38 %,
-Gaara 12 %. Ces écarts viennent des **données** (même IA par archétype) : Gaara est très faible (tir lent, zone chère, mêlée
-à 20 dégâts), Byakuya perd contre la mêlée, l'archétype Technique (Naruto, Zoro) bénéficie de coûts -20 % et de +6 d'énergie
-par coup. Voir `KnownDataImbalances` dans `AiSimulationTests`. Aux niveaux Facile et Difficile l'équilibre entre archétypes
-n'a pas été réglé (Difficile : Naruto et Zoro dominent, la substitution et le contre les favorisent).
+Les écarts de victoires venaient des **données** (même IA par archétype pour deux personnages d'un même archétype). Le roster a
+donc été rééquilibré (`Core/Roster.cs`) par simulations IA contre IA, avec l'outil `tests/ShonenClash.Tests/AiRosterTuner.cs`
+(test « Explicit » qui fait varier PV, dégâts de chaîne, de techniques et d'ultime de chaque personnage, hors Kevin).
+
+Taux de victoire globaux, Normal contre Normal, 100 sets par paire (graine 4242), avant / après :
+
+| Personnage | Avant | Après |
+|---|---|---|
+| Kevin (héros, fiche inchangée) | 60 % | 49 % |
+| Goku | 61 % | 46 % |
+| Vegeta | 68 % | 58 % |
+| Naruto | 71 % | 48 % |
+| Gaara | 12 % | 49 % |
+| Ichigo | 38 % | 50 % |
+| Byakuya | 38 % | 50 % |
+| Luffy | 46 % | 53 % |
+| Zoro | 55 % | 48 % |
+
+Durée moyenne d'un set : 74 s avant, 72,7 s après. Aucune paire au-delà de 70/30 mesurée sur 400 sets (pires : Zoro contre Kevin
+68 %, Luffy contre Byakuya 69 %, Zoro contre Ichigo 69 %). Changements de valeurs principaux :
+
+- Zoneurs : énergie de départ 30 → 40, régénération 3,5 → 5,6 par seconde, chaîne légère 20/20/44 → 24/24/46 (puis ajustements par
+  personnage) ; Gaara : tir 15 → 22 m/s, zone 40 → 30 d'énergie, PV 1100 ; Byakuya : Kidō 30 → 22 m/s, PV 960.
+- Technique : énergie par coup donné 6 → 3, substitution 15 → 20 d'énergie.
+- Rapide : PV 920 → 880 (Goku 870, Ichigo 970 après réglage).
+- Dégâts de chaîne, de techniques et d'ultime par personnage : voir `Roster.cs` (fonction `Tuned`).
+
+Les tests `AiSimulationTests` verrouillent le résultat (taux globaux entre 40 et 60 %, aucune paire au-delà de 72/28 confirmée sur
+100 sets, durée 45 à 75 s, Difficile sous 80 %, Facile perd 20 fois sur 20 contre Normal, zoneurs à 8 techniques par manche au
+moins, identités d'archétype lisibles). Après toute modification des fiches, relancer `AiBalanceReport` et, si besoin,
+`AiRosterTuner` (qui modifie les fiches partagées en mémoire : le lancer seul, puis recopier les valeurs imprimées).
+
+Limites : en Difficile, Naruto, Gaara et Zoro gagnent 70 à 76 % (Kevin et Ichigo 20 à 23 %) ; l'équilibre entre archétypes n'est réglé
+que pour Normal. Facile : Gaara et Byakuya (86 à 99 %) battent les autres Facile, mais perdent toujours contre Normal.
 
 ## 6. Simulation en lot (QA d'équilibrage)
 
@@ -149,6 +178,5 @@ dotnet test --filter "FullyQualifiedName~AiTuner"                               
 ## 7. Tests
 
 `AiArchetypeTests` (comportements par archétype, niveaux, boss, légalité des intentions, absence d'allocation),
-`AiSimulationTests` (simulateur, lot, durée 25 à 80 s, aucun matchup Normal contre Normal au-delà de 75 % hors écarts de
-données connus, 200 matchs aléatoires sans exception). La liste `KnownDataImbalances` de `AiSimulationTests` recense les
-paires dont l'écart vient des fiches du roster : la vider au fur et à mesure du rééquilibrage des données.
+`AiSimulationTests` (simulateur, lot, durée 45 à 75 s, taux globaux 40-60 %, aucun matchup Normal contre Normal au-delà de 72/28
+sur 100 sets, Difficile sous 80 %, Facile toujours battu par Normal, identités d'archétype, 200 matchs aléatoires sans exception).

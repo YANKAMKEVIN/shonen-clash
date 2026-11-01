@@ -13,6 +13,7 @@ namespace ShonenClash.Tests
         public sealed class Totals
         {
             public int Sets;
+            public int Rounds;
             public int Wins;
             public double Seconds;
             public int Hits, Blocked, Techniques, Projectiles, Heavies, Substitutions, PerfectGuards, Ultimates, UltimatesLanded, MaxCombo;
@@ -32,6 +33,7 @@ namespace ShonenClash.Tests
                     : MatchSimulator.Run(who, level, vs, vsLevel, SetRules.Versus, s, 400f);
                 SimSideStats me = swap ? r.B : r.A;
                 t.Sets++;
+                t.Rounds += r.RoundsPlayed;
                 if (r.Winner == (swap ? 1 : 0)) t.Wins++;
                 t.Seconds += r.Duration;
                 t.Hits += me.Hits; t.Blocked += me.Blocked; t.Techniques += me.Techniques; t.Projectiles += me.Projectiles;
