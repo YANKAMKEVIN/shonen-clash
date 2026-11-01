@@ -1,0 +1,19 @@
+{
+    "name": "ShonenClash.Game",
+    "rootNamespace": "ShonenClash.Game",
+    "references": [
+        "ShonenClash.Core",
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "Unity.Cinemachine"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

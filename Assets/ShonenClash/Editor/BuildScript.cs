@@ -1,0 +1,138 @@
+using System;
+using System.IO;
+using System.Linq;
+using ShonenClash.Game;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace ShonenClash.EditorTools
+{
+    /// <summary>
+    /// Configuration du projet et builds en ligne de commande :
+    ///   Unity -batchmode -quit -projectPath . -buildTarget Android -executeMethod ShonenClash.EditorTools.BuildScript.BuildAndroid
+    ///   Unity -batchmode -quit -projectPath . -buildTarget OSXUniversal -executeMethod ShonenClash.EditorTools.BuildScript.BuildMac
+    /// </summary>
+    public static class BuildScript
+    {
+        const string ScenePath = "Assets/ShonenClash/Scenes/Arena.unity";
+        const string MaterialPath = "Assets/ShonenClash/Materials/Base.mat";
+        const string BundleId = "com.kevinyankam.shonenclash";
+
+        [MenuItem("Shonen Clash/Configurer le projet")]
+        public static void Setup()
+        {
+            EnsureScene();
+            ConfigurePlayer();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[ShonenClash] Projet configuré");
+        }
+
+        [MenuItem("Shonen Clash/Build Android (APK)")]
+        public static void BuildAndroid()
+        {
+            Setup();
+            EditorUserBuildSettings.buildAppBundle = false;
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            Build(BuildTarget.Android, "Builds/Android/ShonenClash.apk");
+        }
+
+        [MenuItem("Shonen Clash/Build macOS")]
+        public static void BuildMac()
+        {
+            Setup();
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+            Build(BuildTarget.StandaloneOSX, "Builds/macOS/ShonenClash.app");
+        }
+
+        static void Build(BuildTarget target, string output)
+        {
+            // Sans -buildTarget, URP peut retirer des passes de shaders pour la nouvelle cible (monde invisible). On refuse.
+            if (Application.isBatchMode && EditorUserBuildSettings.activeBuildTarget != target)
+            {
+                Debug.LogError($"[ShonenClash] Lancer Unity avec -buildTarget {(target == BuildTarget.Android ? "Android" : "OSXUniversal")} (cible active : {EditorUserBuildSettings.activeBuildTarget})");
+                EditorApplication.Exit(3);
+                return;
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(output));
+            var options = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = output,
+                target = target,
+                options = BuildOptions.None,
+            };
+            BuildReport report = BuildPipeline.BuildPlayer(options);
+            var s = report.summary;
+            Debug.Log($"[ShonenClash] Build {target} : {s.result}, {s.totalErrors} erreur(s), {s.totalSize / (1024 * 1024)} Mo -> {output}");
+            if (Application.isBatchMode && s.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+
+        /// <summary>Scène minimale : un objet avec GameBootstrap et le matériau de référence. Le reste est construit au lancement.</summary>
+        static void EnsureScene()
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(MaterialPath));
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
+            if (mat == null)
+            {
+                var shader = Shader.Find("Universal Render Pipeline/Lit");
+                if (shader == null) throw new InvalidOperationException("Shader URP Lit introuvable");
+                mat = new Material(shader) { name = "Base" };
+                AssetDatabase.CreateAsset(mat, MaterialPath);
+            }
+
+            if (!File.Exists(ScenePath))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
+                var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                var app = new GameObject("ShonenClash");
+                var boot = app.AddComponent<GameBootstrap>();
+                boot.BaseMaterial = mat;
+                EditorSceneManager.SaveScene(scene, ScenePath);
+            }
+            else
+            {
+                var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+                var boot = UnityEngine.Object.FindFirstObjectByType<GameBootstrap>();
+                if (boot != null && boot.BaseMaterial == null)
+                {
+                    boot.BaseMaterial = mat;
+                    EditorSceneManager.SaveScene(scene, ScenePath);
+                }
+            }
+
+            var scenes = EditorBuildSettings.scenes.Where(s => File.Exists(s.path)).ToList();
+            if (!scenes.Any(s => s.path == ScenePath)) scenes.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
+            EditorBuildSettings.scenes = scenes.ToArray();
+        }
+
+        static void ConfigurePlayer()
+        {
+            PlayerSettings.companyName = "Kevin Yankam";
+            PlayerSettings.productName = "Shonen Clash";
+            PlayerSettings.bundleVersion = "0.1.0";
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, BundleId);
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, BundleId);
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, BundleId);
+            PlayerSettings.Android.bundleVersionCode = Math.Max(1, PlayerSettings.Android.bundleVersionCode);
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+            PlayerSettings.colorSpace = ColorSpace.Linear;
+            // Paysage uniquement (décision du 1er novembre 2026).
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
+            PlayerSettings.defaultScreenWidth = 1920;
+            PlayerSettings.defaultScreenHeight = 1080;
+            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.resizableWindow = true;
+            PlayerSettings.runInBackground = true;
+            PlayerSettings.SplashScreen.showUnityLogo = true;
+            PlayerSettings.SplashScreen.backgroundColor = new Color(0.03f, 0.03f, 0.06f);
+        }
+    }
+}
