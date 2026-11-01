@@ -1,0 +1,57 @@
+# Recette P1 → P4 (exécution autonome, 1er novembre 2026)
+
+Relevé des vérifications faites sans Kevin, par l'orchestrateur et les agents. Tout ce qui est noté « vérifié » l'a été
+par un test automatique (dotnet, autotest Mac, autotest réseau, autotest histoire) ou par une passe adb sur appareil
+avec captures. Ce qui n'a pas pu l'être est listé en fin de document pour les retours de Kevin.
+
+## Appareils
+
+- Galaxy A17 (`R5GYB2R7W2Y`, Android 16, 2340×1080) : passes adb, PvP local côté client.
+- Galaxy S24 (`RFCX80Y0FVX`) : passe P0 au matin (58,8 fps), débranché ensuite.
+- Mac (build `Builds/macOS/ShonenClash.app`) : autotests, hôte PvP local.
+
+## Noyau (hors Unity)
+
+- 347 tests NUnit verts (`tests/ShonenClash.Tests`) : combat P1/P2 (énergie, ultime, coup lourd, garde parfaite,
+  brisage, techniques projectile/zone/rush, substitution, dégressivité, manches, mort subite), roster, IA par archétype
+  et simulateur, réseau (codec, sessions, perte 10–20 %, latence 60–80 ms, revanche), progression (courbe, plafonds,
+  arbre, sauvegarde, rythme des chapitres), histoire (catalogue, tutoriel, session).
+
+## P1 — un vrai perso (vérifié)
+
+- Autotest Mac (deux IA, ×3) : set complet 2-0 en 55 s, 28 techniques, 4 ultimes lancés dont 1 réussi avec cinématique
+  capturée, 0 erreur (`Logs/autotest-w2`).
+- Galaxy A17 : 60 fps (min 59) en combat, HUD complet, mannequin toon avec contours, combo ATK et garde réagissent aux
+  touches simulées, aucune exception (captures `a17-arena1`, `a17-atk`, `a17-garde`).
+- Aperçu visuel : 5 arènes thématisées, 11 mannequins, poses lisibles (`Logs/preview-w1`).
+
+## P2 — versus IA (vérifié en partie)
+
+- Menus sur A17 : accueil, sélection (grille 9 persos, IA, arène, manches, timer), options, écran PvP ; retour d'arène
+  avec panneau « Dernier combat ».
+- IA par archétype : 3 niveaux, Difficile bat Facile 20/20 pour chaque perso ; équilibrage des fiches en cours
+  (voir `Core/Ai/README.md`).
+- Reste : 20 combats variés enchaînés sans crash sur appareil (à relever après l'équilibrage).
+
+## P3 — histoire (vérifié)
+
+- Autotest histoire Mac, prologue + arc 1 : tous les nœuds parcourus (dialogues, tutoriel 5 étapes joué par IA, 9
+  combats dont 2 relances, boss en phase 2 avec bannière, récompenses, fin de chapitre), 17 allers-retours de
+  sauvegarde identiques, 0 erreur Unity (`Logs/story-w3`, puis relance après correctifs).
+- Correctifs issus du test : rapport d'autotest, écran Histoire vide au retour d'arène (menu), scène de dialogue
+  opaque, courbe d'XP (le héros atteignait le plafond du chapitre dès le premier combat).
+
+## P4 — PvP local (vérifié entre Mac et A17)
+
+- Mac hôte / A17 client sur le même Wi-Fi, découverte par IP : lobby, prêt, compte à rebours synchronisé, set complet,
+  mêmes scores des deux côtés (1-0), RTT moyen 33 ms, 820 états reçus, 1 463 intentions envoyées, 2 recalages > 2 m
+  (remise en place de manche), fermeture propre (`Logs/net-w3`).
+- Revanche : voir `Logs/net-w3r`.
+
+## Non vérifié (retours de Kevin)
+
+- Ressenti au doigt : taille des boutons, stick flottant, lisibilité des coups et des techniques, difficulté des IA.
+- PvP local entre deux téléphones (A17 + S24), découverte par broadcast (testé par IP), coupure Wi-Fi en plein combat.
+- Histoire au doigt : tutoriel réel, arbre de compétences et équipement (non exercés par l'autotest), lisibilité des
+  dialogues sur téléphone.
+- Chauffe et autonomie sur une session de 20 minutes.
