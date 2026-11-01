@@ -35,6 +35,8 @@ namespace ShonenClash.Game.Combat
             public Transform Beam;
             public Material BeamMat;
             public Material CoreMat;
+            public TrailRenderer Trail;     // traînée des boules d'énergie (ressenti)
+            public Material TrailMat;
             public int Id = -1;
             public int Owner;
             public bool InUse;
@@ -101,6 +103,11 @@ namespace ShonenClash.Game.Combat
                 Configure(br);
                 it.Beam = beam.transform;
 
+                // Traînée : rend la trajectoire lisible (couleur d'énergie posée au lancement ; 1 draw call par tir visible).
+                it.Trail = HitVfx.AttachDashTrail(head, Color.white, 0.2f, 0.5f, fallbackLit);
+                it.TrailMat = it.Trail != null ? it.Trail.sharedMaterial : null;
+                if (it.Trail != null) it.Trail.minVertexDistance = 0.08f;
+
                 it.Root.SetActive(false);
                 _items[i] = it;
             }
@@ -122,6 +129,7 @@ namespace ShonenClash.Game.Combat
                 if (it == null) continue;
                 if (it.BeamMat != null) Destroy(it.BeamMat);
                 if (it.CoreMat != null) Destroy(it.CoreMat);
+                if (it.TrailMat != null) Destroy(it.TrailMat);
             }
         }
 
@@ -162,6 +170,13 @@ namespace ShonenClash.Game.Combat
                 it = _items[index];
                 Spawn(it, id, owner, techniqueId, radius, isUltimate);
                 _byId[id] = index;
+                // Tête posée avant d'effacer la traînée : pas de trait depuis l'ancienne position du pool.
+                it.Head.position = new Vector3(position.X, FlightHeight, position.Z);
+                if (it.Trail != null)
+                {
+                    it.Trail.Clear();
+                    it.Trail.emitting = !it.IsBeam && FeelSettings.Active;
+                }
             }
             it.Seen = true;
             it.Position = new Vector3(position.X, FlightHeight, position.Z);
@@ -233,6 +248,14 @@ namespace ShonenClash.Game.Combat
                 if (it.BeamMat.HasProperty(ToonMaterials.ColorId)) it.BeamMat.SetColor(ToonMaterials.ColorId, energy);
                 if (it.BeamMat.HasProperty(ToonMaterials.CoreColorId)) it.BeamMat.SetColor(ToonMaterials.CoreColorId, core);
             }
+            if (it.Trail != null)
+            {
+                if (it.TrailMat != null && it.TrailMat.HasProperty(ToonMaterials.ColorId)) it.TrailMat.SetColor(ToonMaterials.ColorId, energy);
+                float w = Mathf.Clamp(it.Size * 0.7f, 0.25f, 1.2f);
+                it.Trail.startWidth = w;
+                it.Trail.time = isUltimate ? 0.32f : 0.2f;
+                it.Trail.emitting = false;
+            }
             it.Beam.gameObject.SetActive(it.IsBeam);
             it.Root.SetActive(true);
         }
@@ -240,6 +263,7 @@ namespace ShonenClash.Game.Combat
         void BeginDeath(Item it)
         {
             it.Dying = true;
+            if (it.Trail != null) it.Trail.emitting = false;
             if (_byId.TryGetValue(it.Id, out int idx) && _items[idx] == it) _byId.Remove(it.Id);
         }
 

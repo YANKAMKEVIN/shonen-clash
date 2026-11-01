@@ -22,21 +22,33 @@ namespace ShonenClash.Game.Combat
         public int UltimatesLanded { get; private set; }
         public int ProjectilesSpawned { get; private set; }
 
-        public CombatEventRouter(MatchManager match) { _match = match; }
+        /// <summary>Directeur du ressenti (hit-stop, caméra) : reçoit chaque événement après les VFX et les sons.</summary>
+        public FeelDirector Feel { get; }
+
+        public CombatEventRouter(MatchManager match)
+        {
+            _match = match;
+            Feel = FeelDirector.Create(match);
+        }
 
         public void ResetCounters()
         {
             TechniquesStarted = UltimatesStarted = UltimatesLanded = ProjectilesSpawned = 0;
         }
 
+        static readonly Color GuardBlue = new Color(0.3f, 0.65f, 1f);
+        static readonly Color GuardIce = new Color(0.65f, 0.95f, 1f);
+
         public void Dispatch(in MatchEvent e)
         {
             HitVfx vfx = HitVfx.Instance;
+            FeelVfx feelVfx = FeelSettings.Active ? FeelVfx.Instance : null;
             HudController hud = _match.Hud;
             FighterController actor = Fighter(e.Fighter);
             FighterController target = Fighter(e.Target);
             Color energy = actor != null ? actor.EnergyColor : Color.white;
             Vector3 at = ImpactPoint(e, target);
+            bool heavyHit = false;
 
             switch (e.Type)
             {
@@ -45,10 +57,18 @@ namespace ShonenClash.Game.Combat
                 {
                     bool special = e.TechniqueId != null;
                     bool heavy = special || (actor != null && actor.State == FighterState.HeavyAttack) || e.Amount >= 50f || e.Type == MatchEventType.Killed;
+                    heavyHit = heavy;
                     if (target != null) target.NotifyHit(false, heavy ? 1f : 0.7f);
                     if (actor != null) actor.NotifyStrikeLanded();
                     if (vfx != null) vfx.Hit(at, energy, heavy);
-                    if (special && Visual.MannequinActionMapper.TechniqueKindOf(e.TechniqueId) == TechniqueKind.Projectile)
+                    bool projectile = special && Visual.MannequinActionMapper.TechniqueKindOf(e.TechniqueId) == TechniqueKind.Projectile;
+                    if (projectile && vfx != null && FeelSettings.Active)
+                    {
+                        // Impact de projectile plus lisible : grand flash du cœur d'énergie et anneau vertical.
+                        vfx.Flash(at, CombatPalette.CoreOf(energy), 3.2f, 0.24f);
+                        vfx.Shockwave(Ground(at), CombatPalette.CoreOf(energy), 2.8f, 0.3f);
+                    }
+                    if (projectile)
                         AudioDirector.Sfx(SfxId.ProjectileHit);
                     else if (heavy) AudioDirector.Sfx(SfxId.HeavyHit);
                     else
@@ -76,7 +96,14 @@ namespace ShonenClash.Game.Combat
                     {
                         vfx.Flash(at, Color.white, 2.2f, 0.22f);
                         vfx.Shockwave(Ground(at), new Color(0.6f, 1f, 1f), 2.4f, 0.35f);
+                        if (FeelSettings.Active)
+                        {
+                            // Éclat bleu + « PARÉ ».
+                            vfx.Flash(at, GuardBlue, 3.4f, 0.28f);
+                            vfx.Onomatopoeia(at + Vector3.up * 0.7f, OnomatopoeiaKind.Pare, GuardIce, 1.1f);
+                        }
                     }
+                    if (feelVfx != null) feelVfx.Shards(at, GuardIce, FeelSettings.PerfectGuardShards, 4.5f, 0.18f);
                     AudioDirector.Sfx(SfxId.PerfectGuard);
                     if (hud != null) hud.ShowCallout(e.Target, "GARDE PARFAITE");
                     break;
@@ -88,6 +115,8 @@ namespace ShonenClash.Game.Combat
                         vfx.Flash(at, new Color(0.6f, 1f, 1f), 2.6f, 0.25f);
                         vfx.Onomatopoeia(at + Vector3.up * 0.6f, OnomatopoeiaKind.Krak, new Color(0.7f, 1f, 1f), 1.2f);
                     }
+                    // La garde vole en éclats.
+                    if (feelVfx != null) feelVfx.Shards(at, GuardIce, FeelSettings.GuardBreakShards, 7f, 0.32f);
                     AudioDirector.Sfx(SfxId.GuardBreak);
                     if (hud != null) hud.ShowCallout(e.Target, "GARDE BRISÉE");
                     if (IsLocal(e.Target) || IsLocal(e.Fighter)) Haptics.Pulse(60);
@@ -127,6 +156,9 @@ namespace ShonenClash.Game.Combat
 
                 case MatchEventType.ProjectileSpawned:
                     ProjectilesSpawned++;
+                    // Éclair de départ à la main du lanceur : on voit d'où part le tir.
+                    if (vfx != null && actor != null && FeelSettings.Active)
+                        vfx.Flash(actor.HandPosition, CombatPalette.CoreOf(energy), 1.6f, 0.16f);
                     AudioDirector.Sfx(SfxId.ProjectileFire);
                     break;
 
@@ -173,7 +205,11 @@ namespace ShonenClash.Game.Combat
                         Color smoke = new Color(0.85f, 0.85f, 0.9f);
                         vfx.Flash(actor.LastTeleportFrom + Vector3.up * 1f, smoke, 1.8f, 0.25f);
                         vfx.Flash(CombatPalette.ToVector3(e.Position, 1f), smoke, 1.4f, 0.2f);
+                        if (FeelSettings.Active)
+                            vfx.Onomatopoeia(actor.LastTeleportFrom + Vector3.up * (actor.Height + 0.2f), OnomatopoeiaKind.Pouf, smoke, 1f);
                     }
+                    // « Pouf » : la silhouette laissée sur place s'estompe.
+                    if (feelVfx != null && actor != null) feelVfx.Ghost(actor.LastTeleportFrom, actor.Height, actor.EnergyColor);
                     AudioDirector.Sfx(SfxId.Substitution);
                     if (hud != null) hud.ShowCallout(e.Fighter, "SUBSTITUTION");
                     break;
@@ -216,6 +252,7 @@ namespace ShonenClash.Game.Combat
                     if (_match.P1 != null) { _match.P1.SetVictoryPose(false); _match.P1.SetPhaseTwoAura(false); }
                     if (_match.P2 != null) { _match.P2.SetVictoryPose(false); _match.P2.SetPhaseTwoAura(false); }
                     if (_match.Projectiles != null) _match.Projectiles.Clear();
+                    if (FeelVfx.Instance != null) FeelVfx.Instance.Clear();
                     int round = Mathf.RoundToInt(e.Amount);
                     if (hud != null) hud.ShowBanner(RoundLabel(round), 1.1f);
                     break;
@@ -225,6 +262,8 @@ namespace ShonenClash.Game.Combat
                     _match.OnSetFinished();
                     break;
             }
+
+            if (Feel != null) Feel.OnEvent(in e, heavyHit);
         }
 
         static string RoundLabel(int round)
