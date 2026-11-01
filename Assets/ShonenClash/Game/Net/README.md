@@ -118,3 +118,41 @@ et le motif s'affiche. Couvert hors Unity par `NetEndToEndTests` (set complet et
 6. Déconnexion : couper le Wi-Fi d'un téléphone en plein combat (retour menu des deux côtés en ≈ 3 s, motif affiché),
    quitter par le bouton pause, verrouiller un téléphone.
 7. Point d'accès d'un des deux téléphones (découverte ou saisie d'IP).
+
+## Mode de test réseau sans humain (`NetAutotest.cs`)
+
+Inactif par défaut (aucun changement de comportement sans option). Activé au lancement par
+`[RuntimeInitializeOnLoadMethod]`, sans toucher au menu :
+
+| Où | Syntaxe |
+|---|---|
+| Ligne de commande (Mac) | `-shonen-net-autotest host` · `-shonen-net-autotest join` (découverte) · `-shonen-net-autotest join:192.168.1.20` (ou `join:IP:port`) ; facultatifs : `-shonen-net-rematch`, `-shonen-net-out <dossier>` |
+| Fichier (téléphone) | `Application.persistentDataPath/net-autotest.txt`, une ligne : `host` ou `join` ou `join:IP`, puis `rematch` et `out:<dossier>` facultatifs. Lu puis **supprimé** au lancement. Exemple adb : `adb shell "echo 'join:192.168.1.20 rematch' > /sdcard/Android/data/com.kevinyankam.shonenclash/files/net-autotest.txt"` |
+
+Déroulé : hôte « Autotest » (kevin, arène terres_ki, 1 manche gagnante), prêt dès que le client est au lobby ; client
+« Autotest-client » (goku), prêt dès le lobby, réessaie toutes les secondes tant que l'hôte ne répond pas ; dans
+l'arène, le joueur local est une IA Normal (`GameBootstrap.AiFactory`, via `NetMatchBridge.LocalSourceFactory`).
+Journal `[ShonenClash][Net] autotest : …` à chaque étape (salon, lobby, prêt, compte à rebours, début, fin de manche,
+fin de set avec manches et RTT moyen, revanche, déconnexion, résultats, sortie). Fin du set → `net-results.json` puis
+`Application.Quit(ok ? 0 : 1)` 3 s plus tard ; avec `rematch`, revanche demandée 2,5 s après le 1er set et sortie après
+le 2e. Échec (déconnexion, délai global de 900 s, revanche impossible) → résultat `ok: false` et sortie avec le code 1.
+
+`net-results.json` (dossier `-shonen-net-out`, sinon `Application.persistentDataPath`) :
+
+```json
+{
+  "ok": true,                 // set(s) terminé(s) sans déconnexion
+  "role": "host",             // ou "client"
+  "scoresA": 1, "scoresB": 0, // manches du dernier set (A = hôte, B = client)
+  "sets": [[1,0],[0,1]],      // manches de chaque set
+  "setsWanted": 2,
+  "rttAvgMs": 12.5,           // moyenne d'un échantillon par seconde, -1 si aucun Pong
+  "statesReceived": 2900,     // client (0 côté hôte)
+  "statesSent": 2950,         // hôte (0 côté client)
+  "intentsSent": 5800,        // client : trames d'intentions envoyées
+  "intentsReceived": 5600,    // hôte : trames d'intentions reçues
+  "desyncs": 3,               // client : sauts > 2 m de l'interpolateur (inclut les téléportations légitimes : reset de manche, substitution)
+  "elapsed": 142.3,           // secondes depuis le lancement du mode
+  "error": null               // motif de l'échec sinon
+}
+```

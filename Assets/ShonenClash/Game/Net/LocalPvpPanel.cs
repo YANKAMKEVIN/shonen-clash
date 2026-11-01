@@ -558,9 +558,24 @@ namespace ShonenClash.Game.Net
         /// <summary>Start reçu ou émis : configuration de la partie puis chargement de l'arène pendant le compte à rebours.</summary>
         void OnMatchStart()
         {
-            NetSession s = _runner.Session;
-            if (s == null || _loadingArena) return;
-            bool host = _runner.IsHost;
+            if (_runner.Session == null || _loadingArena) return;
+            ConfigureGameSession(_runner);
+
+            _loadingArena = true;
+            Show(View.Starting);
+            UpdateStarting();
+            // Chargement asynchrone : le NetRunner continue de tourner (pings, compte à rebours) pendant le chargement.
+            SceneManager.LoadSceneAsync(GameSession.ArenaScene);
+        }
+
+        /// <summary>
+        /// Remplit <see cref="GameSession"/> pour le match qui commence (persos, arène, manches, session). Partagé avec
+        /// le mode de test réseau (<see cref="NetAutotest"/>).
+        /// </summary>
+        public static void ConfigureGameSession(NetRunner runner)
+        {
+            NetSession s = runner.Session;
+            bool host = runner.IsHost;
             NetMatchRules rules = s.Rules;
 
             GameSession.ResetToQuick();
@@ -575,12 +590,6 @@ namespace ShonenClash.Game.Net
             GameSession.LocalPlayerName = s.LocalPlayerName;
             GameSession.LastOutcome = default;
             GameSession.IsConfigured = true;
-
-            _loadingArena = true;
-            Show(View.Starting);
-            UpdateStarting();
-            // Chargement asynchrone : le NetRunner continue de tourner (pings, compte à rebours) pendant le chargement.
-            SceneManager.LoadSceneAsync(GameSession.ArenaScene);
         }
 
         void UpdateStarting()

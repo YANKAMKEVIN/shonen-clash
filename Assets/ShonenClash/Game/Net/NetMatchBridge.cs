@@ -50,6 +50,18 @@ namespace ShonenClash.Game.Net
         /// <summary>Pont de l'arène en cours (null hors PvP local).</summary>
         public static NetMatchBridge Current { get; private set; }
 
+        /// <summary>Levé à la création de chaque pont (une arène = un set), après sa mise en place.</summary>
+        public static event System.Action<NetMatchBridge> Created;
+
+        /// <summary>
+        /// Remplace la source d'intentions du joueur local (null = tactile). Utilisé par le mode de test réseau
+        /// (<see cref="NetAutotest"/>) pour faire jouer une IA à la place du joueur.
+        /// </summary>
+        public static System.Func<MatchManager, IIntentSource> LocalSourceFactory;
+
+        public MatchManager Match => _match;
+        public NetSession NetSession => _session;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Register()
         {
@@ -75,6 +87,7 @@ namespace ShonenClash.Game.Net
         HostSession _host;
         ClientSession _client;
         PlayerIntentSource _input;
+        IIntentSource _local;
         NetStateBuilder _builder;
         CharacterData _dataA, _dataB;
 
@@ -115,10 +128,18 @@ namespace ShonenClash.Game.Net
             match.ShowResultOnFinish = false;
             _input = match.P1.GetComponent<PlayerIntentSource>();
             if (_input == null) _input = match.P1.gameObject.AddComponent<PlayerIntentSource>();
+            _local = _input;
+            if (LocalSourceFactory != null)
+            {
+                IIntentSource custom = null;
+                try { custom = LocalSourceFactory(match); }
+                catch (System.Exception e) { Debug.LogException(e); }
+                if (custom != null) _local = custom;
+            }
 
             if (_host != null)
             {
-                match.P1.Source = _input;
+                match.P1.Source = _local;
                 match.P2.Source = _host.RemoteIntents;
                 _builder = new NetStateBuilder();
                 _simStarted = _host.State >= SessionState.Fighting && _host.State != SessionState.Disconnected;
@@ -149,6 +170,15 @@ namespace ShonenClash.Game.Net
             Debug.Log($"[ShonenClash][Net] Arène réseau : {(IsHost ? "hôte" : "client")}, slot local {LocalSlot}, état {_session.State}");
 
             if (_session.State == SessionState.Disconnected) OnDisconnected(_session.DisconnectReason);
+            Created?.Invoke(this);
+        }
+
+        /// <summary>Demande la revanche comme le bouton REVANCHE (mode de test réseau). Faux hors écran de fin.</summary>
+        public bool RequestRematch()
+        {
+            if (_disconnected || _session == null || _session.State != SessionState.Finished) return false;
+            OnRematchClicked();
+            return true;
         }
 
         void OnDestroy()
@@ -231,7 +261,7 @@ namespace ShonenClash.Game.Net
         /// <summary>Un pas réseau (1/60 s) : intention locale du combattant B.</summary>
         void OnClientNetTick(float dt)
         {
-            if (_client == null || _input == null) return;
+            if (_client == null || _local == null) return;
             FighterView self, foe;
             if (_client.Interpolator.HasState)
             {
@@ -245,8 +275,8 @@ namespace ShonenClash.Game.Net
                 foe = _match.P1.Model.View;
             }
             // Échantillonné à chaque pas même hors combat : les appuis faits pendant le compte à rebours ne partent pas en retard.
-            FighterIntent intent = _input.Sample(self, foe, dt);
-            if (_client.State == SessionState.Fighting) _client.SendIntent(intent);
+            FighterIntent intent = _local.Sample(self, foe, dt);
+            if (_client.State == SessionState.Fighting && !_match.IsFinished) _client.SendIntent(intent);
         }
 
         void OnClientEvent(NetMatchEvent e) => _received.Add(e);
@@ -371,9 +401,11 @@ namespace ShonenClash.Game.Net
             if (_session.RequestRematch())
             {
                 _rematchRequested = true;
-                _rematchButton.interactable = false;
-                _rematchStatus.text = _session.RemoteRematch || _session.State == SessionState.Lobby
-                    ? "La revanche commence…" : "En attente de l'adversaire…";
+                if (_rematchButton != null) _rematchButton.interactable = false;
+                if (_rematchStatus != null)
+                    _rematchStatus.text = _session.RemoteRematch || _session.State == SessionState.Lobby
+                        ? "La revanche commence…" : "En attente de l'adversaire…";
+                Debug.Log("[ShonenClash][Net] revanche demandée");
             }
         }
 
