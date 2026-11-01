@@ -1,17 +1,34 @@
 using System;
+using ShonenClash.Core;
 using UnityEngine;
 
 namespace ShonenClash.Game.Visual
 {
+    /// <summary>
+    /// Coiffures. Chacune est faite de plusieurs mèches / pointes (calotte + mèches effilées et courbées, voir
+    /// <c>MannequinRig.Hair.cs</c>). Les nouvelles valeurs sont ajoutées à la fin pour ne pas décaler les anciennes.
+    /// </summary>
     public enum HairStyle
     {
         None,
-        /// <summary>Calotte courte et dense.</summary>
+        /// <summary>Calotte courte et dense (quelques épis).</summary>
         Block,
-        /// <summary>Pointes dressées (style shonen).</summary>
+        /// <summary>Pointes moyennes dans toutes les directions + mèches de front (style shonen classique).</summary>
         Spiky,
-        /// <summary>Longue chevelure retombant dans le dos.</summary>
+        /// <summary>Longue chevelure lisse retombant dans le dos, mèches latérales et mèche entre les yeux.</summary>
         Long,
+        /// <summary>Grandes pointes rayonnantes et trois mèches de front tombantes.</summary>
+        Wild,
+        /// <summary>Flamme de pointes dressées vers le haut, front dégagé (pointe frontale en V).</summary>
+        Flame,
+        /// <summary>Pointes rabattues vers l'arrière, frange asymétrique qui tombe sur un œil.</summary>
+        Swept,
+        /// <summary>Hérissé mi-long, pointes inégales et mèches de front pointues.</summary>
+        Shaggy,
+        /// <summary>Court en bataille : petites mèches qui retombent.</summary>
+        Messy,
+        /// <summary>Très court, quelques épis sur le dessus.</summary>
+        Crop,
     }
 
     public enum SleeveStyle
@@ -33,17 +50,17 @@ namespace ShonenClash.Game.Visual
         BladeBack = 1 << 0,
         /// <summary>Lame tenue dans la main droite.</summary>
         BladeHand = 1 << 1,
-        /// <summary>Écharpe (col + pan dans le dos).</summary>
+        /// <summary>Écharpe (col + deux pans flottant dans le dos).</summary>
         Scarf = 1 << 2,
-        /// <summary>Bandeau frontal avec plaque.</summary>
+        /// <summary>Bandeau frontal avec plaque et nœud.</summary>
         Headband = 1 << 3,
         /// <summary>Chapeau de paille simplifié.</summary>
         StrawHat = 1 << 4,
-        /// <summary>Gants (mains à la couleur d'accent).</summary>
+        /// <summary>Gants (mains à la couleur d'accent, revers au poignet).</summary>
         Gloves = 1 << 5,
         /// <summary>Gourde (calebasse) dans le dos.</summary>
         GourdBack = 1 << 6,
-        /// <summary>Trois lames rangées à la hanche.</summary>
+        /// <summary>Trois lames rangées à la hanche (avec ceinture d'étoffe).</summary>
         TripleBlades = 1 << 7,
         /// <summary>Liseré d'accent : col et ceinture.</summary>
         Trim = 1 << 8,
@@ -51,6 +68,45 @@ namespace ShonenClash.Game.Visual
         OpenVest = 1 << 9,
         /// <summary>Cape courte dans le dos (silhouette de boss).</summary>
         ShortCape = 1 << 10,
+        /// <summary>Bracelets d'étoffe aux poignets (couleur d'accent).</summary>
+        Wristbands = 1 << 11,
+        /// <summary>Sandales : semelle + lanières, orteils visibles.</summary>
+        Sandals = 1 << 12,
+        /// <summary>Bottes montant à mi-tibia (couleur des chaussures).</summary>
+        Boots = 1 << 13,
+        /// <summary>Pantalon large évasé (hakama).</summary>
+        WidePants = 1 << 14,
+        /// <summary>Short au genou : tibias nus.</summary>
+        Shorts = 1 << 15,
+        /// <summary>Pans de manteau qui tombent de la taille (côtés et dos).</summary>
+        LongCoat = 1 << 16,
+        /// <summary>Plastron d'armure (accent) et épaulettes (accent 2).</summary>
+        Armor = 1 << 17,
+        /// <summary>Veste bicolore : empiècement d'épaules à la couleur d'accent, col montant et fermeture.</summary>
+        Jacket = 1 << 18,
+        /// <summary>Brassard noué sur le haut du bras gauche.</summary>
+        Armband = 1 << 19,
+        /// <summary>Barrettes claires dans les cheveux.</summary>
+        HairClips = 1 << 20,
+        /// <summary>Cristal flottant au-dessus de la tête + gemme frontale (boss).</summary>
+        Crystal = 1 << 21,
+        /// <summary>Couronne d'éclats de cristal dressés sur le crâne (boss).</summary>
+        CrystalCrown = 1 << 22,
+        /// <summary>Ceinture d'étoffe nouée, deux pans qui pendent devant.</summary>
+        Sash = 1 << 23,
+    }
+
+    /// <summary>Marques de visage optionnelles (traits plats dessinés sur la peau).</summary>
+    [Flags]
+    public enum MannequinFaceMark
+    {
+        None = 0,
+        /// <summary>Trois traits fins sur chaque joue.</summary>
+        Whiskers = 1 << 0,
+        /// <summary>Cernes sombres marqués autour des yeux.</summary>
+        EyeRings = 1 << 1,
+        /// <summary>Petite cicatrice sous l'œil gauche.</summary>
+        Scar = 1 << 2,
     }
 
     /// <summary>
@@ -73,6 +129,10 @@ namespace ShonenClash.Game.Visual
         [Range(0.6f, 2f)] public float HairScale = 1f;
         public SleeveStyle Sleeves = SleeveStyle.None;
         public MannequinAccessory Accessories = MannequinAccessory.None;
+        public MannequinFaceMark FaceMarks = MannequinFaceMark.None;
+
+        /// <summary>Archétype de combat : choisit la pose d'intro (<see cref="MannequinAction.Intro"/>) et la variante de victoire par défaut.</summary>
+        public Archetype Archetype = Archetype.Polyvalent;
 
         public Color Skin = new Color(0.96f, 0.76f, 0.62f);
         public Color Outfit = new Color(0.2f, 0.25f, 0.4f);
@@ -82,6 +142,7 @@ namespace ShonenClash.Game.Visual
         /// <summary>Seconde couleur d'accessoire (paille, sable, fourreaux...).</summary>
         public Color Accent2 = new Color(0.85f, 0.7f, 0.35f);
         public Color Shoes = new Color(0.1f, 0.1f, 0.12f);
+        /// <summary>Couleur de l'iris.</summary>
         public Color Eyes = new Color(0.05f, 0.05f, 0.08f);
         /// <summary>Couleur de la traînée de dash.</summary>
         public Color Trail = new Color(0.8f, 0.9f, 1f);
@@ -96,6 +157,10 @@ namespace ShonenClash.Game.Visual
         [Range(0f, 3f)] public float AccentGlow = 0f;
 
         public bool Has(MannequinAccessory a) => (Accessories & a) != 0;
+        public bool Has(MannequinFaceMark m) => (FaceMarks & m) != 0;
+
+        /// <summary>Variante de victoire par défaut : 1 = poing levé, 2 = bras croisés (les lourds et les zoneurs croisent les bras).</summary>
+        public int DefaultVictoryVariant => Archetype == Archetype.Lourd || Archetype == Archetype.Zoneur ? 2 : 1;
 
         public MannequinLook Clone() => (MannequinLook)MemberwiseClone();
     }

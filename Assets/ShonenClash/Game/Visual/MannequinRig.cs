@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace ShonenClash.Game.Visual
 {
-    /// <summary>Emplacements de matériau d'un mannequin (un matériau instancié par emplacement et par rig).</summary>
+    /// <summary>Emplacements de matériau d'un mannequin (un matériau instancié par emplacement et par rig). Nouveaux emplacements en fin de liste.</summary>
     public enum MannequinSlot
     {
         Skin = 0,
@@ -16,24 +16,40 @@ namespace ShonenClash.Game.Visual
         Shoes,
         Metal,
         Dark,
+        /// <summary>Iris (et yeux émissifs des boss).</summary>
         Eyes,
+        /// <summary>Blanc des yeux, reflets, dents.</summary>
+        Sclera,
+        /// <summary>Sourcils (couleur des cheveux assombrie).</summary>
+        Brow,
+        /// <summary>Intérieur de la bouche, trait des lèvres, cicatrice.</summary>
+        Mouth,
+    }
+
+    /// <summary>Forme des mains (maillages préconstruits échangés sur le Renderer de la main).</summary>
+    public enum MannequinHand
+    {
+        Fist = 0,
+        Open,
     }
 
     /// <summary>
-    /// Hiérarchie de Transform articulée d'un mannequin humanoïde : bassin → torse → cou → tête ; épaules → bras → avant-bras → main ;
-    /// hanches → cuisse → tibia → pied. Un Renderer par segment (15) + une traînée de dash = 16 Renderers, sans collider.
+    /// Hiérarchie de Transform articulée d'un mannequin humanoïde : bassin → (abdomen) → torse → cou → tête ; épaules → bras → avant-bras
+    /// → main ; hanches → cuisse → tibia → pied. Un Renderer par segment (16, abdomen compris) + le visage + une traînée de dash
+    /// = 18 Renderers (19 avec la lame de forme libérée), sans collider. L'abdomen suit la moitié de la rotation du torse (colonne souple).
     /// Cheveux, accessoires, liserés sont fondus dans le maillage du segment qui les porte (sous-maillages par matériau).
+    /// Le visage et les mains changent de forme par échange de maillages préconstruits (aucune allocation en jeu).
     /// Les matériaux sont instanciés depuis un matériau de base URP Lit (propriété <c>_BaseColor</c>), comme <c>MaterialFactory.Colored</c>.
     /// Le rig ne sait rien du gameplay : on lui envoie des <see cref="Pose"/> via <see cref="ApplyPose"/>.
     /// </summary>
-    public sealed class MannequinRig : MonoBehaviour
+    public sealed partial class MannequinRig : MonoBehaviour
     {
-        public const int MaxRenderers = 20;
+        public const int MaxRenderers = 24;
 
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int ColorId = Shader.PropertyToID("_Color");
         static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
-        const int SlotCount = 10;
+        const int SlotCount = 13;
 
         public MannequinLook Look { get; private set; }
         public float Height { get; private set; }
@@ -41,17 +57,30 @@ namespace ShonenClash.Game.Visual
         public IReadOnlyList<Renderer> Renderers => _renderers;
 
         Transform[] _joints;
+        Transform _abdomen;
         Vector3 _pelvisRest;
         Material[] _materials;
         Color[] _slotColors;
-        readonly List<Renderer> _renderers = new List<Renderer>(20);
-        readonly List<Mesh> _meshes = new List<Mesh>(20);
+        readonly List<Renderer> _renderers = new List<Renderer>(24);
+        readonly List<Mesh> _meshes = new List<Mesh>(40);
         readonly List<int> _usedSlots = new List<int>(SlotCount);
         Transform _trail;
         Renderer _trailRenderer;
         float _trailAmount = -1f;
-        float _flashAmount;
         float _lastFlash = -1f;
+
+        // Visage et mains interchangeables.
+        MeshFilter _face;
+        Mesh[] _faceMeshes;
+        MannequinExpression _expression = MannequinExpression.Neutral;
+        readonly MeshFilter[] _handFilters = new MeshFilter[2];
+        readonly Mesh[,] _handMeshes = new Mesh[2, 2];
+        readonly MannequinHand[] _handShapes = new MannequinHand[2];
+
+        // Étirement des membres pendant la frappe (smear) : avant-bras gauche/droit, tibias gauche/droit.
+        readonly float[] _smear = new float[4];
+        readonly float[] _smearApplied = new float[4];
+        static readonly MannequinJoint[] SmearJoints = { MannequinJoint.ElbowL, MannequinJoint.ElbowR, MannequinJoint.KneeL, MannequinJoint.KneeR };
 
         // Formes du héros (ajouts) : lame de forme libérée, émissions d'origine, contour.
         Color[] _baseEmission;
@@ -72,6 +101,10 @@ namespace ShonenClash.Game.Visual
         public Transform Head => _joints[(int)MannequinJoint.Head];
         public Transform HandL => _joints[(int)MannequinJoint.WristL];
         public Transform HandR => _joints[(int)MannequinJoint.WristR];
+        /// <summary>Pièce d'abdomen (enfant du bassin, suit la moitié de la rotation du torse).</summary>
+        public Transform Abdomen => _abdomen;
+        /// <summary>Expression affichée.</summary>
+        public MannequinExpression Expression => _expression;
 
         /// <summary>Crée un mannequin sous <paramref name="parent"/> (position locale zéro = pieds au sol). Le matériau de base peut être null (URP Lit trouvé par nom).</summary>
         public static MannequinRig Create(Transform parent, MannequinLook look, Material baseMaterial, string name = "Mannequin")
@@ -88,7 +121,53 @@ namespace ShonenClash.Game.Visual
         {
             for (int i = 0; i < _joints.Length; i++) _joints[i].localRotation = pose.Rot[i];
             _joints[0].localPosition = _pelvisRest + pose.PelvisOffset * Height;
+            if (_abdomen != null) _abdomen.localRotation = Quaternion.Slerp(Quaternion.identity, pose.Rot[(int)MannequinJoint.Torso], 0.5f);
+            for (int i = 0; i < 4; i++)
+            {
+                if (Mathf.Abs(_smear[i] - _smearApplied[i]) < 0.0005f) continue;
+                _smearApplied[i] = _smear[i];
+                float s = 1f + _smear[i];
+                float w = 1f / Mathf.Sqrt(s);   // volume à peu près conservé : le membre s'allonge et s'affine
+                _joints[(int)SmearJoints[i]].localScale = new Vector3(w, s, w);
+            }
         }
+
+        /// <summary>
+        /// Étirement de frappe (smear), appliqué au prochain <see cref="ApplyPose"/> : 0 = aucun, 0.3 = membre allongé de 30 %.
+        /// Porte sur l'avant-bras (et le poing, qui s'allonge avec lui) ou sur le tibia.
+        /// </summary>
+        public void SetSmear(float leftArm, float rightArm, float leftLeg, float rightLeg)
+        {
+            _smear[0] = Mathf.Clamp(leftArm, 0f, 0.6f);
+            _smear[1] = Mathf.Clamp(rightArm, 0f, 0.6f);
+            _smear[2] = Mathf.Clamp(leftLeg, 0f, 0.6f);
+            _smear[3] = Mathf.Clamp(rightLeg, 0f, 0.6f);
+        }
+
+        /// <summary>Change l'expression du visage (échange de maillage, sans allocation ; rien si inchangée).</summary>
+        public void SetExpression(MannequinExpression expression)
+        {
+            if (expression == _expression || _face == null) return;
+            int i = (int)expression;
+            if (i < 0 || i >= _faceMeshes.Length) return;
+            _expression = expression;
+            _face.sharedMesh = _faceMeshes[i];
+        }
+
+        /// <summary>
+        /// Forme d'une main (poing / main ouverte). La main droite reste fermée tant qu'elle tient une lame (katana du look ou lame
+        /// de la forme libérée affichée).
+        /// </summary>
+        public void SetHandShape(bool right, MannequinHand shape)
+        {
+            int h = right ? 1 : 0;
+            if (right && (_bladeShown || Look.Has(MannequinAccessory.BladeHand))) shape = MannequinHand.Fist;
+            if (_handShapes[h] == shape || _handFilters[h] == null) return;
+            _handShapes[h] = shape;
+            _handFilters[h].sharedMesh = _handMeshes[h, (int)shape];
+        }
+
+        public MannequinHand GetHandShape(bool right) => _handShapes[right ? 1 : 0];
 
         /// <summary>Teinte tous les matériaux vers <paramref name="color"/> (flash de coup). amount 0 = couleurs d'origine.</summary>
         public void SetFlash(Color color, float amount)
@@ -109,9 +188,10 @@ namespace ShonenClash.Game.Visual
             amount = Mathf.Clamp01(amount);
             if (Mathf.Approximately(amount, _trailAmount)) return;
             _trailAmount = amount;
-            bool on = amount > 0.02f;
+            bool on = amount > 0.02f && _visible;
             if (_trailRenderer.enabled != on) _trailRenderer.enabled = on;
-            if (on) _trail.localScale = new Vector3(1f, 1f, amount * 0.9f * Height);
+            // La traînée s'allonge et s'élargit un peu en sortie de dash.
+            if (amount > 0.02f) _trail.localScale = new Vector3(0.75f + 0.25f * amount, 0.75f + 0.25f * amount, amount * 1.1f * Height);
         }
 
         /// <summary>Affiche ou masque tout le mannequin (les Renderers seulement).</summary>
@@ -119,7 +199,8 @@ namespace ShonenClash.Game.Visual
         {
             _visible = visible;
             for (int i = 0; i < _renderers.Count; i++) _renderers[i].enabled = visible;
-            if (visible && _trailAmount <= 0.02f) _trailRenderer.enabled = false;
+            if (_trailAmount <= 0.02f || !visible) _trailRenderer.enabled = false;
+            _trailAmount = -1f;   // le prochain SetTrail réévalue l'affichage
             if (_releaseBlade != null) _releaseBlade.enabled = visible && _bladeShown;
         }
 
@@ -143,7 +224,7 @@ namespace ShonenClash.Game.Visual
             if (_releaseBlade != null || Look.Has(MannequinAccessory.BladeHand)) return;
             float H = Height;
             int metal = S(MannequinSlot.Metal), dark = S(MannequinSlot.Dark), acc = S(MannequinSlot.Accent);
-            var handCenter = new Vector3(0f, -0.03f * H, 0f);
+            var handCenter = new Vector3(0f, -MannequinProportions.HandCenter * H, 0f);
             Vector3 d = new Vector3(0f, -0.9f, 0.45f).normalized;
             Quaternion rot = Quaternion.FromToRotation(Vector3.up, d);
             var mb = new MannequinMeshBuilder(SlotCount);
@@ -190,6 +271,7 @@ namespace ShonenClash.Game.Visual
                 bool on = shown && _visible;
                 if (_releaseBlade.enabled != on) _releaseBlade.enabled = on;
                 if (shown) SetEmission(_releaseBladeMat, emission);
+                if (shown) SetHandShape(true, MannequinHand.Fist);
             }
             else if (Look.Has(MannequinAccessory.BladeHand))
                 SetSlotEmission(MannequinSlot.Metal, shown ? emission : Color.black);
@@ -237,114 +319,123 @@ namespace ShonenClash.Game.Visual
         // Construction
         // ------------------------------------------------------------------
 
+        /// <summary>Mesures dérivées du look, partagées par les constructeurs de pièces.</summary>
+        struct Dims
+        {
+            public float H, Bw, Bd, Th, Arm, Hw, R;
+            public float UaLen, FaLen, ThLen, ShLen;
+        }
+
         void Build(MannequinLook look, Material baseMaterial)
         {
             Look = look;
             Height = look.Height;
             CreateMaterials(look, baseMaterial);
 
-            float H = Height;
-            float bw = look.Build;                       // largeur
-            float bd = Mathf.Lerp(1f, look.Build, 0.7f);  // profondeur
-            float th = Mathf.Lerp(1f, look.Build, 0.8f);  // épaisseur des membres
-            float arm = look.ArmLength;
-            const float Q = MannequinProportions.HipHalfWidth;
+            var d = new Dims();
+            float H = d.H = Height;
+            d.Bw = look.Build;                          // largeur
+            d.Bd = Mathf.Lerp(1f, look.Build, 0.7f);    // profondeur
+            d.Th = Mathf.Lerp(1f, look.Build, 0.8f);    // épaisseur des membres
+            d.Arm = look.ArmLength;
+            d.Hw = Mathf.Lerp(1f, look.Build, 0.3f);    // largeur de la tête
+            d.R = MannequinProportions.HeadRadius * H;
+            d.UaLen = MannequinProportions.UpperArm * H * d.Arm;
+            d.FaLen = MannequinProportions.Forearm * H * d.Arm;
+            d.ThLen = MannequinProportions.Thigh * H;
+            d.ShLen = MannequinProportions.Shin * H;
 
             _joints = new Transform[MannequinJoints.Count];
             _pelvisRest = new Vector3(0f, MannequinProportions.HipHeight * H, 0f);
 
             // --- Pivots ---------------------------------------------------
             var pelvis = MakePivot(MannequinJoint.Pelvis, transform, _pelvisRest);
-            var torso = MakePivot(MannequinJoint.Torso, pelvis, new Vector3(0f, MannequinProportions.PelvisToWaist * H, 0f));
+            var waist = new Vector3(0f, MannequinProportions.PelvisToWaist * H, 0f);
+            var torso = MakePivot(MannequinJoint.Torso, pelvis, waist);
             var neck = MakePivot(MannequinJoint.Neck, torso, new Vector3(0f, MannequinProportions.TorsoLength * H, 0f));
             var head = MakePivot(MannequinJoint.Head, neck, new Vector3(0f, MannequinProportions.NeckLength * H, 0f));
+            var abGo = new GameObject("Abdomen");
+            abGo.transform.SetParent(pelvis, false);
+            abGo.transform.localPosition = waist;
+            _abdomen = abGo.transform;
 
-            float shoulderX = MannequinProportions.ShoulderHalfWidth * H * bw;
+            float shoulderX = MannequinProportions.ShoulderHalfWidth * H * d.Bw;
             float shoulderY = (MannequinProportions.TorsoLength - MannequinProportions.ShoulderDrop) * H;
-            float uaLen = MannequinProportions.UpperArm * H * arm;
-            float faLen = MannequinProportions.Forearm * H * arm;
-            float hipX = Q * H * Mathf.Lerp(1f, bw, 0.5f);
-            float thLen = MannequinProportions.Thigh * H;
-            float shLen = MannequinProportions.Shin * H;
+            float hipX = MannequinProportions.HipHalfWidth * H * Mathf.Lerp(1f, d.Bw, 0.5f);
 
             var shoulderL = MakePivot(MannequinJoint.ShoulderL, torso, new Vector3(-shoulderX, shoulderY, 0f));
-            var elbowL = MakePivot(MannequinJoint.ElbowL, shoulderL, new Vector3(0f, -uaLen, 0f));
-            var wristL = MakePivot(MannequinJoint.WristL, elbowL, new Vector3(0f, -faLen, 0f));
+            var elbowL = MakePivot(MannequinJoint.ElbowL, shoulderL, new Vector3(0f, -d.UaLen, 0f));
+            var wristL = MakePivot(MannequinJoint.WristL, elbowL, new Vector3(0f, -d.FaLen, 0f));
             var shoulderR = MakePivot(MannequinJoint.ShoulderR, torso, new Vector3(shoulderX, shoulderY, 0f));
-            var elbowR = MakePivot(MannequinJoint.ElbowR, shoulderR, new Vector3(0f, -uaLen, 0f));
-            var wristR = MakePivot(MannequinJoint.WristR, elbowR, new Vector3(0f, -faLen, 0f));
+            var elbowR = MakePivot(MannequinJoint.ElbowR, shoulderR, new Vector3(0f, -d.UaLen, 0f));
+            var wristR = MakePivot(MannequinJoint.WristR, elbowR, new Vector3(0f, -d.FaLen, 0f));
 
             var hipL = MakePivot(MannequinJoint.HipL, pelvis, new Vector3(-hipX, 0f, 0f));
-            var kneeL = MakePivot(MannequinJoint.KneeL, hipL, new Vector3(0f, -thLen, 0f));
-            var ankleL = MakePivot(MannequinJoint.AnkleL, kneeL, new Vector3(0f, -shLen, 0f));
+            var kneeL = MakePivot(MannequinJoint.KneeL, hipL, new Vector3(0f, -d.ThLen, 0f));
+            var ankleL = MakePivot(MannequinJoint.AnkleL, kneeL, new Vector3(0f, -d.ShLen, 0f));
             var hipR = MakePivot(MannequinJoint.HipR, pelvis, new Vector3(hipX, 0f, 0f));
-            var kneeR = MakePivot(MannequinJoint.KneeR, hipR, new Vector3(0f, -thLen, 0f));
-            var ankleR = MakePivot(MannequinJoint.AnkleR, kneeR, new Vector3(0f, -shLen, 0f));
+            var kneeR = MakePivot(MannequinJoint.KneeR, hipR, new Vector3(0f, -d.ThLen, 0f));
+            var ankleR = MakePivot(MannequinJoint.AnkleR, kneeR, new Vector3(0f, -d.ShLen, 0f));
 
-            // --- Bassin ----------------------------------------------------
+            // --- Tronc --------------------------------------------------------
             var mb = new MannequinMeshBuilder(SlotCount);
-            mb.AddEllipsoid(new Vector3(0f, 0.004f * H, 0f), new Vector3(0.1f * H * bw, 0.058f * H, 0.07f * H * bd), Quaternion.identity, S(MannequinSlot.Pants), 12, 6);
-            if (look.Has(MannequinAccessory.TripleBlades)) AddTripleBlades(mb, H, bw, bd);
+            BuildPelvis(mb, look, d);
             Attach(pelvis, mb, "Pelvis");
 
-            // --- Torse (+ cou, col, cape, dos) -----------------------------
             mb = new MannequinMeshBuilder(SlotCount);
-            mb.AddEllipsoid(new Vector3(0f, 0.07f * H, 0f), new Vector3(0.09f * H * bw, 0.085f * H, 0.065f * H * bd), Quaternion.identity, S(MannequinSlot.Outfit), 12, 6);
-            mb.AddEllipsoid(new Vector3(0f, 0.17f * H, 0.005f * H), new Vector3(0.115f * H * bw, 0.1f * H, 0.078f * H * bd), Quaternion.identity, S(MannequinSlot.Outfit), 12, 6);
-            mb.AddCapsule(new Vector3(0f, (MannequinProportions.TorsoLength + 0.012f) * H, 0f), 0.026f * H, 0.026f * H, 0.07f * H, Quaternion.identity, S(MannequinSlot.Skin), 8, 2);
-            AddTorsoExtras(mb, look, H, bw, bd);
+            BuildAbdomen(mb, look, d);
+            Attach(_abdomen, mb, "Abdomen");
+
+            mb = new MannequinMeshBuilder(SlotCount);
+            BuildChest(mb, look, d);
             Attach(torso, mb, "Torso");
 
-            // --- Tête (visage, cheveux, bandeau, chapeau) ------------------
+            // --- Tête : crâne, cheveux, accessoires ; visage à part (expressions) ---
             mb = new MannequinMeshBuilder(SlotCount);
-            AddHead(mb, look, H, bw);
+            BuildHead(mb, look, d);
             Attach(head, mb, "Head");
+            BuildFace(head, look, d);
 
             // --- Bras ------------------------------------------------------
-            MannequinSlot upperSlot = look.Sleeves == SleeveStyle.None ? MannequinSlot.Skin : MannequinSlot.Outfit;
-            MannequinSlot foreSlot = look.Sleeves == SleeveStyle.Long ? MannequinSlot.Outfit : MannequinSlot.Skin;
-            MannequinSlot handSlot = look.Has(MannequinAccessory.Gloves) ? MannequinSlot.Accent : MannequinSlot.Skin;
-            foreach (bool right in new[] { false, true })
+            for (int side = 0; side < 2; side++)
             {
+                bool right = side == 1;
                 Transform sh = right ? shoulderR : shoulderL, el = right ? elbowR : elbowL, wr = right ? wristR : wristL;
                 string sfx = right ? "R" : "L";
                 mb = new MannequinMeshBuilder(SlotCount);
-                mb.AddCapsule(new Vector3(0f, -uaLen * 0.5f, 0f), 0.036f * H * th, 0.036f * H * th, uaLen * 1.08f, Quaternion.identity, S(upperSlot), 10, 3);
+                BuildUpperArm(mb, look, d, right);
                 Attach(sh, mb, "UpperArm" + sfx);
 
                 mb = new MannequinMeshBuilder(SlotCount);
-                mb.AddCapsule(new Vector3(0f, -faLen * 0.5f, 0f), 0.03f * H * th, 0.03f * H * th, faLen * 1.08f, Quaternion.identity, S(foreSlot), 10, 3);
+                BuildForearm(mb, look, d, right);
                 Attach(el, mb, "Forearm" + sfx);
 
-                mb = new MannequinMeshBuilder(SlotCount);
-                var handCenter = new Vector3(0f, -0.03f * H, 0f);
-                mb.AddEllipsoid(handCenter, new Vector3(0.033f * H * th, 0.04f * H, 0.035f * H * th), Quaternion.identity, S(handSlot), 10, 5);
-                if (right && look.Has(MannequinAccessory.BladeHand)) AddHandBlade(mb, H, handCenter);
-                Attach(wr, mb, "Hand" + sfx);
+                BuildHands(wr, look, d, right, "Hand" + sfx);
             }
 
             // --- Jambes ----------------------------------------------------
-            foreach (bool right in new[] { false, true })
+            for (int side = 0; side < 2; side++)
             {
+                bool right = side == 1;
                 Transform hp = right ? hipR : hipL, kn = right ? kneeR : kneeL, an = right ? ankleR : ankleL;
                 string sfx = right ? "R" : "L";
                 mb = new MannequinMeshBuilder(SlotCount);
-                mb.AddCapsule(new Vector3(0f, -thLen * 0.5f, 0f), 0.056f * H * th, 0.056f * H * th, thLen * 1.1f, Quaternion.identity, S(MannequinSlot.Pants), 10, 3);
+                BuildThigh(mb, look, d, right);
                 Attach(hp, mb, "Thigh" + sfx);
 
                 mb = new MannequinMeshBuilder(SlotCount);
-                mb.AddCapsule(new Vector3(0f, -shLen * 0.5f, 0f), 0.041f * H * th, 0.041f * H * th, shLen * 1.1f, Quaternion.identity, S(MannequinSlot.Pants), 10, 3);
+                BuildShin(mb, look, d, right);
                 Attach(kn, mb, "Shin" + sfx);
 
                 mb = new MannequinMeshBuilder(SlotCount);
-                mb.AddEllipsoid(new Vector3(0f, -0.01f * H, 0.03f * H), new Vector3(0.037f * H * th, 0.025f * H, 0.075f * H), Quaternion.identity, S(MannequinSlot.Shoes), 10, 5);
+                BuildFoot(mb, look, d, right);
                 Attach(an, mb, "Foot" + sfx);
             }
 
             BuildTrail(look, H);
             ApplyPose(new Pose("rest"));
-            if (_renderers.Count > MaxRenderers)
-                Debug.LogWarning($"[Mannequin] {name} : {_renderers.Count} Renderers (budget {MaxRenderers}).");
+            if (_renderers.Count + 1 > MaxRenderers)
+                Debug.LogWarning($"[Mannequin] {name} : {_renderers.Count + 1} Renderers (budget {MaxRenderers}).");
         }
 
         static int S(MannequinSlot slot) => (int)slot;
@@ -365,16 +456,30 @@ namespace ShonenClash.Game.Visual
             _meshes.Add(mesh);
             var mats = new Material[_usedSlots.Count];
             for (int i = 0; i < mats.Length; i++) mats[i] = _materials[_usedSlots[i]];
-            var mf = pivot.gameObject.AddComponent<MeshFilter>();
+            AddRenderer(pivot.gameObject, mesh, mats, true);
+        }
+
+        MeshFilter AddRenderer(GameObject go, Mesh mesh, Material[] mats, bool shadows)
+        {
+            var mf = go.AddComponent<MeshFilter>();
             mf.sharedMesh = mesh;
-            var mr = pivot.gameObject.AddComponent<MeshRenderer>();
+            var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterials = mats;
-            mr.shadowCastingMode = ShadowCastingMode.On;
+            mr.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
             mr.receiveShadows = true;
             mr.lightProbeUsage = LightProbeUsage.Off;
             mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
             mr.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
             _renderers.Add(mr);
+            return mf;
+        }
+
+        /// <summary>Matériaux d'une liste d'emplacements imposée (maillages interchangeables).</summary>
+        Material[] MaterialsFor(IList<int> slots)
+        {
+            var mats = new Material[slots.Count];
+            for (int i = 0; i < mats.Length; i++) mats[i] = _materials[slots[i]];
+            return mats;
         }
 
         // ------------------------------------------------------------------
@@ -396,12 +501,24 @@ namespace ShonenClash.Game.Visual
             _slotColors[S(MannequinSlot.Metal)] = new Color(0.82f, 0.86f, 0.92f);
             _slotColors[S(MannequinSlot.Dark)] = new Color(0.1f, 0.1f, 0.13f);
             _slotColors[S(MannequinSlot.Eyes)] = look.Eyes;
+            _slotColors[S(MannequinSlot.Sclera)] = new Color(0.97f, 0.97f, 0.98f);
+            _slotColors[S(MannequinSlot.Brow)] = look.Hair == HairStyle.None
+                ? Color.Lerp(look.Skin, Color.black, 0.55f)
+                : Color.Lerp(look.HairColor, Color.black, 0.3f);
+            _slotColors[S(MannequinSlot.Mouth)] = Color.Lerp(new Color(0.38f, 0.1f, 0.12f), look.Skin * 0.35f, 0.25f);
 
             for (int s = 0; s < SlotCount; s++)
             {
                 _materials[s] = Colored(baseMaterial, _slotColors[s]);
                 _materials[s].name = "Mannequin_" + (MannequinSlot)s;
             }
+            // Traits du visage : maillages plats juste devant la peau, un contour en coque inversée les noircirait.
+            Art.ToonMaterials.SetOutline(_materials[S(MannequinSlot.Eyes)], 0f);
+            Art.ToonMaterials.SetOutline(_materials[S(MannequinSlot.Sclera)], 0f);
+            Art.ToonMaterials.SetOutline(_materials[S(MannequinSlot.Brow)], 0f);
+            Art.ToonMaterials.SetOutline(_materials[S(MannequinSlot.Mouth)], 0f);
+            // Mèches à facettes plates : contour radial (depuis le pivot de la tête) pour ne pas ouvrir de fentes aux arêtes.
+            Art.ToonMaterials.SetOutlineRadial(_materials[S(MannequinSlot.Hair)], true);
 
             if (look.AccentGlow > look.Glow)
                 SetEmission(S(MannequinSlot.Accent), look.Accent * look.AccentGlow);
@@ -409,6 +526,7 @@ namespace ShonenClash.Game.Visual
             if (look.Glow > 0f)
             {
                 SetEmission(S(MannequinSlot.Accent), look.Accent * look.Glow);
+                SetEmission(S(MannequinSlot.Accent2), look.Accent2 * (0.8f * look.Glow));
                 SetEmission(S(MannequinSlot.Eyes), look.Accent * look.Glow * 1.5f);
                 SetEmission(S(MannequinSlot.Outfit), look.Outfit * (0.25f * look.Glow));
                 SetEmission(S(MannequinSlot.Skin), look.Skin * (0.2f * look.Glow));
@@ -445,156 +563,6 @@ namespace ShonenClash.Game.Visual
             if (m.HasProperty(ColorId)) m.SetColor(ColorId, color);
         }
 
-        // ------------------------------------------------------------------
-        // Pièces : tête, torse, accessoires
-        // ------------------------------------------------------------------
-
-        void AddHead(MannequinMeshBuilder mb, MannequinLook look, float H, float bw)
-        {
-            float R = MannequinProportions.HeadRadius * H;
-            int skin = S(MannequinSlot.Skin), hair = S(MannequinSlot.Hair);
-            float hw = Mathf.Lerp(1f, bw, 0.4f);
-            mb.AddEllipsoid(new Vector3(0f, R, 0f), new Vector3(0.92f * R * hw, 1.08f * R, R), Quaternion.identity, skin, 14, 8);
-
-            // Yeux : deux fentes qui indiquent aussi l'orientation du visage.
-            int eyes = S(MannequinSlot.Eyes);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                var rot = Quaternion.Euler(0f, side * 14f, -side * 8f);
-                mb.AddBox(new Vector3(side * 0.4f * R * hw, 1.1f * R, 0.9f * R), new Vector3(0.28f * R, 0.15f * R, 0.14f * R), rot, eyes);
-            }
-
-            Quaternion tilt = Quaternion.identity;
-            float hs = look.HairScale;
-            switch (look.Hair)
-            {
-                case HairStyle.Block:
-                    mb.AddEllipsoid(new Vector3(0f, 1.28f * R, -0.22f * R), new Vector3(1.05f * R * hw, 0.95f * R, 1.08f * R), tilt, hair, 12, 6);
-                    break;
-                case HairStyle.Spiky:
-                {
-                    Vector3 capC = new Vector3(0f, 1.25f * R, -0.2f * R);
-                    mb.AddEllipsoid(capC, new Vector3(1.04f * R * hw, 0.95f * R, 1.06f * R), tilt, hair, 12, 5);
-                    for (int i = 0; i < SpikeDirs.Length; i++)
-                    {
-                        Vector3 d = SpikeDirs[i].normalized;
-                        float len = SpikeLens[i] * 1.1f * R * hs;
-                        Vector3 baseP = capC + Vector3.Scale(d, new Vector3(0.9f * R * hw, 0.85f * R, 0.95f * R));
-                        mb.AddCone(baseP, 0.4f * R, len, Quaternion.FromToRotation(Vector3.up, d), hair, 5);
-                    }
-                    break;
-                }
-                case HairStyle.Long:
-                    mb.AddEllipsoid(new Vector3(0f, 1.28f * R, -0.22f * R), new Vector3(1.06f * R * hw, 0.96f * R, 1.1f * R), tilt, hair, 12, 6);
-                    mb.AddCapsule(new Vector3(0f, 1.7f * R - 1.3f * R * hs, -0.9f * R), 0.95f * R * hw, 0.34f * R, 2.6f * R * hs, tilt, hair, 10, 3);
-                    mb.AddCapsule(new Vector3(-1.0f * R * hw, 0.7f * R, -0.2f * R), 0.18f * R, 0.3f * R, 1.5f * R, tilt, hair, 8, 2);
-                    mb.AddCapsule(new Vector3(1.0f * R * hw, 0.7f * R, -0.2f * R), 0.18f * R, 0.3f * R, 1.5f * R, tilt, hair, 8, 2);
-                    break;
-            }
-
-            if (look.Has(MannequinAccessory.Headband))
-            {
-                int acc = S(MannequinSlot.Accent), metal = S(MannequinSlot.Metal);
-                mb.AddTorus(new Vector3(0f, 1.5f * R, -0.2f * R), 1f, 0.11f * R, 1.04f * R * hw, 1.06f * R, 1.2f, tilt, acc, 14, 5);
-                mb.AddBox(new Vector3(0f, 1.52f * R, 0.88f * R), new Vector3(0.62f * R, 0.34f * R, 0.12f * R), tilt, metal);
-                mb.AddBox(new Vector3(0.22f * R, 1.3f * R, -1.35f * R), new Vector3(0.16f * R, 0.7f * R, 0.04f * R), Quaternion.Euler(0f, 0f, -12f), acc);
-                mb.AddBox(new Vector3(-0.22f * R, 1.2f * R, -1.35f * R), new Vector3(0.16f * R, 0.6f * R, 0.04f * R), Quaternion.Euler(0f, 0f, 14f), acc);
-            }
-
-            if (look.Has(MannequinAccessory.StrawHat))
-            {
-                int straw = S(MannequinSlot.Accent2), band = S(MannequinSlot.Accent);
-                var hatTilt = Quaternion.Euler(-8f, 0f, 0f);
-                mb.AddCylinder(new Vector3(0f, 1.78f * R, -0.1f * R), 2.0f * R, 2.0f * R, 0.14f * R, hatTilt, straw, 16);
-                mb.AddEllipsoid(new Vector3(0f, 1.82f * R, -0.1f * R), new Vector3(1.12f * R, 0.85f * R, 1.12f * R), hatTilt, straw, 14, 5);
-                mb.AddTorus(new Vector3(0f, 1.88f * R, -0.1f * R), 1f, 0.12f * R, 1.14f * R, 1.14f * R, 1.3f, hatTilt, band, 16, 5);
-            }
-        }
-
-        static readonly Vector3[] SpikeDirs =
-        {
-            new Vector3(0f, 1f, 0.2f),
-            new Vector3(0.55f, 0.85f, 0f),
-            new Vector3(-0.55f, 0.85f, 0f),
-            new Vector3(0.95f, 0.4f, -0.1f),
-            new Vector3(-0.95f, 0.4f, -0.1f),
-            new Vector3(0.3f, 0.8f, -0.7f),
-            new Vector3(-0.3f, 0.8f, -0.7f),
-            new Vector3(0f, 0.5f, -1f),
-        };
-        static readonly float[] SpikeLens = { 1.15f, 1.0f, 1.0f, 0.85f, 0.85f, 1.05f, 1.05f, 1.0f };
-
-        void AddTorsoExtras(MannequinMeshBuilder mb, MannequinLook look, float H, float bw, float bd)
-        {
-            int acc = S(MannequinSlot.Accent), dark = S(MannequinSlot.Dark), metal = S(MannequinSlot.Metal), skin = S(MannequinSlot.Skin);
-            float top = MannequinProportions.TorsoLength * H;
-
-            if (look.Has(MannequinAccessory.Trim))
-            {
-                mb.AddTorus(new Vector3(0f, top - 0.012f * H, 0f), 1f, 0.011f * H, 0.062f * H * bw, 0.052f * H * bd, 1.5f, Quaternion.identity, acc, 14, 5);
-                mb.AddTorus(new Vector3(0f, 0.004f * H, 0f), 1f, 0.013f * H, 0.092f * H * bw, 0.068f * H * bd, 1.6f, Quaternion.identity, acc, 14, 5);
-                mb.AddTorus(new Vector3(0f, 0.12f * H, 0f), 1f, 0.007f * H, 0.103f * H * bw, 0.077f * H * bd, 1.2f, Quaternion.identity, acc, 14, 4);
-            }
-
-            if (look.Has(MannequinAccessory.OpenVest))
-                mb.AddEllipsoid(new Vector3(0f, 0.15f * H, 0.07f * H * bd), new Vector3(0.04f * H * bw, 0.11f * H, 0.014f * H), Quaternion.identity, skin, 8, 4);
-
-            if (look.Has(MannequinAccessory.Scarf))
-            {
-                mb.AddTorus(new Vector3(0f, top - 0.004f * H, 0f), 1f, 0.02f * H, 0.066f * H * bw, 0.058f * H * bd, 1.1f, Quaternion.identity, acc, 14, 5);
-                mb.AddBox(new Vector3(0.02f * H, top - 0.1f * H, -0.075f * H * bd), new Vector3(0.05f * H, 0.19f * H, 0.014f * H), Quaternion.Euler(8f, 0f, -4f), acc);
-                mb.AddBox(new Vector3(-0.03f * H, top - 0.075f * H, -0.083f * H * bd), new Vector3(0.045f * H, 0.13f * H, 0.014f * H), Quaternion.Euler(14f, 0f, 6f), acc);
-            }
-
-            if (look.Has(MannequinAccessory.ShortCape))
-                mb.AddBox(new Vector3(0f, 0.12f * H, -0.095f * H * bd), new Vector3(0.22f * H * bw, 0.24f * H, 0.012f * H), Quaternion.Euler(-6f, 0f, 0f), acc);
-
-            if (look.Has(MannequinAccessory.BladeBack))
-            {
-                var rot = Quaternion.Euler(0f, 0f, -32f);
-                Vector3 c = new Vector3(0f, 0.15f * H, -0.1f * H * bd);
-                mb.AddBox(c, new Vector3(0.034f * H, 0.38f * H, 0.01f * H), rot, metal);
-                mb.AddBox(c + rot * new Vector3(0f, 0.22f * H, 0f), new Vector3(0.03f * H, 0.085f * H, 0.016f * H), rot, dark);
-                mb.AddBox(c + rot * new Vector3(0f, 0.175f * H, 0f), new Vector3(0.075f * H, 0.012f * H, 0.024f * H), rot, acc);
-                mb.AddBox(new Vector3(0f, 0.17f * H, 0.083f * H * bd), new Vector3(0.016f * H, 0.38f * H, 0.01f * H), Quaternion.Euler(0f, 0f, 32f), dark);
-            }
-
-            if (look.Has(MannequinAccessory.GourdBack))
-            {
-                int sand = S(MannequinSlot.Accent2);
-                mb.AddEllipsoid(new Vector3(0f, 0.09f * H, -0.115f * H * bd), new Vector3(0.068f * H, 0.09f * H, 0.062f * H), Quaternion.identity, sand, 10, 5);
-                mb.AddEllipsoid(new Vector3(0f, 0.2f * H, -0.105f * H * bd), new Vector3(0.04f * H, 0.045f * H, 0.038f * H), Quaternion.identity, sand, 10, 4);
-                mb.AddTorus(new Vector3(0f, 0.17f * H, -0.108f * H * bd), 1f, 0.01f * H, 0.036f * H, 0.034f * H, 1f, Quaternion.identity, dark, 10, 4);
-                mb.AddBox(new Vector3(0f, 0.16f * H, 0.083f * H * bd), new Vector3(0.016f * H, 0.36f * H, 0.01f * H), Quaternion.Euler(0f, 0f, -34f), dark);
-            }
-        }
-
-        void AddTripleBlades(MannequinMeshBuilder mb, float H, float bw, float bd)
-        {
-            int metal = S(MannequinSlot.Metal), dark = S(MannequinSlot.Dark), acc = S(MannequinSlot.Accent);
-            // Sash à la couleur d'accent + trois fourreaux inclinés vers l'arrière, côté gauche.
-            mb.AddTorus(new Vector3(0f, 0.045f * H, 0f), 1f, 0.016f * H, 0.1f * H * bw, 0.073f * H * bd, 1.4f, Quaternion.identity, acc, 14, 5);
-            for (int i = 0; i < 3; i++)
-            {
-                float y = 0.03f * H + i * 0.022f * H;
-                var rot = Quaternion.Euler(70f, 0f, 0f);
-                Vector3 c = new Vector3(-0.115f * H * bw, y, -0.02f * H);
-                mb.AddBox(c, new Vector3(0.016f * H, 0.3f * H, 0.016f * H), Quaternion.Euler(80f, 0f, 0f), dark);
-                mb.AddBox(c + new Vector3(0f, 0.01f * H, 0.15f * H), new Vector3(0.026f * H, 0.012f * H, 0.03f * H), rot, metal);
-                mb.AddBox(c + new Vector3(0f, 0f, 0.115f * H), new Vector3(0.02f * H, 0.02f * H, 0.07f * H), Quaternion.identity, acc);
-            }
-        }
-
-        void AddHandBlade(MannequinMeshBuilder mb, float H, Vector3 handCenter)
-        {
-            Vector3 d = new Vector3(0f, -0.9f, 0.45f).normalized;
-            Quaternion rot = Quaternion.FromToRotation(Vector3.up, d);
-            int metal = S(MannequinSlot.Metal), dark = S(MannequinSlot.Dark), acc = S(MannequinSlot.Accent);
-            mb.AddBox(handCenter + d * (0.33f * H), new Vector3(0.026f * H, 0.56f * H, 0.008f * H), rot, metal);
-            mb.AddBox(handCenter + d * (0.045f * H), new Vector3(0.07f * H, 0.012f * H, 0.024f * H), rot, acc);
-            mb.AddBox(handCenter - d * (0.005f * H), new Vector3(0.022f * H, 0.1f * H, 0.022f * H), rot, dark);
-        }
-
         void BuildTrail(MannequinLook look, float H)
         {
             var go = new GameObject("DashTrail");
@@ -603,13 +571,14 @@ namespace ShonenClash.Game.Visual
             _trail = go.transform;
             var mb = new MannequinMeshBuilder(1);
             // Cône couché dont la pointe part vers l'arrière (-Z) ; longueur 1 mise à l'échelle par SetTrail.
-            mb.AddCone(Vector3.zero, 0.2f * H, 1f, Quaternion.Euler(-90f, 0f, 0f), 0, 6);
+            mb.AddCone(Vector3.zero, 0.22f * H, 1f, Quaternion.Euler(-90f, 0f, 0f), 0, 6);
             Mesh mesh = mb.ToMesh(name + "_Trail", _usedSlots);
             _meshes.Add(mesh);
             var mat = Colored(_materials[0], look.Trail);
             mat.name = "Mannequin_Trail";
+            Art.ToonMaterials.SetOutline(mat, 0f);
             _trailMaterial = mat;
-            SetEmission(mat, look.Trail * 0.8f);
+            SetEmission(mat, look.Trail * 0.9f);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = mat;
