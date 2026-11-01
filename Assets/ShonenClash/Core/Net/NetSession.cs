@@ -107,6 +107,8 @@ namespace ShonenClash.Core.Net
         public event Action<MatchEndMessage> MatchEnded;
         /// <summary>Le pair demande une revanche (nous ne l'avons pas forcément encore demandée).</summary>
         public event Action RematchRequested;
+        /// <summary>Règles du salon modifiées (client : reçues de l'hôte ; hôte : <see cref="HostSession.SetRules"/>).</summary>
+        public event Action<NetMatchRules> RulesChanged;
 
         protected NetSession(INetChannel channel, string localPlayerName)
         {
@@ -252,6 +254,7 @@ namespace ShonenClash.Core.Net
         protected void RaiseMatchStarting() => MatchStarting?.Invoke();
         protected void RaiseMatchStarted() => MatchStarted?.Invoke();
         protected void RaiseMatchEnded(MatchEndMessage result) => MatchEnded?.Invoke(result);
+        protected void RaiseRulesChanged() => RulesChanged?.Invoke(Rules);
 
         /// <summary>Remet à zéro les drapeaux de lobby (nouveau match).</summary>
         protected void ClearRematchFlags()

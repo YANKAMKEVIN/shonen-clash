@@ -31,6 +31,16 @@ namespace ShonenClash.Core.Net
         public uint IntentTick => _intentTick;
 
         public event Action<NetMatchState> StateReceived;
+        /// <summary>
+        /// Événement de combat relayé par l'hôte, levé une seule fois par identifiant (les états répètent les
+        /// événements récents), dans l'ordre, pendant Tick. Pour les VFX, sons et bannières du client.
+        /// </summary>
+        public event Action<NetMatchEvent> MatchEventReceived;
+        /// <summary>Événements uniques reçus pendant le match en cours.</summary>
+        public int MatchEventsReceived { get; private set; }
+
+        ushort _lastEventId;
+        bool _hasEventId;
 
         public ClientSession(INetChannel channel, string playerName, uint nonce = 0)
             : base(channel, playerName)
@@ -101,6 +111,14 @@ namespace ShonenClash.Core.Net
                     RaisePeerConnected();
                     break;
                 }
+                case MessageType.Rules:
+                {
+                    NetMatchRules rules = RulesMessage.Read(reader).Rules;
+                    if (State != SessionState.Lobby) return;
+                    Rules = rules;
+                    RaiseRulesChanged();
+                    break;
+                }
                 case MessageType.Start:
                 {
                     if (State != SessionState.Lobby) return;
@@ -114,6 +132,8 @@ namespace ShonenClash.Core.Net
                     ClearRematchFlags();
                     Interpolator.Reset();
                     _hasState = false;
+                    _hasEventId = false;
+                    MatchEventsReceived = 0;
                     _historyCount = 0;
                     // L'hôte a lancé son compte à rebours il y a environ un demi aller-retour.
                     _countdownLeft = CountdownSeconds - (HasRoundTrip ? RoundTripSeconds * 0.5f : 0f);
@@ -133,6 +153,19 @@ namespace ShonenClash.Core.Net
             }
         }
 
+        void DispatchEvents(in NetMatchState state)
+        {
+            for (int i = 0; i < state.EventCount; i++)
+            {
+                NetMatchEvent e = state.Events[i];
+                if (_hasEventId && NetProtocol.SequenceDiff(e.Id, _lastEventId) <= 0) continue;
+                _lastEventId = e.Id;
+                _hasEventId = true;
+                MatchEventsReceived++;
+                MatchEventReceived?.Invoke(e);
+            }
+        }
+
         protected override void OnUnreliableMessage(MessageType type, NetReader reader)
         {
             if (type != MessageType.StateFrame) return;
@@ -148,6 +181,7 @@ namespace ShonenClash.Core.Net
             _hasState = true;
             StatesReceived++;
             Interpolator.Push(state);
+            DispatchEvents(state);
             StateReceived?.Invoke(state);
             if (State == SessionState.Ready && NetProtocol.TickDiff(state.Tick, MatchStartTick) >= 0) EnterFighting();
         }

@@ -12,6 +12,8 @@ namespace ShonenClash.Core.Net
         MatchEnd = 6,
         Rematch = 7,
         Bye = 8,
+        /// <summary>Règles changées par l'hôte au lobby (arène, manches). Ajouté en P4 : pas de changement de version.</summary>
+        Rules = 9,
 
         // Non fiables
         Ack = 16,
@@ -200,6 +202,16 @@ namespace ShonenClash.Core.Net
 
         public static MatchEndMessage Read(NetReader r) =>
             new MatchEndMessage { Winner = r.ReadSByte(), ScoreHost = r.ReadByte(), ScoreClient = r.ReadByte() };
+    }
+
+    /// <summary>Règles du salon (hôte → client, au lobby). Corps = bloc <see cref="NetMatchRules"/>.</summary>
+    public struct RulesMessage
+    {
+        public NetMatchRules Rules;
+
+        public void Write(NetWriter w) => Rules.Write(w);
+
+        public static RulesMessage Read(NetReader r) => new RulesMessage { Rules = NetMatchRules.Read(r) };
     }
 
     public struct ByeMessage

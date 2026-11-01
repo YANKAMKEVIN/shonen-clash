@@ -90,6 +90,17 @@ namespace ShonenClash.Core.Net
             return s;
         }
 
+        /// <summary>
+        /// Position à afficher d'un projectile de l'état le plus récent, recalée sur la ligne de temps interpolée des
+        /// combattants : le projectile est reculé le long de sa trajectoire du temps qui reste avant d'atteindre la cible.
+        /// </summary>
+        public Planar ProjectilePosition(in NetProjectileState p)
+        {
+            if (_count < 2 || !p.Alive) return p.Position;
+            float behind = (1f - Alpha) * _span;
+            return new Planar(p.Position.X - p.Direction.X * p.Speed * behind, p.Position.Z - p.Direction.Z * p.Speed * behind);
+        }
+
         static Planar Lerp(Planar a, Planar b, float t) => new Planar(a.X + (b.X - a.X) * t, a.Z + (b.Z - a.Z) * t);
 
         static Planar LerpDirection(Planar a, Planar b, float t)

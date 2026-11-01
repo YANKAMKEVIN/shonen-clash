@@ -29,7 +29,7 @@ namespace ShonenClash.Core.Net
         public const uint AttackPressedBit = 1u << 0;
         public const uint DashPressedBit = 1u << 1;
         public const uint GuardHeldBit = 1u << 2;
-        // Bits réservés aux champs P1 ajoutés par l'agent noyau (à câbler à la fusion) :
+        // Champs P1 (maintenu : AttackHeld ; fronts : techniques, ultime, substitution).
         public const uint AttackHeldBit = 1u << 3;
         public const uint Technique1PressedBit = 1u << 4;
         public const uint Technique2PressedBit = 1u << 5;
@@ -40,7 +40,7 @@ namespace ShonenClash.Core.Net
         /// <summary>
         /// Bits « front montant » : cumulés entre deux échantillonnages côté hôte puis remis à zéro.
         /// Les bits hors masque (maintenus) prennent la valeur de la trame la plus récente.
-        /// Les bits P1 réservés y figurent déjà : sans effet tant que Pack ne les remplit pas.
+        /// AttackHeld est un état maintenu (le modèle mesure lui-même la durée du maintien pour le coup lourd).
         /// </summary>
         public const uint EdgeMask = AttackPressedBit | DashPressedBit
             | Technique1PressedBit | Technique2PressedBit | Technique3PressedBit | UltimatePressedBit | SubstitutePressedBit;
@@ -56,7 +56,12 @@ namespace ShonenClash.Core.Net
             if (intent.AttackPressed) b |= AttackPressedBit;
             if (intent.DashPressed) b |= DashPressedBit;
             if (intent.GuardHeld) b |= GuardHeldBit;
-            // À la fusion P1 : AttackHeld, Technique1..3Pressed, UltimatePressed, SubstitutePressed.
+            if (intent.AttackHeld) b |= AttackHeldBit;
+            if (intent.Technique1Pressed) b |= Technique1PressedBit;
+            if (intent.Technique2Pressed) b |= Technique2PressedBit;
+            if (intent.Technique3Pressed) b |= Technique3PressedBit;
+            if (intent.UltimatePressed) b |= UltimatePressedBit;
+            if (intent.SubstitutePressed) b |= SubstitutePressedBit;
             return new PackedIntent { Buttons = b, MoveX = QuantizeAxis(intent.MoveX), MoveY = QuantizeAxis(intent.MoveY) };
         }
 
@@ -70,7 +75,12 @@ namespace ShonenClash.Core.Net
                 AttackPressed = (b & AttackPressedBit) != 0,
                 DashPressed = (b & DashPressedBit) != 0,
                 GuardHeld = (b & GuardHeldBit) != 0,
-                // À la fusion P1 : AttackHeld, Technique1..3Pressed, UltimatePressed, SubstitutePressed.
+                AttackHeld = (b & AttackHeldBit) != 0,
+                Technique1Pressed = (b & Technique1PressedBit) != 0,
+                Technique2Pressed = (b & Technique2PressedBit) != 0,
+                Technique3Pressed = (b & Technique3PressedBit) != 0,
+                UltimatePressed = (b & UltimatePressedBit) != 0,
+                SubstitutePressed = (b & SubstitutePressedBit) != 0,
             };
         }
 
