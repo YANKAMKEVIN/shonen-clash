@@ -210,5 +210,52 @@ namespace ShonenClash.Tests
             Assert.That(eval.Completed, Is.True, $"coups lancés : {dummy.AttacksLaunched}");
             Assert.That(hero.IsAlive, Is.True);
         }
+
+        [Test]
+        public void SubstituteTimes_counts_only_the_substitutions_of_the_hero()
+        {
+            var eval = new TutorialEvaluator(new[] { Step(TutorialCondition.SubstituteTimes(2), dummy: true) }, praiseSeconds: 0f);
+            FighterView idle = View(FighterState.Neutral);
+            Assert.That(eval.CurrentStep.Condition.Kind, Is.EqualTo(TutorialConditionKind.SubstituteTimes));
+            Assert.That(eval.DummyShouldAttack, Is.True);
+            Assert.That(eval.DummyShouldUseHeavy, Is.False, "seule la garde parfaite arme des coups lourds");
+
+            eval.Tick(new List<MatchEvent> { Ev(MatchEventType.Substitution, 1, 0) }, idle, Dt);
+            Assert.That(eval.Progress, Is.EqualTo(0f), "la substitution du mannequin ne compte pas");
+            eval.Tick(new List<MatchEvent> { Ev(MatchEventType.HeavyStarted, 0, -1), Ev(MatchEventType.Blocked, 1, 0) }, idle, Dt);
+            Assert.That(eval.Progress, Is.EqualTo(0f), "un autre événement du héros ne compte pas");
+            eval.Tick(new List<MatchEvent> { Ev(MatchEventType.Substitution, 0, 1) }, idle, Dt);
+            Assert.That(eval.ProgressLabel, Is.EqualTo("1/2"));
+            Assert.That(eval.Completed, Is.False);
+            eval.Tick(new List<MatchEvent> { Ev(MatchEventType.Substitution, 0, 1) }, idle, Dt);
+            Assert.That(eval.Completed, Is.True);
+        }
+
+        [Test]
+        public void Substitution_tutorial_step_is_completed_by_a_real_substitution_in_a_match()
+        {
+            TutorialNode tutorial = (TutorialNode)StoryCatalog.GetNode("arc2_naruto", StoryCatalog.IndexOfNode("arc2_naruto", "arc2_t2"));
+            TutorialStep step = tutorial.Steps[0];
+            Assert.That(step.Condition.Kind, Is.EqualTo(TutorialConditionKind.SubstituteTimes));
+
+            var hero = Roster.Get(Roster.Kevin).CreateFighter(new Planar(0f, -2f));
+            var dummyFighter = Roster.Get(StoryBattleSetup.TutorialDummyCharacterId).CreateFighter(new Planar(0f, 3f));
+            var m = Fighting(hero, dummyFighter, 999f);
+            var eval = new TutorialEvaluator(new[] { step }, praiseSeconds: 0f);
+            var dummy = new TrainingDummyIntent(attackInterval: 1.2f, firstAttackDelay: 0.3f);
+
+            // Le héros se substitue dès que le mannequin arme un coup (ou, à défaut, à intervalle régulier).
+            for (int i = 0; i < Ticks(12f) && !eval.Completed; i++)
+            {
+                dummy.Attacking = eval.DummyShouldAttack;
+                FighterIntent dummyIntent = dummy.Sample(dummyFighter.View, hero.View, Dt);
+                var intent = new FighterIntent { SubstitutePressed = dummyFighter.State == FighterState.Attack || i % 90 == 89 };
+                m.Tick(intent, dummyIntent, Dt);
+                eval.Tick(m.Events, hero.View, Dt);
+                if (hero.Energy < hero.Stats.SubstituteEnergyCost) hero.SetEnergy(hero.Stats.EnergyMax);
+            }
+            Assert.That(eval.Completed, Is.True, "la substitution du héros émet bien MatchEventType.Substitution");
+            Assert.That(hero.Substitutions, Is.GreaterThanOrEqualTo(1));
+        }
     }
 }

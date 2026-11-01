@@ -162,6 +162,7 @@ namespace ShonenClash.Core.Story
         public static TutorialCondition UseTechnique(string techniqueId) => new TutorialCondition(TutorialConditionKind.UseTechnique, 1f, techniqueId);
         public static TutorialCondition DashTimes(int n) => new TutorialCondition(TutorialConditionKind.DashTimes, n, "");
         public static TutorialCondition PerfectGuard(int n) => new TutorialCondition(TutorialConditionKind.PerfectGuard, n, "");
+        public static TutorialCondition SubstituteTimes(int n) => new TutorialCondition(TutorialConditionKind.SubstituteTimes, n, "");
     }
 
     public sealed class TutorialStep

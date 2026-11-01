@@ -14,6 +14,7 @@ namespace ShonenClash.Core.Story
     /// <item><c>UseTechnique(id)</c> : <c>TechniqueStarted</c> du héros avec cet id (id vide = n'importe laquelle).</item>
     /// <item><c>DashTimes(n)</c> : entrées du héros dans l'état <c>Dash</c>.</item>
     /// <item><c>PerfectGuard(n)</c> : gardes parfaites du héros.</item>
+    /// <item><c>SubstituteTimes(n)</c> : substitutions du héros (<c>MatchEventType.Substitution</c>, l'énergie doit suffire).</item>
     /// </list>
     /// Après chaque étape réussie, l'éloge (<see cref="TutorialStep.Praise"/>) reste affiché <see cref="PraiseSeconds"/>
     /// (rien n'est compté pendant ce temps), puis l'étape suivante commence. <see cref="Completed"/> passe à vrai à la fin
@@ -151,6 +152,9 @@ namespace ShonenClash.Core.Story
                         break;
                     case TutorialConditionKind.PerfectGuard:
                         if (e.Target == _hero && e.Type == MatchEventType.PerfectGuard) Progress += 1f;
+                        break;
+                    case TutorialConditionKind.SubstituteTimes:
+                        if (e.Fighter == _hero && e.Type == MatchEventType.Substitution) Progress += 1f;
                         break;
                     case TutorialConditionKind.UseTechnique:
                         if (e.Fighter == _hero && e.Type == MatchEventType.TechniqueStarted
