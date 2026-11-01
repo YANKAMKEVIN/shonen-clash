@@ -122,33 +122,39 @@ namespace ShonenClash.EditorTools
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
-        // Les shaders maison ne sont référencés par aucun asset sauvegardé : sans cette liste,
-        // le build les retire et Shader.Find renvoie null sur l'appareil (repli URP Lit sans toon).
+        // Les shaders maison ne sont référencés par aucun asset sauvegardé : le build les retirerait et
+        // Shader.Find renverrait null sur l'appareil. Les mettre dans « Always Included Shaders » faisait
+        // échouer l'écriture de unity_builtin_extra (assertion m_LockCount) : on les référence donc par un
+        // matériau sauvegardé sous Resources/, ce qui suffit à les embarquer.
+        static readonly string[] CustomShaders = { "ShonenClash/Toon", "ShonenClash/Aura", "ShonenClash/EnergyBeam", "ShonenClash/Sky" };
+
         static void EnsureAlwaysIncludedShaders()
         {
-            string[] names = { "ShonenClash/Toon", "ShonenClash/Aura", "ShonenClash/EnergyBeam", "ShonenClash/Sky" };
             var gs = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>("ProjectSettings/GraphicsSettings.asset");
             var so = new SerializedObject(gs);
             SerializedProperty list = so.FindProperty("m_AlwaysIncludedShaders");
-            // Un shader intégré (GUI/Text Shader) dans cette liste faisait échouer l'écriture de unity_builtin_extra au build.
             for (int i = list.arraySize - 1; i >= 0; i--)
             {
                 var sh = list.GetArrayElementAtIndex(i).objectReferenceValue as Shader;
-                if (sh != null && sh.name == "GUI/Text Shader") list.DeleteArrayElementAtIndex(i);
+                if (sh != null && (sh.name == "GUI/Text Shader" || sh.name.StartsWith("ShonenClash/"))) list.DeleteArrayElementAtIndex(i);
             }
-            foreach (string n in names)
+            so.ApplyModifiedProperties();
+
+            const string dir = "Assets/ShonenClash/Resources/ShaderRefs";
+            Directory.CreateDirectory(dir);
+            foreach (string n in CustomShaders)
             {
                 Shader s = Shader.Find(n);
                 if (s == null) { Debug.LogError("[ShonenClash] Shader introuvable : " + n); continue; }
-                bool present = false;
-                for (int i = 0; i < list.arraySize; i++)
-                    if (list.GetArrayElementAtIndex(i).objectReferenceValue == s) { present = true; break; }
-                if (present) continue;
-                list.arraySize++;
-                list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = s;
-                Debug.Log("[ShonenClash] Shader toujours inclus : " + n);
+                string path = $"{dir}/{n.Substring(n.IndexOf('/') + 1)}.mat";
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (mat == null)
+                {
+                    AssetDatabase.CreateAsset(new Material(s) { name = Path.GetFileNameWithoutExtension(path) }, path);
+                    Debug.Log("[ShonenClash] Matériau de référence créé : " + path);
+                }
+                else if (mat.shader != s) { mat.shader = s; EditorUtility.SetDirty(mat); }
             }
-            so.ApplyModifiedProperties();
         }
 
         static void ConfigurePlayer()
