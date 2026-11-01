@@ -435,14 +435,15 @@ namespace ShonenClash.Game.Art
             float h = c.H;
             Material purple = c.Mat(new Color(0.22f, 0.08f, 0.45f), t.Energy * 0.95f, 0f, true);
             Material cyan = c.Mat(new Color(0.08f, 0.25f, 0.45f), new Color(0.2f, 0.75f, 1f) * 0.85f, 0f, true);
-            Material rock = c.Mat(new Color(0.1f, 0.08f, 0.17f), null, 0.012f);
             Material pylon = c.Mat(new Color(0.14f, 0.1f, 0.24f), null, 0.012f);
 
+            // Règle de lisibilité : rien de plus haut que 6 m à moins de 2 × demi-largeur du centre (hors pylônes fins).
+            // Les dalles flottantes d'avant ont été retirées : elles passaient devant les barres de PV en caméra de combat.
             const int clusters = 16;
             for (int i = 0; i < clusters; i++)
             {
                 float ang = (i + c.R(-0.3f, 0.3f)) / clusters * 360f;
-                Vector3 center = Ctx.Polar(c.R(h * 1.9f, h * 3.0f), ang);
+                Vector3 center = Ctx.Polar(c.R(h * 2.4f, h * 3.2f), ang);
                 int n = 2 + c.Rng.Next(3);
                 Material mat = (i % 3 == 2) ? cyan : purple;
                 for (int k = 0; k < n; k++)
@@ -453,15 +454,6 @@ namespace ShonenClash.Game.Art
                     c.Add(mat, ArtMeshes.Crystal(), center + off + Vector3.down * 0.4f, new Vector3(w, height, w),
                         new Vector3(c.R(-14f, 14f), c.R(0f, 360f), c.R(-14f, 14f)));
                 }
-            }
-
-            // Dalles flottantes.
-            for (int i = 0; i < 9; i++)
-            {
-                Vector3 p = Ctx.Polar(c.R(h * 2.3f, h * 3.8f), c.R(0f, 360f));
-                p.y = c.R(5f, 12f);
-                c.Add(rock, ArtMeshes.Cube(), p, new Vector3(c.R(3f, 6f), c.R(0.8f, 1.5f), c.R(3f, 6f)),
-                    new Vector3(c.R(-8f, 8f), c.R(0f, 360f), c.R(-8f, 8f)));
             }
 
             // Pylônes aux diagonales, couronnés d'un grand cristal.
@@ -483,9 +475,10 @@ namespace ShonenClash.Game.Art
             // Mesas : socle sombre, bandeau clair au sommet.
             for (int i = 0; i < 10; i++)
             {
-                Vector3 p = Ctx.Polar(c.R(h * 2.1f, h * 3.6f), (i + c.R(-0.25f, 0.25f)) / 10f * 360f);
                 float w = c.R(8f, 14f);
                 float hh = c.R(8f, 18f);
+                // Le bord proche de la mesa reste au-delà de 2 × demi-largeur (rien de haut dans le champ de la caméra).
+                Vector3 p = Ctx.Polar(c.R(Mathf.Max(h * 2.1f, h * 2f + w * 0.5f + 1f), h * 3.6f + w), (i + c.R(-0.25f, 0.25f)) / 10f * 360f);
                 c.Add(rock, ArtMeshes.Cylinder(), p, new Vector3(w, hh, w), new Vector3(0f, c.R(0f, 360f), 0f));
                 c.Add(band, ArtMeshes.Cylinder(), p + Vector3.up * hh, new Vector3(w * 0.86f, 1.6f, w * 0.86f), Vector3.zero);
             }
@@ -528,7 +521,7 @@ namespace ShonenClash.Game.Art
             for (int i = 0; i < count; i++)
             {
                 float ang = (i + c.R(-0.4f, 0.4f)) / count * 360f;
-                Vector3 p = Ctx.Polar(c.R(h * 1.8f, h * 3.4f), ang);
+                Vector3 p = Ctx.Polar(c.R(h * 2f + 5f, h * 3.4f + 5f), ang);
                 float trunkH = c.R(4f, 8f);
                 float trunkW = c.R(0.9f, 1.6f);
                 c.Add(trunk, ArtMeshes.Cylinder(), p, new Vector3(trunkW, trunkH, trunkW), Vector3.zero);
@@ -580,9 +573,10 @@ namespace ShonenClash.Game.Art
             for (int i = 0; i < 10; i++)
             {
                 float ang = (i + c.R(-0.25f, 0.25f)) / 10f * 360f;
-                Vector3 p = Ctx.Polar(c.R(h * 2.0f, h * 3.4f), ang);
-                float yaw = -ang + 90f;
                 float w = c.R(7f, 11f);
+                // Étages et toits dépassent 6 m : le bâtiment entier reste au-delà de 2 × demi-largeur.
+                Vector3 p = Ctx.Polar(c.R(h * 2f + w * 0.8f + 1f, h * 3.4f + w), ang);
+                float yaw = -ang + 90f;
                 int tiers = 2 + c.Rng.Next(2);
                 float y = 0f;
                 for (int tIdx = 0; tIdx < tiers; tIdx++)
@@ -618,7 +612,7 @@ namespace ShonenClash.Game.Art
             Material crate = c.Mat(new Color(0.55f, 0.38f, 0.2f), null, 0f);
             Material barrel = c.Mat(new Color(0.45f, 0.28f, 0.14f), null, 0.012f);
 
-            float mastZ = h + 8f;
+            float mastZ = Mathf.Max(h + 8f, h * 2f + 2f);   // voiles larges : au-delà de 2 × demi-largeur
             // Mât, vergues horizontales et voiles.
             c.Add(mast, ArtMeshes.Cylinder(), new Vector3(0f, 0f, mastZ), new Vector3(0.9f, 26f, 0.9f), Vector3.zero);
             AddYard(c, mast, new Vector3(0f, 21f, mastZ), 13f);
