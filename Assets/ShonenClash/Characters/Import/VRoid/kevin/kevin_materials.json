@@ -1,0 +1,301 @@
+{
+ "vrmVersion": "1",
+ "humanBones": [
+  {
+   "human": "hips",
+   "bone": "J_Bip_C_Hips"
+  },
+  {
+   "human": "spine",
+   "bone": "J_Bip_C_Spine"
+  },
+  {
+   "human": "chest",
+   "bone": "J_Bip_C_Chest"
+  },
+  {
+   "human": "upperChest",
+   "bone": "J_Bip_C_UpperChest"
+  },
+  {
+   "human": "neck",
+   "bone": "J_Bip_C_Neck"
+  },
+  {
+   "human": "head",
+   "bone": "J_Bip_C_Head"
+  },
+  {
+   "human": "leftEye",
+   "bone": "J_Adj_L_FaceEye"
+  },
+  {
+   "human": "rightEye",
+   "bone": "J_Adj_R_FaceEye"
+  },
+  {
+   "human": "leftUpperLeg",
+   "bone": "J_Bip_L_UpperLeg"
+  },
+  {
+   "human": "leftLowerLeg",
+   "bone": "J_Bip_L_LowerLeg"
+  },
+  {
+   "human": "leftFoot",
+   "bone": "J_Bip_L_Foot"
+  },
+  {
+   "human": "leftToes",
+   "bone": "J_Bip_L_ToeBase"
+  },
+  {
+   "human": "rightUpperLeg",
+   "bone": "J_Bip_R_UpperLeg"
+  },
+  {
+   "human": "rightLowerLeg",
+   "bone": "J_Bip_R_LowerLeg"
+  },
+  {
+   "human": "rightFoot",
+   "bone": "J_Bip_R_Foot"
+  },
+  {
+   "human": "rightToes",
+   "bone": "J_Bip_R_ToeBase"
+  },
+  {
+   "human": "leftShoulder",
+   "bone": "J_Bip_L_Shoulder"
+  },
+  {
+   "human": "leftUpperArm",
+   "bone": "J_Bip_L_UpperArm"
+  },
+  {
+   "human": "leftLowerArm",
+   "bone": "J_Bip_L_LowerArm"
+  },
+  {
+   "human": "leftHand",
+   "bone": "J_Bip_L_Hand"
+  },
+  {
+   "human": "rightShoulder",
+   "bone": "J_Bip_R_Shoulder"
+  },
+  {
+   "human": "rightUpperArm",
+   "bone": "J_Bip_R_UpperArm"
+  },
+  {
+   "human": "rightLowerArm",
+   "bone": "J_Bip_R_LowerArm"
+  },
+  {
+   "human": "rightHand",
+   "bone": "J_Bip_R_Hand"
+  },
+  {
+   "human": "leftThumbMetacarpal",
+   "bone": "J_Bip_L_Thumb1"
+  },
+  {
+   "human": "leftThumbProximal",
+   "bone": "J_Bip_L_Thumb2"
+  },
+  {
+   "human": "leftThumbDistal",
+   "bone": "J_Bip_L_Thumb3"
+  },
+  {
+   "human": "leftIndexProximal",
+   "bone": "J_Bip_L_Index1"
+  },
+  {
+   "human": "leftIndexIntermediate",
+   "bone": "J_Bip_L_Index2"
+  },
+  {
+   "human": "leftIndexDistal",
+   "bone": "J_Bip_L_Index3"
+  },
+  {
+   "human": "leftMiddleProximal",
+   "bone": "J_Bip_L_Middle1"
+  },
+  {
+   "human": "leftMiddleIntermediate",
+   "bone": "J_Bip_L_Middle2"
+  },
+  {
+   "human": "leftMiddleDistal",
+   "bone": "J_Bip_L_Middle3"
+  },
+  {
+   "human": "leftRingProximal",
+   "bone": "J_Bip_L_Ring1"
+  },
+  {
+   "human": "leftRingIntermediate",
+   "bone": "J_Bip_L_Ring2"
+  },
+  {
+   "human": "leftRingDistal",
+   "bone": "J_Bip_L_Ring3"
+  },
+  {
+   "human": "leftLittleProximal",
+   "bone": "J_Bip_L_Little1"
+  },
+  {
+   "human": "leftLittleIntermediate",
+   "bone": "J_Bip_L_Little2"
+  },
+  {
+   "human": "leftLittleDistal",
+   "bone": "J_Bip_L_Little3"
+  },
+  {
+   "human": "rightThumbMetacarpal",
+   "bone": "J_Bip_R_Thumb1"
+  },
+  {
+   "human": "rightThumbProximal",
+   "bone": "J_Bip_R_Thumb2"
+  },
+  {
+   "human": "rightThumbDistal",
+   "bone": "J_Bip_R_Thumb3"
+  },
+  {
+   "human": "rightIndexProximal",
+   "bone": "J_Bip_R_Index1"
+  },
+  {
+   "human": "rightIndexIntermediate",
+   "bone": "J_Bip_R_Index2"
+  },
+  {
+   "human": "rightIndexDistal",
+   "bone": "J_Bip_R_Index3"
+  },
+  {
+   "human": "rightMiddleProximal",
+   "bone": "J_Bip_R_Middle1"
+  },
+  {
+   "human": "rightMiddleIntermediate",
+   "bone": "J_Bip_R_Middle2"
+  },
+  {
+   "human": "rightMiddleDistal",
+   "bone": "J_Bip_R_Middle3"
+  },
+  {
+   "human": "rightRingProximal",
+   "bone": "J_Bip_R_Ring1"
+  },
+  {
+   "human": "rightRingIntermediate",
+   "bone": "J_Bip_R_Ring2"
+  },
+  {
+   "human": "rightRingDistal",
+   "bone": "J_Bip_R_Ring3"
+  },
+  {
+   "human": "rightLittleProximal",
+   "bone": "J_Bip_R_Little1"
+  },
+  {
+   "human": "rightLittleIntermediate",
+   "bone": "J_Bip_R_Little2"
+  },
+  {
+   "human": "rightLittleDistal",
+   "bone": "J_Bip_R_Little3"
+  }
+ ],
+ "materials": [
+  {
+   "name": "N00_000_00_Body_00_SKIN (Instance)",
+   "baseMap": "Image_3.png",
+   "alphaMode": "MASK",
+   "cutoff": 0.5,
+   "doubleSided": false,
+   "baseColor": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "N00_010_01_Onepiece_00_CLOTH_01 (Instance)",
+   "baseMap": "Image_3.png",
+   "alphaMode": "MASK",
+   "cutoff": 0.5,
+   "doubleSided": true,
+   "baseColor": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "N00_000_00_HairBack_00_HAIR (Instance)",
+   "baseMap": "Image_3.png",
+   "alphaMode": "MASK",
+   "cutoff": 0.5,
+   "doubleSided": true,
+   "baseColor": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "N00_000_00_FaceMouth_00_FACE (Instance)",
+   "baseMap": "Image_0.png",
+   "alphaMode": "MASK",
+   "cutoff": 0.5,
+   "doubleSided": false,
+   "baseColor": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "N00_000_00_EyeHighlight_00_EYE (Instance)",
+   "baseMap": "Image_0.png",
+   "alphaMode": "BLEND",
+   "cutoff": 0.5,
+   "doubleSided": true,
+   "baseColor": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "N00_000_00_Face_00_SKIN (Instance)",
+   "baseMap": "Image_0.png",
+   "alphaMode": "MASK",
+   "cutoff": 0.5,
+   "doubleSided": false,
+   "baseColor": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  }
+ ]
+}

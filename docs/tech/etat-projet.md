@@ -178,6 +178,8 @@ Clavier sur Mac : WASD/flèches = déplacement, J = attaque (maintenir = coup lo
 Décision de Kevin (2 nov. 2026) : les corps Mixamo hybrides sont **gardés** comme base visuelle ; la ressemblance réelle des
 personnages viendra de vrais modèles, pas d'un retour aux mannequins.
 
+0. **Héros VRoid en place** (2 nov. soir) : Kevin Hoshino modélisé dans VRoid Studio par Claude selon la direction de Kevin (ninja
+   à la Darui, cheveux blancs façon Ichigo, iris violets), id `kevin`. Retouches possibles dans `~/Documents/kevin_hoshino.vroid`.
 1. **Un vrai modèle par personnage** : la chaîne VRoid est prête (`docs/tech/assets.md`, section VRoid). Il manque les
    personnages eux-mêmes : Kevin les dessine dans VRoid Studio (export VRM), ou fournit des références pour les faire ; ensuite
    `tools/vrm-to-fbx.py` + une ligne dans `CharacterImportSettings.Models` par perso. À prévoir avec de vrais persos : expressions

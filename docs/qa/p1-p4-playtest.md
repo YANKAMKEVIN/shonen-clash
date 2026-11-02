@@ -97,6 +97,9 @@ avec captures. Ce qui n'a pas pu l'être est listé en fin de document pour les 
   deux autotests Mac verts (0 erreur, 59 fps de moyenne ; creux d'une image aux captures d'écran variables d'un passage
   à l'autre, déjà présents avant), APK 41,5 Mo. A17 : 4 sets (kevin/goku/vegeta/naruto/gaara), 60 fps de moyenne, 0 erreur, 180–202 Mo.
 - Historique git purgé des FBX lourds (2 nov., force push validé par Kevin). Reste : fusion des maillages du Y Bot.
+- **Héros VRoid** (2 nov. soir) : Kevin Hoshino modélisé dans VRoid Studio (style Darui, cheveux blancs façon Ichigo), importé sous
+  l'id `kevin` : galerie (`Logs/preview-kevin/43-mixamo-modele-kevin.png`, `13-heros-kevin-*.png`), autotest Mac vert (0 erreur),
+  combat capturé (`Logs/autotest-kevin/02-combat.png`), APK 45,1 Mo construit. Téléphone : à relancer (A17 débranché au moment du test).
 - **Chaîne VRoid vérifiée** (2 nov. après-midi) avec Seed-san (VRM 1.0, 45 k triangles, 17 matériaux, 7 textures) substitué à
   Kevin : galerie (`Logs/preview-vroid/43-mixamo-modele-kevin.png`, visage et cheveux texturés, contour toon), autotest Mac vert
   (0 erreur, 59 fps de moyenne), combat capturé (`Logs/autotest-vroid/02-combat.png`). Le bras robot du modèle d'essai reste en

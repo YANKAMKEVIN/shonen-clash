@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ClipSet
   m_EditorClassIdentifier: ShonenClash.Game::ShonenClash.Game.Visual.MixamoClipSet
   Model: {fileID: 8269992436439052666, guid: aa77c9561068d45299ab25248a0c0687, type: 3}
-  Avatar: {fileID: 9000000, guid: 13a33b0d31b7542a394351972d3811d5, type: 3}
+  Avatar: {fileID: 9000000, guid: b97dcd934a8bf432594648551b9ff087, type: 3}
   Clips:
   - {fileID: -203655887218126122, guid: 05eedd9f40ffe4e2d80701e41a036333, type: 3}
   - {fileID: -203655887218126122, guid: 6b927cd1563c84a4896d7741bf7c6276, type: 3}
@@ -31,5 +31,5 @@ MonoBehaviour:
   - {fileID: -203655887218126122, guid: 5c3dc3885c06742c8be8218862e6cc8e, type: 3}
   - {fileID: -203655887218126122, guid: 919254d11f1b947d1bb94e3275a4b3a2, type: 3}
   - {fileID: -203655887218126122, guid: 6d89d33f79dd34f3c97b0660de56462e, type: 3}
-  SourceFolder: Assets/ShonenClash/Characters/Import/YBot
-  Textured: 0
+  SourceFolder: Assets/ShonenClash/Characters/Import/VRoid/kevin
+  Textured: 1

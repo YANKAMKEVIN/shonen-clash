@@ -45,7 +45,9 @@ namespace ShonenClash.EditorTools
         /// </summary>
         public static readonly (string folder, string baseName, string[] ids)[] Models =
         {
-            ("YBot", "YBot", new[] { "kevin" }),
+            // Héros : modèle VRoid de Kevin (tools/vrm-to-fbx.py sur ~/dev/shonen-clash-vrm/kevin_hoshino.vrm). Le Y Bot reste la
+            // source des clips partagés (Import/YBot/YBot@*.fbx) mais n'est plus un personnage.
+            ("VRoid/kevin", "kevin", new[] { "kevin" }),
             // Personnages Mixamo de la bibliothèque (T-pose seule : les clips humanoïdes du Y Bot sont partagés).
             ("goku", "goku", new[] { "goku" }),
             ("vegeta", "vegeta", new[] { "vegeta" }),

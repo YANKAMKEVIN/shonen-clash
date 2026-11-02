@@ -67,5 +67,11 @@ VRoid Studio suivront le même chemin.
 4. **Essai sans toucher au roster** : `-shonen-model kevin=vroid_seed` (preview, autotest, jeu) ou `model:kevin=vroid_seed` dans
    `autotest.txt` sur Android. Un vrai personnage prendra directement son id de roster dans `Models`.
 
+**Héros Kevin Hoshino** (2 nov. 2026) : créé dans VRoid Studio 2.16 (installé dans /Applications, piloté par Claude, projet
+`~/Documents/kevin_hoshino.vroid`, export `~/dev/shonen-clash-vrm/kevin_hoshino.vrm`, VRM 1.0, 6 matériaux, atlas 2048). Direction de
+Kevin : style ninja à la Darui (peau foncée, carrure, haut gris clair à col montant et poignets sombres, pantalon tactique noir,
+bottes) avec des cheveux blancs hérissés façon Ichigo et des iris violets (couleur du Noyau). Importé sous `Import/VRoid/kevin/`,
+id de roster `kevin` (le Y Bot ne sert plus qu'aux clips partagés).
+
 Limites connues : pas d'expressions (blend shapes non importés, visage fixe), matériaux BLEND rendus en découpe nette, pas de
 spring bones (cheveux rigides).
