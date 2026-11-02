@@ -100,9 +100,8 @@ avec captures. Ce qui n'a pas pu l'être est listé en fin de document pour les 
 - **Chaîne VRoid vérifiée** (2 nov. après-midi) avec Seed-san (VRM 1.0, 45 k triangles, 17 matériaux, 7 textures) substitué à
   Kevin : galerie (`Logs/preview-vroid/43-mixamo-modele-kevin.png`, visage et cheveux texturés, contour toon), autotest Mac vert
   (0 erreur, 59 fps de moyenne), combat capturé (`Logs/autotest-vroid/02-combat.png`). Le bras robot du modèle d'essai reste en
-  pose de liaison (membre hors humanoïde, propre à ce modèle). Téléphone : APK 45 Mo installé sur le S24, mais écran
-  verrouillé pendant la session → set d'endurance VRoid (`model:kevin=vroid_seed,goku=vroid_seed`) encore à faire au doigt ou
-  dès que le S24 est déverrouillé (A17 débranché).
+  pose de liaison (membre hors humanoïde, propre à ce modèle). Galaxy A17 (APK 45 Mo) : 3 sets avec `model:kevin=vroid_seed,goku=vroid_seed`
+  (VRoid contre VRoid au premier set), 60 fps de moyenne, 0 erreur, 178 Mo.
 
 ## iOS (simulateur, vérifié)
 
