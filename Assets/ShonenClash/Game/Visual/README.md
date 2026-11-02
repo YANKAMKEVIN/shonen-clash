@@ -223,7 +223,7 @@ coup du lapin sur coup reçu, tremblement de charge et d'armé du coup lourd, va
 
 ### Table actions → clips
 
-Repères en temps normalisé du clip, mesurés sur les courbes des FBX (angle du coude ou du genou qui frappe, rotation du buste).
+Repères en temps normalisé du clip, mesurés par cinématique directe sur les courbes des FBX : Contact = extension maximale (distance poing / coude / pied → bassin, avancée vers +Z), Start = fin de la mise en garde, End = retour en garde.
 
 | Action | Clip | Mode | Start / Contact / End | Durée / vitesse | Fondu |
 |---|---|---|---|---|---|
@@ -232,18 +232,18 @@ Repères en temps normalisé du clip, mesurés sur les courbes des FBX (angle du
 | Dash (et substitution) | Run | boucle | — | × 1,6, à l'envers en arrière, lean 15° | 80 ms |
 | Guard | Block | figé | 0,37 (bras au plus haut) | — | 90 ms |
 | GuardBroken | Hit | horloge | 0,02 / 0,21 / 0,40 | 0,45 s puis figé + vacillement | 80 ms |
-| Light1 (jab) | Punch1 | progression | 0,08 / 0,20 / 0,30 | — | 80 ms |
-| Light2 (direct) | Punch1 | progression | 0,24 / 0,34 / 0,50 | — | 80 ms |
-| Light3 (crochet) | Punch2 | progression | 0,12 / 0,43 / 0,75 | — | 80 ms |
-| Heavy (coude) | Heavy | progression | 0,12 / 0,33 / 0,85 | tremblement pendant l'armé | 80 ms |
-| TechProjectile | Punch2 | progression | 0,12 / 0,43 / 0,75 | — | 80 ms |
-| TechZone | Heavy | progression | 0,12 / 0,33 / 0,85 | — | 80 ms |
-| TechRush | Kick | progression | 0,10 / 0,39 / 0,85 | — | 80 ms |
+| Light1 (jab) | Punch1 | progression | 0,10 / 0,20 / 0,29 | — | 80 ms |
+| Light2 (direct) | Punch1 | progression | 0,22 / 0,335 / 0,47 | — | 80 ms |
+| Light3 (crochet) | Punch2 | progression | 0,36 / 0,49 / 0,78 | — | 80 ms |
+| Heavy (coude) | Heavy | progression | 0,20 / 0,37 / 0,80 | tremblement pendant l'armé | 80 ms |
+| TechProjectile | Punch2 | progression | 0,36 / 0,49 / 0,78 | — | 80 ms |
+| TechZone | Heavy | progression | 0,20 / 0,37 / 0,80 | — | 80 ms |
+| TechRush | Kick | progression | 0,20 / 0,39 / 0,80 | — | 80 ms |
 | Hit | Hit | horloge | 0,02 / 0,21 / 0,55 | 0,42 s (relancé à chaque coup) | 80 ms |
 | Knockdown | Knockdown | horloge | 0,10 / 0,69 / 0,80 | 0,85 s puis au sol | 80 ms |
 | GetUp | GetUp | horloge | 0,37 → 0,70 | 0,7 s | 200 ms |
 | UltimateCharge | Block | figé | 0,37 | + tremblement | 120 ms |
-| UltimateRelease | Heavy | horloge | 0,20 / 0,33 / 0,85 | 0,9 s | 80 ms |
+| UltimateRelease | Heavy | horloge | 0,20 / 0,37 / 0,80 | 0,9 s | 80 ms |
 | KO | Death | horloge | 0,05 / 0,60 / 0,66 | 1,6 s puis au sol | 90 ms |
 | Victory | Victory | boucle | — | × 1 | 120 ms |
 | Taunt | Victory | horloge | 0 → 0,5 | vitesse naturelle puis figé | 120 ms |
@@ -271,6 +271,10 @@ vectors ni de probes, `updateWhenOffscreen` coupé. Graphe, playables et matéri
 `MixamoPreview.SpawnBesideLineup(lineup, "kevin", material)` place le héros Mixamo au bout de la ligne de `MannequinPreview` ;
 `MixamoPreview.FrameLineup(cam, lineup)` cadre la ligne avec lui ; `Hold(action, progression)` + `FrameCloseUp(cam)` pour chaque
 entrée de `MixamoPreview.Shots` (repos, jab / direct / crochet à 40 %, coup de pied à 45 %, coude, garde, coup reçu, au sol, victoire).
+Le gros plan trois-quarts est pris de face : un coup tendu vers +Z (vers la caméra) y paraît replié. Pour juger le timing,
+**bande de timing** (`PreviewRunner`, captures `NN-mixamo-timing-<coup>-<p>.png`) : `TimingActions` (jab, direct, crochet, coude,
+coup de pied), héros avancé devant la ligne, `FrameProfile(cam, côtéDuMembre)` puis `SetProgress(p)` pour p = 0,1 → 0,9.
+Attendu : membre tendu à 0,4–0,5.
 
 ### Limites connues
 

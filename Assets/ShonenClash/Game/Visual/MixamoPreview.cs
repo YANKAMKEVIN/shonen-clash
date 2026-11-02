@@ -45,6 +45,40 @@ namespace ShonenClash.Game.Visual
             new Shot("victoire", MannequinAction.Victory, -1f, 1.6f),
         };
 
+        /// <summary>Coup de la bande de timing : suffixe du fichier, action, côté du membre qui frappe (vrai = droit).</summary>
+        public readonly struct TimingAction
+        {
+            public readonly string Tag;
+            public readonly MannequinAction Action;
+            public readonly bool RightSide;
+
+            public TimingAction(string tag, MannequinAction action, bool rightSide)
+            {
+                Tag = tag;
+                Action = action;
+                RightSide = rightSide;
+            }
+        }
+
+        /// <summary>
+        /// Bande de timing : chaque coup capturé de profil, du côté du membre qui frappe, tous les 0,1 de progression
+        /// (<see cref="TimingSteps"/> captures, <see cref="TimingProgress"/>) : le membre doit être tendu à 0,4–0,5 (fenêtre active 0,35–0,55).
+        /// </summary>
+        public static readonly TimingAction[] TimingActions =
+        {
+            new TimingAction("jab", MannequinAction.Light1, false),
+            new TimingAction("direct", MannequinAction.Light2, true),
+            new TimingAction("crochet", MannequinAction.Light3, true),
+            new TimingAction("coude", MannequinAction.Heavy, true),
+            new TimingAction("coup-de-pied", MannequinAction.TechRush, true),
+        };
+
+        /// <summary>Nombre de captures par coup (0,1 → 0,9).</summary>
+        public const int TimingSteps = 9;
+
+        /// <summary>Progression de la capture <paramref name="index"/> (0 → 0,1 … 8 → 0,9).</summary>
+        public static float TimingProgress(int index) => (index + 1) * 0.1f;
+
         public MixamoRig Rig { get; private set; }
         public MixamoAnimator Animator { get; private set; }
         public float Height => Rig != null ? Rig.Height : 1.8f;
@@ -106,6 +140,32 @@ namespace ShonenClash.Game.Visual
             Animator.Apply(in reset, 0f);
             AnimatorInput input = Input();
             Animator.Apply(in input, 0f);
+        }
+
+        /// <summary>
+        /// Change la progression de l'action tenue sans la relancer (progression croissante), et applique la pose tout de suite :
+        /// la capture de la même image la montre.
+        /// </summary>
+        public void SetProgress(float progress)
+        {
+            _progress = progress;
+            if (Animator == null) return;
+            AnimatorInput input = Input();
+            Animator.Apply(in input, 0f);
+        }
+
+        /// <summary>
+        /// Cadrage de profil pour la bande de timing : caméra à 90° du regard (+Z), du côté du membre qui frappe, centrée un peu
+        /// devant le corps (les coups partent vers +Z, le coude avance avec une fente) pour voir l'extension en entier.
+        /// </summary>
+        public void FrameProfile(Camera cam, bool rightSide)
+        {
+            if (cam == null) return;
+            float h = Height;
+            Vector3 side = rightSide ? transform.right : -transform.right;
+            Vector3 look = transform.position + Vector3.up * (h * 0.58f) + transform.forward * 0.35f;
+            cam.transform.position = look + side * (h * 2.1f) + Vector3.up * (h * 0.04f);
+            cam.transform.rotation = Quaternion.LookRotation(look - cam.transform.position, Vector3.up);
         }
 
         /// <summary>Gros plan trois-quarts (même cadrage que <see cref="MannequinPreview.FrameCloseUp"/>).</summary>

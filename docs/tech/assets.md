@@ -22,9 +22,13 @@ pour le `gms_hash`, `POST /api/v1/animations/export`, puis `/api/v1/characters/<
   ligne dans `CharacterImportSettings.Models` (`("<Nom>", "<Nom>", new[] { "<id>" })`).
 - **Runtime** : `CharacterVisualFactory` charge `Resources/Characters/<id>/ClipSet` ; sans lui, le mannequin procédural. Lecture par
   Playables, table actions → clips et repères des coups : `Assets/ShonenClash/Game/Visual/README.md`, section « Modèles Mixamo ».
-- **Repères mesurés** (angle du coude / du genou qui frappe dans les courbes FBX, en temps normalisé) : Punch1 jab tendu 0,20, direct
-  tendu 0,34, garde 0,51 ; Punch2 crochet 0,43 ; Heavy coude 0,33 ; Kick genou tendu 0,39 ; Hit tête rejetée 0,21 ; Knockdown sur le
-  ventre 0,69 ; GetUp allongé jusqu'à 0,32, debout à 0,70 ; Death au sol à 0,64 ; Block bras au plus haut 0,31–0,43.
+- **Repères mesurés** par cinématique directe des courbes FBX (distance poing / coude / pied → bassin, avancée vers +Z, en temps
+  normalisé) : Punch1 jab tendu 0,20 (82 cm, z +66), direct tendu 0,335 (77 cm, z +68), garde 0,51 ; Punch2 armé jusqu'à 0,36–0,40,
+  crochet au plus loin 0,49 (84 cm) ; Heavy coude armé 0,20, au plus loin 0,37 (z +49) avec une fente de 68 cm du bassin vers l'avant ;
+  Kick immobile jusqu'à 0,19, pied au plus loin 0,37–0,43 (90 cm, à hauteur de tête) ; Hit tête rejetée 0,21 ; Knockdown sur le ventre
+  0,69 ; GetUp allongé jusqu'à 0,32, debout à 0,70 ; Death au sol à 0,64 ; Block bras au plus haut 0,31–0,43. Tous les coups partent
+  vers +Z ; le bassin tourne pendant le geste (jusqu'à 110° sur le coup de pied) mais revient à son lacet et à sa position de départ
+  en fin de clip (racine cuite, pas de dérive). Script d'analyse : hors dépôt (parseur FBX binaire en Python, session du 2 novembre 2026).
   Durées : Idle 3,3 s, Walk 1,03, Run 0,63, Punch1 1,97, Punch2 2,17, Kick 2,5, Heavy 1,73, Block 3,43, Hit 1,43, Knockdown 2,8,
   GetUp 8,33, Victory 4,5, Death 4,4.
 - **Défaut de la sélection** : Knockdown finit sur le ventre, GetUp part du dos (fondu de 200 ms en guise de roulade) ; à remplacer par

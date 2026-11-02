@@ -22,9 +22,10 @@ namespace ShonenClash.Game.Visual
 
     /// <summary>
     /// Repères d'un clip pour une action, en temps normalisé du clip (0 = début, 1 = fin) :
-    /// <see cref="Start"/> début utile (on saute l'élan inutile), <see cref="Contact"/> instant du contact (bras ou jambe tendu)
-    /// ou pose figée, <see cref="End"/> retour en garde. Les valeurs des coups ont été mesurées sur les courbes des FBX
-    /// (angle du coude / du genou qui frappe, voir <c>docs/tech/assets.md</c>).
+    /// <see cref="Start"/> fin de la mise en garde (début du geste utile, juste avant l'armé final), <see cref="Contact"/> instant
+    /// d'extension maximale du membre qui frappe, ou pose figée, <see cref="End"/> retour en garde. Les valeurs des coups sont
+    /// mesurées par cinématique directe sur les courbes des FBX : distance poing / coude / pied → bassin et avancée vers +Z
+    /// (voir <c>docs/tech/assets.md</c>).
     ///
     /// Lecture pilotée par la progression (repères du noyau, <see cref="MannequinActionMapper.StartupEnd"/> = 0,35 et
     /// <see cref="MannequinActionMapper.ActiveEnd"/> = 0,55) :
@@ -90,15 +91,20 @@ namespace ShonenClash.Game.Visual
         const float Snap = 0.08f, Mid = 0.09f, Soft = 0.12f;
 
         // --- Coups (mesurés sur les FBX) ---
-        // Punch1 « Jab Cross » (1,97 s) : jab gauche tendu à 0,20, direct droit tendu à 0,34, retour en garde vers 0,51.
-        public static readonly MixamoClipTiming Jab = new MixamoClipTiming(MixamoClip.Punch1, MixamoPlayback.Progress, 0.08f, 0.20f, 0.30f, 0.45f, Snap);
-        public static readonly MixamoClipTiming Cross = new MixamoClipTiming(MixamoClip.Punch1, MixamoPlayback.Progress, 0.24f, 0.34f, 0.50f, 0.5f, Snap);
-        // Punch2 « Hook Punch » (2,17 s) : armé 0,12–0,25, crochet droit au contact vers 0,43, garde vers 0,75.
-        public static readonly MixamoClipTiming Hook = new MixamoClipTiming(MixamoClip.Punch2, MixamoPlayback.Progress, 0.12f, 0.43f, 0.75f, 0.6f, Snap);
-        // Heavy « Elbow Punch » (1,73 s) : rotation du buste maximale et coude au contact vers 0,33, garde vers 0,85.
-        public static readonly MixamoClipTiming Elbow = new MixamoClipTiming(MixamoClip.Heavy, MixamoPlayback.Progress, 0.12f, 0.33f, 0.85f, 0.75f, Snap);
-        // Kick « Roundhouse Kick » (2,5 s) : genou droit tendu, cuisse haute vers 0,39, pied reposé vers 0,85.
-        public static readonly MixamoClipTiming Roundhouse = new MixamoClipTiming(MixamoClip.Kick, MixamoPlayback.Progress, 0.10f, 0.39f, 0.85f, 0.8f, Snap);
+        // Distances au bassin en cm (garde → contact), avancée z vers l'avant du combattant (+Z).
+        // Punch1 « Jab Cross » (1,97 s). Jab gauche : petit recul du poing jusqu'à 0,10 (56 cm), tendu à 0,20 (82 cm, z +66),
+        // revenu à 0,29. Direct droit : poing ramené à la poitrine 0,20–0,22 (39 cm), tendu à 0,335 (77 cm, z +68), garde à 0,47.
+        public static readonly MixamoClipTiming Jab = new MixamoClipTiming(MixamoClip.Punch1, MixamoPlayback.Progress, 0.10f, 0.20f, 0.29f, 0.45f, Snap);
+        public static readonly MixamoClipTiming Cross = new MixamoClipTiming(MixamoClip.Punch1, MixamoPlayback.Progress, 0.22f, 0.335f, 0.47f, 0.5f, Snap);
+        // Punch2 « Hook Punch » (2,17 s) : long armé (poing droit tiré derrière, z -48 vers 0,38), départ du crochet à 0,36,
+        // extension maximale à 0,49 (84 cm, z +59 → +68 à 0,52), garde vers 0,78.
+        public static readonly MixamoClipTiming Hook = new MixamoClipTiming(MixamoClip.Punch2, MixamoPlayback.Progress, 0.36f, 0.49f, 0.78f, 0.6f, Snap);
+        // Heavy « Elbow Punch » (1,73 s) : coude droit armé en arrière à 0,20 (z -13), au plus loin devant à 0,37 (z +49),
+        // corps en fente de 68 cm vers l'avant (revenu à 0 en fin de clip), garde vers 0,80.
+        public static readonly MixamoClipTiming Elbow = new MixamoClipTiming(MixamoClip.Heavy, MixamoPlayback.Progress, 0.20f, 0.37f, 0.80f, 0.75f, Snap);
+        // Kick « Roundhouse Kick » (2,5 s) : garde immobile jusqu'à 0,19, pivot puis pied droit au plus loin à 0,37–0,43
+        // (90 cm, z +80 à +85, à hauteur de tête), pied reposé derrière vers 0,80.
+        public static readonly MixamoClipTiming Roundhouse = new MixamoClipTiming(MixamoClip.Kick, MixamoPlayback.Progress, 0.20f, 0.39f, 0.80f, 0.8f, Snap);
 
         // --- Locomotion et boucles ---
         public static readonly MixamoClipTiming Locomotion = new MixamoClipTiming(MixamoClip.Idle, MixamoPlayback.Locomotion, 0f, 0f, 1f, 0f, Soft);
@@ -124,7 +130,7 @@ namespace ShonenClash.Game.Visual
         // Death « Dying » (4,4 s) : effondrement 0,45–0,61, immobile après 0,64 ; joué en 1,6 s (le ralenti de K.O. l'étire).
         public static readonly MixamoClipTiming DeathFall = new MixamoClipTiming(MixamoClip.Death, MixamoPlayback.Clock, 0.05f, 0.60f, 0.66f, 1.6f, Mid);
         // Libération d'ultime : coude (Heavy) depuis l'armé, joué en 0,9 s puis figé en garde (l'état ultime n'a pas de progression).
-        public static readonly MixamoClipTiming UltimateStrike = new MixamoClipTiming(MixamoClip.Heavy, MixamoPlayback.Clock, 0.20f, 0.33f, 0.85f, 0.9f, Snap);
+        public static readonly MixamoClipTiming UltimateStrike = new MixamoClipTiming(MixamoClip.Heavy, MixamoPlayback.Clock, 0.20f, 0.37f, 0.80f, 0.9f, Snap);
         // Provocation : première moitié de la victoire, vitesse naturelle, puis figée.
         public static readonly MixamoClipTiming TauntHalf = new MixamoClipTiming(MixamoClip.Victory, MixamoPlayback.Clock, 0f, 0.25f, 0.5f, 0f, Soft);
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Globalization;
 using System.IO;
 using ShonenClash.Game.Art;
 using ShonenClash.Game.Visual;
@@ -130,6 +131,28 @@ namespace ShonenClash.Game
                     yield return null;
                     yield return Capture($"{++shot:00}-mixamo-{s.Tag}.png");
                 }
+            // Bande de timing des coups Mixamo : de profil, côté du membre qui frappe, progression 0,1 → 0,9. Le héros est
+            // avancé devant la ligne le temps des captures (sinon ses voisins masquent la vue de côté).
+            if (mixamoHero != null)
+            {
+                Vector3 home = mixamoHero.transform.position;
+                mixamoHero.transform.position = preview.transform.position + new Vector3(0f, 0f, 6f);
+                foreach (var t in MixamoPreview.TimingActions)
+                {
+                    mixamoHero.Hold(t.Action, MixamoPreview.TimingProgress(0));
+                    mixamoHero.FrameProfile(cam, t.RightSide);
+                    yield return new WaitForSecondsRealtime(0.25f);   // fondu d'entrée terminé
+                    for (int i = 0; i < MixamoPreview.TimingSteps; i++)
+                    {
+                        float p = MixamoPreview.TimingProgress(i);
+                        mixamoHero.SetProgress(p);
+                        yield return null;
+                        yield return Capture($"{++shot:00}-mixamo-timing-{t.Tag}-{p.ToString("0.0", CultureInfo.InvariantCulture)}.png");
+                    }
+                }
+                mixamoHero.Hold(MannequinAction.Idle);
+                mixamoHero.transform.position = home;
+            }
             preview.HoldStep("Intro");
             if (preview.FrameCloseUp(cam, "kevin", 0.8f))
             {
