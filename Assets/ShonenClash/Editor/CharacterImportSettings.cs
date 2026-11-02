@@ -43,6 +43,17 @@ namespace ShonenClash.EditorTools
         public static readonly (string folder, string baseName, string[] ids)[] Models =
         {
             ("YBot", "YBot", new[] { "kevin" }),
+            // Personnages Mixamo de la bibliothèque (T-pose seule : les clips humanoïdes du Y Bot sont partagés).
+            ("goku", "goku", new[] { "goku" }),
+            ("vegeta", "vegeta", new[] { "vegeta" }),
+            ("naruto", "naruto", new[] { "naruto" }),
+            ("gaara", "gaara", new[] { "gaara" }),
+            ("ichigo", "ichigo", new[] { "ichigo" }),
+            ("byakuya", "byakuya", new[] { "byakuya" }),
+            ("luffy", "luffy", new[] { "luffy" }),
+            ("zoro", "zoro", new[] { "zoro" }),
+            ("gardien_noyau", "gardien_noyau", new[] { "gardien_noyau" }),
+            ("ombre_noyau", "ombre_noyau", new[] { "ombre_noyau" }),
         };
 
         /// <summary>Animations importées sans avatar (T-pose pas encore importé) : réimportées dès qu'il existe.</summary>
@@ -221,6 +232,12 @@ namespace ShonenClash.EditorTools
             {
                 string clipPath = dir + "/" + baseName + "@" + MixamoClipSet.ClipNames[i] + ".fbx";
                 clips[i] = LoadClip(clipPath, MixamoClipSet.ClipNames[i]);
+                if (clips[i] == null)
+                {
+                    // Repli : clips humanoïdes partagés du Y Bot (retarget automatique par l'avatar).
+                    clipPath = ImportRoot + "/YBot/YBot@" + MixamoClipSet.ClipNames[i] + ".fbx";
+                    clips[i] = LoadClip(clipPath, MixamoClipSet.ClipNames[i]);
+                }
                 if (clips[i] == null)
                 {
                     missing++;
