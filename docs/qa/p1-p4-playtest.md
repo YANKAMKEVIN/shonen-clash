@@ -96,7 +96,7 @@ avec captures. Ce qui n'a pas pu l'être est listé en fin de document pour les 
   sur les 27 fichiers) : réimport Unity identique (prefabs inchangés), galerie identique (`Logs/preview-strip`),
   deux autotests Mac verts (0 erreur, 59 fps de moyenne ; creux d'une image aux captures d'écran variables d'un passage
   à l'autre, déjà présents avant), APK 41,5 Mo. A17 : 4 sets (kevin/goku/vegeta/naruto/gaara), 60 fps de moyenne, 0 erreur, 180–202 Mo.
-- Reste : fusion des maillages du Y Bot ; purge des FBX lourds de l'historique git (force push, à valider par Kevin).
+- Historique git purgé des FBX lourds (2 nov., force push validé par Kevin). Reste : fusion des maillages du Y Bot.
 
 ## iOS (simulateur, vérifié)
 

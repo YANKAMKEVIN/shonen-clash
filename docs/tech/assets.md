@@ -44,4 +44,6 @@ pour le `gms_hash`, `POST /api/v1/animations/export`, puis `/api/v1/characters/<
   `ExtractTextures` jamais appelé). `tools/fbx-strip-embedded.py` vide ces blobs (`Video/Content`) dans le FBX binaire sans rien
   changer d'autre (aller-retour vérifié octet pour octet avec `--check`) : 220 Mo → 32 Mo pour les 27 fichiers, `.meta` et GUID
   conservés, réimport Unity identique. À lancer sur chaque nouvel export : `python3 -I tools/fbx-strip-embedded.py --in-place <fbx>`.
-  L'historique git garde les versions lourdes (≈220 Mo) tant qu'il n'est pas réécrit.
+  Historique git réécrit le 2 nov. 2026 (`git filter-repo --blob-callback` appliquant le même outil à chaque blob FBX,
+  force push validé par Kevin) : pack de 210 Mo à 22 Mo, arbre de HEAD identique. Sauvegarde d'avant purge :
+  `~/dev/shonen-clash-pre-purge.bundle` (220 Mo, hors dépôt, à supprimer quand on n'en veut plus).

@@ -167,7 +167,7 @@ Clavier sur Mac : WASD/flèches = déplacement, J = attaque (maintenir = coup lo
 - [x] **iOS** : build simulateur fonctionnel (menu + combat), `BuildIosDevice` prêt pour un iPhone.
 - [x] **P4** : PvP local Wi-Fi maison (découverte, lobby, hôte/client, interpolation, revanche, déconnexion) vérifié entre le Mac et l'A17 (RTT 33 ms, scores identiques, revanche OK).
 
-- [x] **Mixamo roster (2 nov.)** : 11 modèles Mixamo (un par perso et boss), clips partagés, hybride tête/coiffure/visage/accessoires des mannequins sur les modèles (`Game/Visual/MixamoMannequinKit.cs`). FBX allégés de 220 à 32 Mo (`tools/fbx-strip-embedded.py`, textures incorporées vidées) ; têtes et accessoires vérifiés en mouvement. Les versions lourdes restent dans l'historique git (réécriture = force push, à décider avec Kevin).
+- [x] **Mixamo roster (2 nov.)** : 11 modèles Mixamo (un par perso et boss), clips partagés, hybride tête/coiffure/visage/accessoires des mannequins sur les modèles (`Game/Visual/MixamoMannequinKit.cs`). FBX allégés de 220 à 32 Mo (`tools/fbx-strip-embedded.py`, textures incorporées vidées) ; têtes et accessoires vérifiés en mouvement. Historique git purgé des versions lourdes (filter-repo + force push validé par Kevin, pack 210 → 22 Mo).
 - [x] **Mixamo (2 nov.)** : Y Bot + 13 animations de combat exportés via l'API du site (Kevin connecté dans le navigateur intégré), import humanoïde automatique (`Editor/CharacterImportSettings`), `MixamoAnimator` (Playables, clips pilotés par la progression du noyau), prefab + ClipSet générés sous `Resources/Characters/kevin`, repli mannequin pour les autres. Vérifié Mac + A17 à 60 fps.
 - [x] **Finition 1 (1er nov. nuit)** : mannequins v2 (visages, cheveux, tenues, intro par archétype), modes Arcade (tour des mondes), Survie, Entraînement, difficulté d'histoire, IA Facile/Difficile équilibrées, musique composée, icône + écran de chargement + v0.2.0, arène du final.
 - [x] **Suite (1er nov. soir)** : arcs 2 à 4 et final écrits et jouables (47 nœuds, boss à deux phases, autotest 6 chapitres), compétences du héros à effet réel avec leurs visuels, polish du ressenti (hit-stop, caméra, bannières anime, VFX), musique procédurale, build iOS simulateur.
@@ -182,8 +182,7 @@ personnages viendra de vrais modèles, pas d'un retour aux mannequins.
    Alternative : d'autres personnages Mixamo via l'API (Kevin connecté dans le navigateur intégré).
 2. **Vraie UI** quand Kevin fournit ses maquettes (menus, HUD, boutons tactiles : l'actuel est un placeholder).
 3. Retours au doigt (`docs/qa/p1-p4-playtest.md`, « Non vérifié ») : ressenti tactile, difficulté, PvP entre deux téléphones, S24 quand branché.
-4. Dette technique : réécrire l'historique git pour purger les FBX lourds (≈220 Mo, force push à valider par Kevin), fusionner
-   les deux `SkinnedMeshRenderer` du Y Bot, iOS sur un vrai iPhone (`BuildIosDevice` + signature).
+4. Dette technique : fusionner les deux `SkinnedMeshRenderer` du Y Bot, iOS sur un vrai iPhone (`BuildIosDevice` + signature).
 
 ## Prompt de reprise (à copier dans une session neuve)
 
