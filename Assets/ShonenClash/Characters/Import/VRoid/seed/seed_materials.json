@@ -1,0 +1,432 @@
+{
+ "vrmVersion": "1",
+ "humanBones": [
+  {
+   "human": "hips",
+   "bone": "hips"
+  },
+  {
+   "human": "spine",
+   "bone": "spine"
+  },
+  {
+   "human": "chest",
+   "bone": "chest"
+  },
+  {
+   "human": "neck",
+   "bone": "neck"
+  },
+  {
+   "human": "head",
+   "bone": "head 1"
+  },
+  {
+   "human": "leftUpperLeg",
+   "bone": "thigh.L"
+  },
+  {
+   "human": "leftLowerLeg",
+   "bone": "shin.L"
+  },
+  {
+   "human": "leftFoot",
+   "bone": "foot.L"
+  },
+  {
+   "human": "leftToes",
+   "bone": "toe.L"
+  },
+  {
+   "human": "rightUpperLeg",
+   "bone": "thigh.R"
+  },
+  {
+   "human": "rightLowerLeg",
+   "bone": "shin.R"
+  },
+  {
+   "human": "rightFoot",
+   "bone": "foot.R"
+  },
+  {
+   "human": "rightToes",
+   "bone": "toe.R"
+  },
+  {
+   "human": "leftShoulder",
+   "bone": "shoulder.L"
+  },
+  {
+   "human": "leftUpperArm",
+   "bone": "upper_arm.L"
+  },
+  {
+   "human": "leftLowerArm",
+   "bone": "forearm.L"
+  },
+  {
+   "human": "leftHand",
+   "bone": "hand.L"
+  },
+  {
+   "human": "rightShoulder",
+   "bone": "shoulder.R"
+  },
+  {
+   "human": "rightUpperArm",
+   "bone": "upper_arm.R"
+  },
+  {
+   "human": "rightLowerArm",
+   "bone": "forearm.R"
+  },
+  {
+   "human": "rightHand",
+   "bone": "hand.R"
+  },
+  {
+   "human": "leftThumbMetacarpal",
+   "bone": "thumb.01.L"
+  },
+  {
+   "human": "leftThumbProximal",
+   "bone": "thumb.02.L"
+  },
+  {
+   "human": "leftThumbDistal",
+   "bone": "thumb.03.L"
+  },
+  {
+   "human": "leftIndexProximal",
+   "bone": "f_index.01.L"
+  },
+  {
+   "human": "leftIndexIntermediate",
+   "bone": "f_index.02.L"
+  },
+  {
+   "human": "leftIndexDistal",
+   "bone": "f_index.03.L"
+  },
+  {
+   "human": "leftMiddleProximal",
+   "bone": "f_middle.01.L"
+  },
+  {
+   "human": "leftMiddleIntermediate",
+   "bone": "f_middle.02.L"
+  },
+  {
+   "human": "leftMiddleDistal",
+   "bone": "f_middle.03.L"
+  },
+  {
+   "human": "leftRingProximal",
+   "bone": "f_ring.01.L"
+  },
+  {
+   "human": "leftRingIntermediate",
+   "bone": "f_ring.02.L"
+  },
+  {
+   "human": "leftRingDistal",
+   "bone": "f_ring.03.L"
+  },
+  {
+   "human": "leftLittleProximal",
+   "bone": "f_pinky.01.L"
+  },
+  {
+   "human": "leftLittleIntermediate",
+   "bone": "f_pinky.02.L"
+  },
+  {
+   "human": "leftLittleDistal",
+   "bone": "f_pinky.03.L"
+  },
+  {
+   "human": "rightThumbMetacarpal",
+   "bone": "thumb.01.R"
+  },
+  {
+   "human": "rightThumbProximal",
+   "bone": "thumb.02.R"
+  },
+  {
+   "human": "rightThumbDistal",
+   "bone": "thumb.03.R"
+  },
+  {
+   "human": "rightIndexProximal",
+   "bone": "f_index.01.R"
+  },
+  {
+   "human": "rightIndexIntermediate",
+   "bone": "f_index.02.R"
+  },
+  {
+   "human": "rightIndexDistal",
+   "bone": "f_index.03.R"
+  },
+  {
+   "human": "rightMiddleProximal",
+   "bone": "f_middle.01.R"
+  },
+  {
+   "human": "rightMiddleIntermediate",
+   "bone": "f_middle.02.R"
+  },
+  {
+   "human": "rightMiddleDistal",
+   "bone": "f_middle.03.R"
+  },
+  {
+   "human": "rightRingProximal",
+   "bone": "f_ring.01.R"
+  },
+  {
+   "human": "rightRingIntermediate",
+   "bone": "f_ring.02.R"
+  },
+  {
+   "human": "rightRingDistal",
+   "bone": "f_ring.03.R"
+  },
+  {
+   "human": "rightLittleProximal",
+   "bone": "f_pinky.01.R"
+  },
+  {
+   "human": "rightLittleIntermediate",
+   "bone": "f_pinky.02.R"
+  },
+  {
+   "human": "rightLittleDistal",
+   "bone": "f_pinky.03.R"
+  }
+ ],
+ "materials": [
+  {
+   "name": "hair",
+   "baseMap": "hair.png",
+   "alphaMode": "OPAQUE",
+   "cutoff": 0.5,
+   "doubleSided": false,
+   "baseColor": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "huku_bake",
+   "baseMap": "wear.png",
+   "alphaMode": "OPAQUE",
+   "cutoff": 0.5,
+   "doubleSided": false,
+   "baseColor": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "body_bake",
+   "baseMap": "body.png",
+   "alphaMode": "OPAQUE",
+   "cutoff": 0.5,
+   "doubleSided": false,
+   "baseColor": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "eye",
+   "baseMap": "faceparts.png",
+   "alphaMode": "OPAQUE",
+   "cutoff": 0.5,
+   "doubleSided": false,
+   "baseColor": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "eye_trans",
+   "baseMap": "faceparts.png",
+   "alphaMode": "BLEND",
+   "cutoff": 0.5,
+   "doubleSided": false,
+   "baseColor": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "arm_mat",
+   "baseMap": "robo_arm.png",
+   "alphaMode": "OPAQUE",
+   "cutoff": 0.5,
+   "doubleSided": false,
+   "baseColor": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "arm_plastic",
+   "baseMap": "robo_arm.png",
+   "alphaMode": "OPAQUE",
+   "cutoff": 0.5,
+   "doubleSided": false,
+   "baseColor": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "green_emit",
+   "baseMap": "backpack.png",
+   "alphaMode": "BLEND",
+   "cutoff": 0.5,
+   "doubleSided": false,
+   "baseColor": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929,
+    1.0
+   ]
+  },
+  {
+   "name": "body_nm",
+   "baseMap": "body.png",
+   "alphaMode": "OPAQUE",
+   "cutoff": 0.5,
+   "doubleSided": false,
+   "baseColor": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "wear_metal",
+   "baseMap": "wear.png",
+   "alphaMode": "BLEND",
+   "cutoff": 0.5,
+   "doubleSided": false,
+   "baseColor": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929,
+    1.0
+   ]
+  },
+  {
+   "name": "armgear_plastic",
+   "baseMap": "wear.png",
+   "alphaMode": "OPAQUE",
+   "cutoff": 0.5,
+   "doubleSided": false,
+   "baseColor": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "robo_face",
+   "baseMap": "planekun_face.png",
+   "alphaMode": "OPAQUE",
+   "cutoff": 0.5,
+   "doubleSided": false,
+   "baseColor": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "glass",
+   "baseMap": null,
+   "alphaMode": "BLEND",
+   "cutoff": 0.5,
+   "doubleSided": false,
+   "baseColor": [
+    0.03550514578819275,
+    0.03550514578819275,
+    0.03550514578819275,
+    1.0
+   ]
+  },
+  {
+   "name": "backpack_metal",
+   "baseMap": "backpack.png",
+   "alphaMode": "BLEND",
+   "cutoff": 0.5,
+   "doubleSided": false,
+   "baseColor": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929,
+    1.0
+   ]
+  },
+  {
+   "name": "backpack_nm",
+   "baseMap": "backpack.png",
+   "alphaMode": "BLEND",
+   "cutoff": 0.5,
+   "doubleSided": false,
+   "baseColor": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929,
+    1.0
+   ]
+  },
+  {
+   "name": "backpack_plastic",
+   "baseMap": "backpack.png",
+   "alphaMode": "BLEND",
+   "cutoff": 0.5,
+   "doubleSided": false,
+   "baseColor": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929,
+    1.0
+   ]
+  },
+  {
+   "name": "anim_logo",
+   "baseMap": null,
+   "alphaMode": "BLEND",
+   "cutoff": 0.5,
+   "doubleSided": false,
+   "baseColor": [
+    0.01893119513988495,
+    0.17128287255764008,
+    0.2789004445075989,
+    1.0
+   ]
+  }
+ ]
+}

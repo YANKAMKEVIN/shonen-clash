@@ -114,6 +114,12 @@ namespace ShonenClash.Game.Visual
         readonly Color[] _baseColors = new Color[PartCount];
         readonly Color[] _baseEmission = new Color[PartCount];
         readonly float[] _outlineBase = new float[PartCount];
+        // Modèle texturé : matériaux par emplacement (voir SetupTexturedMaterials).
+        readonly List<Material> _textured = new List<Material>(8);
+        readonly List<Color> _texturedBase = new List<Color>(8);
+        readonly List<float> _texturedOutline = new List<float>(8);
+        /// <summary>Vrai pour un modèle texturé (VRoid) : pas de palette, pas de pièces posées.</summary>
+        public bool IsTextured => _textured.Count > 0;
         float _outlineScale = 1f;
         float _lastFlash = -1f;
         bool _visible = true;
@@ -209,7 +215,7 @@ namespace ShonenClash.Game.Visual
                 if (Has(n, "top") || Has(n, "bottom") || Has(n, "shirt") || Has(n, "pant")) clothed = true;
             }
             // Hybride : la tête anime remplace cheveux, yeux et cils d'origine (maillages séparés : Remy, Brute, Exo…).
-            bool kit = HybridParts && look != null;
+            bool kit = HybridParts && look != null && !set.Textured;
             if (kit)
             {
                 for (int i = _renderers.Count - 1; i >= 0; i--)
@@ -225,6 +231,8 @@ namespace ShonenClash.Game.Visual
             bool multiSubmesh = false;
 
             float top = 0f;
+            if (set.Textured) top = SetupTexturedMaterials(outline);
+            else
             for (int i = 0; i < _renderers.Count; i++)
             {
                 SkinnedMeshRenderer smr = _renderers[i];
@@ -361,6 +369,45 @@ namespace ShonenClash.Game.Visual
             return null;
         }
 
+        /// <summary>
+        /// Modèle texturé (VRoid) : copies des matériaux toon texturés du prefab (texture, découpe alpha, double face conservées),
+        /// contour à l'épaisseur du combattant, tout projette une ombre. Renvoie le haut du modèle (pose de liaison).
+        /// </summary>
+        float SetupTexturedMaterials(float outline)
+        {
+            float top = 0f;
+            for (int i = 0; i < _renderers.Count; i++)
+            {
+                SkinnedMeshRenderer smr = _renderers[i];
+                Material[] src = smr.sharedMaterials;
+                var mats = new Material[src.Length];
+                for (int s = 0; s < src.Length; s++)
+                {
+                    Material m = src[s] != null ? new Material(src[s]) : ToonMaterials.Toon(Color.gray, null, outline, null);
+                    if (m == null) continue;
+                    m.name = (src[s] != null ? src[s].name : "slot") + "_inst";
+                    float w = m.HasProperty(ToonMaterials.OutlineWidthId) ? outline : 0f;
+                    if (w > 0f) ToonMaterials.SetOutline(m, w);
+                    _textured.Add(m);
+                    _texturedBase.Add(m.HasProperty(BaseColorId) ? m.GetColor(BaseColorId) : Color.white);
+                    _texturedOutline.Add(w);
+                    mats[s] = m;
+                }
+                smr.sharedMaterials = mats;
+                smr.updateWhenOffscreen = false;
+                smr.skinnedMotionVectors = false;
+                smr.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+                smr.lightProbeUsage = LightProbeUsage.Off;
+                smr.reflectionProbeUsage = ReflectionProbeUsage.Off;
+                smr.receiveShadows = true;
+                smr.shadowCastingMode = ShadowCastingMode.On;
+                Bounds b = smr.bounds;
+                float h = b.max.y - transform.position.y;
+                if (h > top) top = h;
+            }
+            return top;
+        }
+
         Material MaterialFor(Part part, in MixamoPalette palette, float outline, Material baseMaterial)
         {
             int p = (int)part;
@@ -407,6 +454,7 @@ namespace ShonenClash.Game.Visual
         void OnDestroy()
         {
             for (int p = 0; p < PartCount; p++) if (_materials[p] != null) Destroy(_materials[p]);
+            for (int i = 0; i < _textured.Count; i++) if (_textured[i] != null) Destroy(_textured[i]);
             if (_bladeMat != null) Destroy(_bladeMat);
         }
 
@@ -425,6 +473,8 @@ namespace ShonenClash.Game.Visual
                 Color c = amount <= 0f ? _baseColors[p] : Color.Lerp(_baseColors[p], color, amount);
                 SetColor(_materials[p], c);
             }
+            for (int i = 0; i < _textured.Count; i++)
+                SetColor(_textured[i], amount <= 0f ? _texturedBase[i] : Color.Lerp(_texturedBase[i], color, amount));
         }
 
         /// <summary>Change la couleur de base d'un rôle (suivie par le flash).</summary>
@@ -447,6 +497,8 @@ namespace ShonenClash.Game.Visual
             _outlineScale = scale;
             for (int p = 0; p < PartCount; p++)
                 if (_outlineBase[p] > 0f) ToonMaterials.SetOutline(_materials[p], _outlineBase[p] * scale);
+            for (int i = 0; i < _textured.Count; i++)
+                if (_texturedOutline[i] > 0f) ToonMaterials.SetOutline(_textured[i], _texturedOutline[i] * scale);
             if (Kit != null) Kit.SetOutlineScale(scale);
         }
 

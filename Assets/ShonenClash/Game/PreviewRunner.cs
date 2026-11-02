@@ -58,6 +58,9 @@ namespace ShonenClash.Game
         IEnumerator Sequence()
         {
             Directory.CreateDirectory(OutputDir);
+            string[] cmd = Environment.GetCommandLineArgs();
+            for (int i = 0; i < cmd.Length - 1; i++)
+                if (cmd[i] == "-shonen-model") Visual.CharacterVisualFactory.ParseModelOverrides(cmd[i + 1]);
             ToonMaterials.DefaultFallbackLit = BaseMaterial;
 
             var camGo = new GameObject("Preview Camera");

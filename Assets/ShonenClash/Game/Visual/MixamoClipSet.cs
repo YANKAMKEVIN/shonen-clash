@@ -61,6 +61,8 @@ namespace ShonenClash.Game.Visual
         public AnimationClip[] Clips = new AnimationClip[ClipCount];
         [Tooltip("Dossier d'import d'origine (information).")]
         public string SourceFolder;
+        [Tooltip("Modèle texturé (VRoid) : il garde ses matériaux toon texturés, pas de palette ni de tête posée.")]
+        public bool Textured;
 
         /// <summary>Clip demandé, ou null s'il manque.</summary>
         public AnimationClip Get(MixamoClip clip)

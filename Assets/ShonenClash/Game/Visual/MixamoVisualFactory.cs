@@ -42,10 +42,37 @@ namespace ShonenClash.Game.Visual
             return rig != null ? rig.transform : null;
         }
 
-        /// <summary>Jeu de clips du personnage (ou du modèle par défaut si <see cref="MixamoAnimator.UseForAll"/>), null sinon.</summary>
+        /// <summary>
+        /// Substitutions de modèle : id de personnage → id de dossier <c>Resources/Characters/&lt;modèle&gt;</c>. Sert à essayer un
+        /// modèle (VRoid…) sur un personnage du roster sans toucher aux ressources : <c>-shonen-model kevin=vroid_seed,goku=x</c>
+        /// (ou <c>model:kevin=vroid_seed</c> dans <c>autotest.txt</c> sur Android).
+        /// </summary>
+        public static readonly System.Collections.Generic.Dictionary<string, string> ModelOverrides =
+            new System.Collections.Generic.Dictionary<string, string>();
+
+        /// <summary>Lit « a=b,c=d » dans <see cref="ModelOverrides"/> (null ou vide : rien).</summary>
+        public static void ParseModelOverrides(string spec)
+        {
+            if (string.IsNullOrEmpty(spec)) return;
+            foreach (string pair in spec.Split(','))
+            {
+                int eq = pair.IndexOf('=');
+                if (eq <= 0 || eq >= pair.Length - 1) continue;
+                ModelOverrides[pair.Substring(0, eq).Trim()] = pair.Substring(eq + 1).Trim();
+            }
+        }
+
+        /// <summary>Jeu de clips du personnage (substitution, sinon le sien, sinon le modèle par défaut si <see cref="MixamoAnimator.UseForAll"/>), null sinon.</summary>
         public static MixamoClipSet FindClipSet(string characterId)
         {
             MixamoClipSet set = null;
+            if (!string.IsNullOrEmpty(characterId) && ModelOverrides.TryGetValue(characterId, out string modelId))
+            {
+                set = Resources.Load<MixamoClipSet>(MixamoClipSet.ResourcePath(modelId));
+                if (set != null && set.IsUsable) return set;
+                Debug.LogWarning("[ShonenClash] Substitution de modèle introuvable : " + characterId + " → " + modelId);
+                set = null;
+            }
             if (!string.IsNullOrEmpty(characterId)) set = Resources.Load<MixamoClipSet>(MixamoClipSet.ResourcePath(characterId));
             if ((set == null || !set.IsUsable) && MixamoAnimator.UseForAll)
                 set = Resources.Load<MixamoClipSet>(MixamoClipSet.ResourcePath(DefaultModelId));

@@ -32,3 +32,4 @@ MonoBehaviour:
   - {fileID: -203655887218126122, guid: 919254d11f1b947d1bb94e3275a4b3a2, type: 3}
   - {fileID: -203655887218126122, guid: 6d89d33f79dd34f3c97b0660de56462e, type: 3}
   SourceFolder: Assets/ShonenClash/Characters/Import/goku
+  Textured: 0

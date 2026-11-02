@@ -167,6 +167,7 @@ Clavier sur Mac : WASD/flèches = déplacement, J = attaque (maintenir = coup lo
 - [x] **iOS** : build simulateur fonctionnel (menu + combat), `BuildIosDevice` prêt pour un iPhone.
 - [x] **P4** : PvP local Wi-Fi maison (découverte, lobby, hôte/client, interpolation, revanche, déconnexion) vérifié entre le Mac et l'A17 (RTT 33 ms, scores identiques, revanche OK).
 
+- [x] **Chaîne VRoid (2 nov. après-midi)** : `tools/vrm-to-fbx.py` (Blender 5.2 + extension VRM officielle) → FBX + PNG + `_materials.json` (correspondance humanoïde, matériaux) ; import texturé (`CharacterImportSettings`, dossier `Import/VRoid/`), matériaux toon texturés avec découpe alpha (`_Cutoff`) et double face, `ClipSet.Textured`, substitution de modèle `-shonen-model a=b` / `model:a=b`. Vérifiée avec Seed-san (`vroid_seed`) : galerie, autotest Mac vert ; sur téléphone encore à lancer (S24 verrouillé, A17 débranché, voir QA). Détails : `docs/tech/assets.md`.
 - [x] **Mixamo roster (2 nov.)** : 11 modèles Mixamo (un par perso et boss), clips partagés, hybride tête/coiffure/visage/accessoires des mannequins sur les modèles (`Game/Visual/MixamoMannequinKit.cs`). FBX allégés de 220 à 32 Mo (`tools/fbx-strip-embedded.py`, textures incorporées vidées) ; têtes et accessoires vérifiés en mouvement. Historique git purgé des versions lourdes (filter-repo + force push validé par Kevin, pack 210 → 22 Mo).
 - [x] **Mixamo (2 nov.)** : Y Bot + 13 animations de combat exportés via l'API du site (Kevin connecté dans le navigateur intégré), import humanoïde automatique (`Editor/CharacterImportSettings`), `MixamoAnimator` (Playables, clips pilotés par la progression du noyau), prefab + ClipSet générés sous `Resources/Characters/kevin`, repli mannequin pour les autres. Vérifié Mac + A17 à 60 fps.
 - [x] **Finition 1 (1er nov. nuit)** : mannequins v2 (visages, cheveux, tenues, intro par archétype), modes Arcade (tour des mondes), Survie, Entraînement, difficulté d'histoire, IA Facile/Difficile équilibrées, musique composée, icône + écran de chargement + v0.2.0, arène du final.
@@ -177,8 +178,10 @@ Clavier sur Mac : WASD/flèches = déplacement, J = attaque (maintenir = coup lo
 Décision de Kevin (2 nov. 2026) : les corps Mixamo hybrides sont **gardés** comme base visuelle ; la ressemblance réelle des
 personnages viendra de vrais modèles, pas d'un retour aux mannequins.
 
-1. **Un vrai modèle par personnage** : Kevin dessine les persos dans VRoid Studio (style anime) ou fournit des références ;
-   conversion VRM → FBX avec Blender (installé), puis même chaîne humanoïde (`docs/tech/assets.md`, `CharacterImportSettings.Models`).
+1. **Un vrai modèle par personnage** : la chaîne VRoid est prête (`docs/tech/assets.md`, section VRoid). Il manque les
+   personnages eux-mêmes : Kevin les dessine dans VRoid Studio (export VRM), ou fournit des références pour les faire ; ensuite
+   `tools/vrm-to-fbx.py` + une ligne dans `CharacterImportSettings.Models` par perso. À prévoir avec de vrais persos : expressions
+   (blend shapes), cheveux à ressorts, réglage de l'ombrage toon sur les visages.
    Alternative : d'autres personnages Mixamo via l'API (Kevin connecté dans le navigateur intégré).
 2. **Vraie UI** quand Kevin fournit ses maquettes (menus, HUD, boutons tactiles : l'actuel est un placeholder).
 3. Retours au doigt (`docs/qa/p1-p4-playtest.md`, « Non vérifié ») : ressenti tactile, difficulté, PvP entre deux téléphones, S24 quand branché.

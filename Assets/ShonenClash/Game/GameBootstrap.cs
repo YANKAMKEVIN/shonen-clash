@@ -64,6 +64,8 @@ namespace ShonenClash.Game
             AudioDirector.Warmup();
 
             // --- Configuration ------------------------------------------------------
+            Visual.CharacterVisualFactory.ParseModelOverrides(Arg("-shonen-model"));
+            if (soak != null) Visual.CharacterVisualFactory.ParseModelOverrides(soak.ModelOverrides);
             bool configured = GameSession.IsConfigured && soak == null;
             string p1Id = configured ? GameSession.P1CharacterId : Arg("-shonen-p1") ?? Roster.Kevin;
             string p2Id = configured ? GameSession.P2CharacterId : Arg("-shonen-p2") ?? Roster.Goku;

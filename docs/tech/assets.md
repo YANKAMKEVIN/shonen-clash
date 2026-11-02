@@ -47,3 +47,25 @@ pour le `gms_hash`, `POST /api/v1/animations/export`, puis `/api/v1/characters/<
   Historique git réécrit le 2 nov. 2026 (`git filter-repo --blob-callback` appliquant le même outil à chaque blob FBX,
   force push validé par Kevin) : pack de 210 Mo à 22 Mo, arbre de HEAD identique. Sauvegarde d'avant purge :
   `~/dev/shonen-clash-pre-purge.bundle` (220 Mo, hors dépôt, à supprimer quand on n'en veut plus).
+
+## Modèles VRoid (VRM → FBX texturé)
+
+Chaîne prête depuis le 2 nov. 2026, vérifiée avec le modèle d'essai **Seed-san** (VirtualCast, VRM Public License 1.0,
+`samples/Seed-san` du dépôt `vrm-c/vrm-specification`) sous l'id `vroid_seed`. Les personnages de Kevin dessinés dans
+VRoid Studio suivront le même chemin.
+
+1. **Conversion** (Blender 5.2 + extension officielle « VRM format », `blender -b --command extension install vrm --enable`) :
+   `blender -b --python tools/vrm-to-fbx.py -- <perso.vrm> Assets/ShonenClash/Characters/Import/VRoid/<nom> <nom>`
+   → `<nom>_TPose.fbx`, les textures de couleur de base en PNG, et `<nom>_materials.json` (correspondance humanoïde du VRM,
+   un bloc par matériau : texture, couleur, mode alpha, double face). Les normales, masques et ombrages MToon ne sont pas copiés.
+2. **Déclaration** : une ligne `("VRoid/<nom>", "<nom>", new[] { "<id>" })` dans `CharacterImportSettings.Models`.
+3. **Import** (`Setup`) : avatar humanoïde construit d'après la correspondance du JSON (les os VRoid/Blender n'ont pas les noms
+   qu'Unity devine), matériaux FBX importés pour leurs noms puis remplacés par des toon texturés
+   (`Resources/Characters/<id>/Materials/*.mat`, shader `ShonenClash/Toon` avec `_Cutoff` pour les mèches et cils, `_Cull` double
+   face), textures limitées à 1024 px. `ClipSet.Textured = true` : à l'exécution `MixamoRig` copie ces matériaux (contour, flash de
+   coup), sans palette ni tête posée ; les 16 clips du Y Bot sont retargetés comme pour Mixamo.
+4. **Essai sans toucher au roster** : `-shonen-model kevin=vroid_seed` (preview, autotest, jeu) ou `model:kevin=vroid_seed` dans
+   `autotest.txt` sur Android. Un vrai personnage prendra directement son id de roster dans `Models`.
+
+Limites connues : pas d'expressions (blend shapes non importés, visage fixe), matériaux BLEND rendus en découpe nette, pas de
+spring bones (cheveux rigides).

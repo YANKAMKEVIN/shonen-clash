@@ -57,6 +57,8 @@ namespace ShonenClash.EditorTools
             ("zoro", "zoro", new[] { "zoro" }),
             ("gardien_noyau", "gardien_noyau", new[] { "gardien_noyau" }),
             ("ombre_noyau", "ombre_noyau", new[] { "ombre_noyau" }),
+            // Modèles texturés (VRoid → tools/vrm-to-fbx.py) : dossier sous VRoid/, matériaux toon texturés d'après <nom>_materials.json.
+            ("VRoid/seed", "seed", new[] { "vroid_seed" }),
         };
 
         /// <summary>Animations importées sans avatar (T-pose pas encore importé) : réimportées dès qu'il existe.</summary>
@@ -64,6 +66,59 @@ namespace ShonenClash.EditorTools
         static bool _buildScheduled;
 
         public override uint GetVersion() => Version;
+
+        /// <summary>Dossier des modèles texturés (VRoid convertis) : matériaux importés et remplacés par des toon texturés.</summary>
+        public const string TexturedRoot = ImportRoot + "/VRoid/";
+        static bool IsTextured(string path) => path.StartsWith(TexturedRoot, System.StringComparison.Ordinal);
+
+        [System.Serializable] class VrmBone { public string human; public string bone; }
+        [System.Serializable] class VrmMaterial { public string name; public string baseMap; public string alphaMode; public float cutoff = 0.5f; public bool doubleSided; public float[] baseColor; }
+        [System.Serializable] class VrmSidecar { public string vrmVersion; public VrmBone[] humanBones; public VrmMaterial[] materials; }
+
+        static string SidecarPathFor(string tposePath) => tposePath.Substring(0, tposePath.Length - "_TPose.fbx".Length) + "_materials.json";
+
+        static VrmSidecar LoadSidecar(string tposePath)
+        {
+            string p = SidecarPathFor(tposePath);
+            if (!File.Exists(p)) return null;
+            try { return JsonUtility.FromJson<VrmSidecar>(File.ReadAllText(p)); }
+            catch (System.Exception e) { Debug.LogWarning("[ShonenClash] " + p + " illisible : " + e.Message); return null; }
+        }
+
+        static readonly string[] Fingers = { "Thumb", "Index", "Middle", "Ring", "Little" };
+
+        /// <summary>Nom d'os VRM (<c>leftUpperArm</c>, <c>leftThumbMetacarpal</c>) → nom Unity (<c>LeftUpperArm</c>, <c>Left Thumb Proximal</c>).</summary>
+        static string UnityHumanName(string vrm, string vrmVersion)
+        {
+            if (string.IsNullOrEmpty(vrm)) return null;
+            string n = char.ToUpperInvariant(vrm[0]) + vrm.Substring(1);
+            foreach (string f in Fingers)
+            {
+                int i = n.IndexOf(f, System.StringComparison.Ordinal);
+                if (i <= 0) continue;
+                string side = n.Substring(0, i), seg = n.Substring(i + f.Length);
+                if (f == "Thumb" && vrmVersion != null && vrmVersion.StartsWith("1"))
+                {
+                    if (seg == "Metacarpal") seg = "Proximal";
+                    else if (seg == "Proximal") seg = "Intermediate";
+                }
+                n = side + " " + f + " " + seg;
+                break;
+            }
+            return System.Array.IndexOf(HumanTrait.BoneName, n) >= 0 ? n : null;
+        }
+
+        void OnPreprocessTexture()
+        {
+            if (!IsTextured(assetPath)) return;
+            var ti = assetImporter as TextureImporter;
+            if (ti == null) return;
+            ti.maxTextureSize = 1024;
+            ti.mipmapEnabled = true;
+            ti.alphaIsTransparency = true;
+            ti.isReadable = false;
+            ti.textureCompression = TextureImporterCompression.Compressed;
+        }
 
         static bool IsCharacterAsset(string path) =>
             path.StartsWith(CharactersRoot, System.StringComparison.Ordinal)
@@ -97,7 +152,9 @@ namespace ShonenClash.EditorTools
             // Matériaux non importés : les textures incorporées des FBX (jusqu'à 50 Mo) ne deviennent pas des assets du projet
             // et n'entrent pas dans le build ; ExtractTextures n'est jamais appelé. Le poids reste dans les fichiers sources
             // (voir docs/tech/assets.md pour les alléger).
-            mi.materialImportMode = ModelImporterMaterialImportMode.None;
+            bool textured = IsTextured(assetPath);
+            // Texturés : matériaux importés (noms des emplacements) puis remplacés par des toon texturés à la génération des ressources.
+            mi.materialImportMode = textured ? ModelImporterMaterialImportMode.ImportStandard : ModelImporterMaterialImportMode.None;
             mi.materialLocation = ModelImporterMaterialLocation.InPrefab;
             mi.importCameras = false;
             mi.importLights = false;
@@ -111,6 +168,22 @@ namespace ShonenClash.EditorTools
             {
                 mi.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
                 mi.importAnimation = false;   // T-pose : aucune prise utile
+                VrmSidecar sc = textured ? LoadSidecar(assetPath) : null;
+                if (sc != null && sc.humanBones != null && sc.humanBones.Length > 0)
+                {
+                    // Correspondance humanoïde exacte du VRM (les noms d'os Blender ne suivent pas les heuristiques d'Unity).
+                    var human = new List<HumanBone>(sc.humanBones.Length);
+                    foreach (VrmBone b in sc.humanBones)
+                    {
+                        string u = UnityHumanName(b.human, sc.vrmVersion);
+                        if (u == null || string.IsNullOrEmpty(b.bone)) continue;
+                        human.Add(new HumanBone { humanName = u, boneName = b.bone, limit = new HumanLimit { useDefaultValues = true } });
+                    }
+                    HumanDescription hd = mi.humanDescription;
+                    hd.human = human.ToArray();
+                    mi.humanDescription = hd;
+                    context.DependsOnSourceAsset(SidecarPathFor(assetPath));
+                }
                 return;
             }
 
@@ -258,12 +331,14 @@ namespace ShonenClash.EditorTools
                     Debug.LogWarning("[ShonenClash] Clip non humanoïde (avatar source manquant ?) : " + clipPath);
             }
 
+            bool textured = IsTextured(dir + "/");
             int count = 0;
             foreach (string id in ids)
             {
                 string outDir = ResourcesRoot + "/" + id;
                 EnsureFolder(outDir);
-                GameObject prefab = SavePrefab(model, avatar, outDir + "/" + MixamoClipSet.PrefabName + ".prefab");
+                Dictionary<string, Material> toonMats = textured ? BuildTexturedMaterials(dir, tposePath, outDir) : null;
+                GameObject prefab = SavePrefab(model, avatar, outDir + "/" + MixamoClipSet.PrefabName + ".prefab", toonMats);
                 string setPath = outDir + "/" + MixamoClipSet.AssetName + ".asset";
                 var set = AssetDatabase.LoadAssetAtPath<MixamoClipSet>(setPath);
                 bool created = set == null;
@@ -272,6 +347,7 @@ namespace ShonenClash.EditorTools
                 set.Avatar = avatar;
                 set.Clips = clips;
                 set.SourceFolder = dir;
+                set.Textured = textured;
                 if (created) AssetDatabase.CreateAsset(set, setPath);
                 else EditorUtility.SetDirty(set);
                 count++;
@@ -293,7 +369,54 @@ namespace ShonenClash.EditorTools
         }
 
         /// <summary>Prefab du modèle : Animator humanoïde sans contrôleur, pas de mouvement racine, toujours animé.</summary>
-        static GameObject SavePrefab(GameObject model, Avatar avatar, string path)
+        /// <summary>
+        /// Matériaux toon texturés d'un modèle VRoid d'après <c>&lt;nom&gt;_materials.json</c> (texture de base, couleur, découpe alpha,
+        /// double face), enregistrés dans <c>&lt;ressources&gt;/Materials/&lt;nom&gt;.mat</c> (GUID conservé d'une génération à l'autre).
+        /// </summary>
+        static Dictionary<string, Material> BuildTexturedMaterials(string dir, string tposePath, string outDir)
+        {
+            var result = new Dictionary<string, Material>();
+            VrmSidecar sc = LoadSidecar(tposePath);
+            if (sc == null || sc.materials == null)
+            {
+                Debug.LogWarning("[ShonenClash] Fichier de matériaux absent : " + SidecarPathFor(tposePath));
+                return result;
+            }
+            Shader toon = Shader.Find("ShonenClash/Toon");
+            if (toon == null) { Debug.LogWarning("[ShonenClash] Shader ShonenClash/Toon introuvable."); return result; }
+            string matDir = outDir + "/Materials";
+            EnsureFolder(matDir);
+            foreach (VrmMaterial vm in sc.materials)
+            {
+                if (string.IsNullOrEmpty(vm.name)) continue;
+                string safe = string.Concat(vm.name.Split(Path.GetInvalidFileNameChars()));
+                string path = matDir + "/" + safe + ".mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                bool created = m == null;
+                if (created) m = new Material(toon);
+                else m.shader = toon;
+                Texture2D tex = string.IsNullOrEmpty(vm.baseMap) ? null : AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "/" + vm.baseMap);
+                if (!string.IsNullOrEmpty(vm.baseMap) && tex == null) Debug.LogWarning("[ShonenClash] Texture introuvable : " + dir + "/" + vm.baseMap);
+                m.SetTexture("_BaseMap", tex);
+                Color c = vm.baseColor != null && vm.baseColor.Length >= 3
+                    ? new Color(vm.baseColor[0], vm.baseColor[1], vm.baseColor[2], vm.baseColor.Length > 3 ? vm.baseColor[3] : 1f) : Color.white;
+                c.a = 1f;
+                m.SetColor("_BaseColor", c);
+                bool opaque = string.IsNullOrEmpty(vm.alphaMode) || vm.alphaMode.ToUpperInvariant() == "OPAQUE";
+                m.SetFloat("_Cutoff", opaque ? 0f : Mathf.Clamp(vm.cutoff > 0f ? vm.cutoff : 0.5f, 0.2f, 0.9f));
+                m.SetFloat("_Cull", vm.doubleSided ? 0f : 2f);
+                m.SetFloat("_OutlineWidth", 0.018f);
+                m.SetColor("_OutlineColor", new Color(0.04f, 0.03f, 0.07f, 1f));
+                m.SetColor("_RimColor", new Color(1f, 1f, 1f, 0.25f));
+                m.SetFloat("_RimPower", 3.5f);
+                if (created) AssetDatabase.CreateAsset(m, path);
+                else EditorUtility.SetDirty(m);
+                result[vm.name] = m;
+            }
+            return result;
+        }
+
+        static GameObject SavePrefab(GameObject model, Avatar avatar, string path, Dictionary<string, Material> toonMats = null)
         {
             var instance = (GameObject)Object.Instantiate(model);
             try
@@ -309,7 +432,20 @@ namespace ShonenClash.EditorTools
                 {
                     smr.updateWhenOffscreen = false;
                     smr.skinnedMotionVectors = false;
-                    smr.sharedMaterials = new Material[smr.sharedMesh != null ? Mathf.Max(1, smr.sharedMesh.subMeshCount) : 1];
+                    int slots = smr.sharedMesh != null ? Mathf.Max(1, smr.sharedMesh.subMeshCount) : 1;
+                    var mats = new Material[slots];
+                    if (toonMats != null)
+                    {
+                        // Texturé : chaque emplacement reçoit le toon texturé du matériau FBX de même nom.
+                        Material[] src = smr.sharedMaterials;
+                        for (int s = 0; s < slots; s++)
+                        {
+                            string n = s < src.Length && src[s] != null ? src[s].name : null;
+                            if (n == null || !toonMats.TryGetValue(n, out mats[s]))
+                                Debug.LogWarning("[ShonenClash] Matériau sans toon texturé : " + smr.name + "[" + s + "] " + n);
+                        }
+                    }
+                    smr.sharedMaterials = mats;
                 }
                 return PrefabUtility.SaveAsPrefabAsset(instance, path);
             }

@@ -19,6 +19,7 @@ Shader "ShonenClash/Toon"
         _OutlineWidth("Épaisseur du contour (0 = aucun)", Range(0, 0.1)) = 0.02
         [Toggle] _OutlineRadial("Contour radial (formes à arêtes vives)", Float) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull("Culling", Float) = 2
+        _Cutoff("Seuil alpha de la texture (0 = opaque)", Range(0, 1)) = 0
         [Toggle(_RECEIVE_SHADOWS_OFF)] _ReceiveShadowsOff("Ne pas recevoir d'ombres", Float) = 0
     }
 
@@ -51,7 +52,18 @@ Shader "ShonenClash/Toon"
             half _RimPower;
             float _OutlineWidth;
             half _OutlineRadial;
+            half _Cutoff;
         CBUFFER_END
+
+        // Découpe alpha (modèles texturés : cheveux, cils, mèches des VRoid). Branche uniforme : aucune variante.
+        void ToonAlphaClip(float2 uv)
+        {
+            if (_Cutoff > 0.0)
+            {
+                half a = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).a * _BaseColor.a;
+                clip(a - _Cutoff);
+            }
+        }
         ENDHLSL
 
         // ------------------------------------------------------------------
@@ -150,7 +162,9 @@ Shader "ShonenClash/Toon"
                 #endif
                 Light mainLight = GetMainLight(shadowCoord);
 
-                half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb;
+                half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
+                if (_Cutoff > 0.0) clip(tex.a * _BaseColor.a - _Cutoff);
+                half3 albedo = tex.rgb * _BaseColor.rgb;
 
                 // Demi-Lambert atténué par les ombres, puis quantifié.
                 float ndl = dot(N, mainLight.direction);
@@ -196,6 +210,7 @@ Shader "ShonenClash/Toon"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS   : NORMAL;
+                float2 uv         : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -203,6 +218,7 @@ Shader "ShonenClash/Toon"
             {
                 float4 positionCS : SV_POSITION;
                 half   fogFactor  : TEXCOORD0;
+                float2 uv         : TEXCOORD1;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -235,6 +251,7 @@ Shader "ShonenClash/Toon"
 
                 output.positionCS = positionCS;
                 output.fogFactor = ComputeFogFactor(positionCS.z);
+                output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 return output;
             }
 
@@ -242,6 +259,7 @@ Shader "ShonenClash/Toon"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                ToonAlphaClip(input.uv);
                 half3 col = MixFog(_OutlineColor.rgb, input.fogFactor);
                 return half4(col, 1.0);
             }
@@ -277,12 +295,14 @@ Shader "ShonenClash/Toon"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS   : NORMAL;
+                float2 uv         : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
+                float2 uv         : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -308,12 +328,14 @@ Shader "ShonenClash/Toon"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
                 output.positionCS = GetShadowPositionHClip(input);
+                output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 return output;
             }
 
             half4 ShadowPassFragment(Varyings input) : SV_TARGET
             {
                 UNITY_SETUP_INSTANCE_ID(input);
+                ToonAlphaClip(input.uv);
                 return 0;
             }
             ENDHLSL
@@ -338,12 +360,14 @@ Shader "ShonenClash/Toon"
             struct Attributes
             {
                 float4 positionOS : POSITION;
+                float2 uv         : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
+                float2 uv         : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -355,6 +379,7 @@ Shader "ShonenClash/Toon"
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 return output;
             }
 
@@ -362,6 +387,7 @@ Shader "ShonenClash/Toon"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                ToonAlphaClip(input.uv);
                 return input.positionCS.z;
             }
             ENDHLSL
@@ -389,12 +415,14 @@ Shader "ShonenClash/Toon"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS   : NORMAL;
+                float2 uv         : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
+                float2 uv         : TEXCOORD0;
                 float3 normalWS   : TEXCOORD2;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
@@ -409,6 +437,7 @@ Shader "ShonenClash/Toon"
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 VertexNormalInputs normalInput = GetVertexNormalInputs(input.normalOS);
                 output.normalWS = NormalizeNormalPerVertex(normalInput.normalWS);
+                output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 return output;
             }
 
@@ -422,6 +451,7 @@ Shader "ShonenClash/Toon"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                ToonAlphaClip(input.uv);
 
                 #if defined(_GBUFFER_NORMALS_OCT)
                 float3 normalWS = normalize(input.normalWS);

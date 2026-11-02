@@ -29,6 +29,8 @@ namespace ShonenClash.Game
         public AiLevel Level = AiLevel.Normal;
         public string OutputDir;
         public float Speed = 1f;
+        /// <summary>Substitutions de modèle « a=b,c=d » (clé <c>model:</c>), voir <c>CharacterVisualFactory.ModelOverrides</c>.</summary>
+        public string ModelOverrides;
         /// <summary>Index du set en cours (0-based).</summary>
         public int Index;
         public bool Finished;
@@ -131,6 +133,7 @@ namespace ShonenClash.Game
                     case "fights": if (int.TryParse(v, out int n)) s.Fights = Mathf.Max(1, n); break;
                     case "ai": if (Enum.TryParse(v, true, out AiLevel l)) s.Level = l; break;
                     case "out": if (v.Length > 0) s.OutputDir = v; break;
+                    case "model": if (v.Length > 0) s.ModelOverrides = v; break;
                     case "speed": if (float.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out float sp)) s.Speed = Mathf.Clamp(sp, 1f, 3f); break;
                 }
             }

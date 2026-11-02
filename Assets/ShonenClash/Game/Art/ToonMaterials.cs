@@ -38,6 +38,7 @@ namespace ShonenClash.Game.Art
         public static readonly int FlatId = Shader.PropertyToID("_Flat");
         public static readonly int RadialId = Shader.PropertyToID("_Radial");
         public static readonly int CullId = Shader.PropertyToID("_Cull");
+        public static readonly int CutoffId = Shader.PropertyToID("_Cutoff");
 
         public static readonly int TopColorId = Shader.PropertyToID("_TopColor");
         public static readonly int HorizonColorId = Shader.PropertyToID("_HorizonColor");
