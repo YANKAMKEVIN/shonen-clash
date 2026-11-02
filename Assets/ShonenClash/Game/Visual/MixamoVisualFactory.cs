@@ -61,8 +61,9 @@ namespace ShonenClash.Game.Visual
         {
             MixamoClipSet set = FindClipSet(characterId);
             if (set == null) return null;
-            MixamoTint.For(characterId, look, out Color surface, out Color joints, out Color glow);
-            MixamoRig rig = MixamoRig.Create(parent, set, surface, joints, glow, outlineWidth, baseMaterial, allShadows);
+            // Le jeu de clips peut être celui du Y Bot (UseForAll, id sans modèle) : la palette suit toujours l'id demandé.
+            MixamoPalette palette = MixamoPalettes.For(characterId, look);
+            MixamoRig rig = MixamoRig.Create(parent, set, in palette, outlineWidth, baseMaterial, allShadows);
             if (rig == null) return null;
             if (MixamoAnimator.Attach(rig) == null)
             {
@@ -74,34 +75,101 @@ namespace ShonenClash.Game.Visual
     }
 
     /// <summary>
-    /// Teintes du modèle Mixamo par personnage. Tant qu'un seul modèle (Y Bot) sert à tous, la teinte distingue P1 / P2 :
-    /// le héros garde la surface gris bleuté d'origine du Y Bot avec des articulations violettes lumineuses (son accent),
-    /// les autres prennent une surface tirée de leur tenue (éclaircie si trop sombre) et des articulations à leur accent.
+    /// Couleurs et taille des modèles Mixamo par personnage (les matériaux des FBX ne sont pas importés) :
+    /// - surface = tenue principale du look (éclaircie si trop sombre pour rester lisible), peau, bas, cheveux, chaussures,
+    ///   yeux d'après <see cref="CharacterLook"/> quand le modèle a des maillages séparés ;
+    /// - articulations / pièces secondaires (2e matériau d'un maillage, visière, boucles d'oreille) = couleur d'énergie du
+    ///   personnage en émissif ; un modèle à un seul matériau garde une seule teinte ;
+    /// - héros (Y Bot) : surface gris bleuté d'origine, articulations violettes lumineuses ;
+    /// - boss (<c>gardien_noyau</c> Exo Gray, <c>ombre_noyau</c> Nightshade) : monochromes émissifs comme leurs mannequins
+    ///   (tenue partout, lueur d'accent, rim de la couleur d'accent, yeux lumineux) ;
+    /// - taille : 1,8 m, Luffy (Brute) × 1,1, boss × 1,2.
     /// </summary>
-    public static class MixamoTint
+    public static class MixamoPalettes
     {
         /// <summary>Surface d'origine du Y Bot.</summary>
         public static readonly Color YBotSurface = new Color(0.62f, 0.66f, 0.75f);
+        public const float BaseHeight = 1.8f;
 
-        public static void For(string characterId, MannequinLook look, out Color surface, out Color joints, out Color jointsGlow)
+        /// <summary>Taille visée d'un personnage (m).</summary>
+        public static float TargetHeight(string characterId)
+        {
+            switch (characterId)
+            {
+                case "luffy": return BaseHeight * 1.1f;
+                case "gardien_noyau":
+                case "ombre_noyau": return BaseHeight * 1.2f;
+                default: return BaseHeight;
+            }
+        }
+
+        public static bool IsBoss(string characterId) => characterId == "gardien_noyau" || characterId == "ombre_noyau";
+
+        public static MixamoPalette For(string characterId, MannequinLook look)
         {
             look = look ?? new MannequinLook();
-            Color accent = look.Accent;
-            if (characterId == CharacterVisualFactory.DefaultModelId)
+            Color energy = look.Accent;
+            if (!string.IsNullOrEmpty(characterId) && characterId != CharacterVisualFactory.DefaultModelId
+                && ShonenClash.Core.Roster.TryGet(characterId, out ShonenClash.Core.CharacterData data) && data != null)
+                energy = Combat.CombatPalette.EnergyOf(data);
+
+            var p = new MixamoPalette
             {
-                surface = YBotSurface;
-            }
-            else
+                Surface = Readable(look.Outfit, look.Accent, 0.3f),
+                Skin = look.Skin,
+                Pants = Readable(look.Pants, look.Outfit, 0.18f),
+                Hair = look.HairColor,
+                Shoes = look.Shoes,
+                Eyes = look.Eyes,
+                Joints = Color.Lerp(energy, Color.black, 0.45f),
+                JointsGlow = energy * Mathf.Max(0.35f, look.AccentGlow * 0.35f),
+                SurfaceGlow = Color.black,
+                EyesGlow = Color.black,
+                RimStrength = 0f,
+                TargetHeight = TargetHeight(characterId),
+                SubmeshRoles = SubmeshRolesFor(characterId),
+            };
+
+            if (characterId == CharacterVisualFactory.DefaultModelId) p.Surface = YBotSurface;
+
+            if (IsBoss(characterId))
             {
-                Color c = look.Outfit;
-                if (Luma(c) < 0.3f) c = Color.Lerp(c, accent, 0.5f);
-                if (Luma(c) < 0.3f) c = Color.Lerp(c, Color.white, 0.4f);
-                surface = Color.Lerp(c, Color.white, 0.12f);
+                // Monochrome : la tenue partout, lueur de surface et rim à la couleur d'accent, yeux et pièces secondaires lumineux.
+                float glow = Mathf.Max(1f, look.Glow);
+                Color mono = look.Outfit;
+                p.Surface = p.Skin = p.Pants = p.Hair = p.Shoes = mono;
+                p.SurfaceGlow = Luma(mono) > 0.5f ? mono * (0.2f * glow) : look.Accent * (0.12f * glow);
+                p.Joints = look.Accent;
+                p.JointsGlow = look.Accent * glow;
+                p.Eyes = look.Accent;
+                p.EyesGlow = look.Accent * (1.5f * glow);
+                p.Rim = look.Accent;
+                p.RimStrength = 0.6f;
             }
-            joints = Color.Lerp(accent, Color.black, 0.45f);
-            float glow = Mathf.Max(0.35f, look.AccentGlow * 0.35f);
-            jointsGlow = accent * glow;
-            surface.a = joints.a = jointsGlow.a = 1f;
+
+            p.Surface.a = p.Skin.a = p.Pants.a = p.Hair.a = p.Shoes.a = p.Eyes.a = p.Joints.a = 1f;
+            return p;
+        }
+
+        /// <summary>
+        /// Rôles des sous-maillages des modèles à un maillage et plusieurs matériaux (ordre des matériaux du FBX) :
+        /// Yaku (gaara) peau puis vêtements, Brute (luffy) corps puis reflet des yeux. Les autres : défaut de <see cref="MixamoRig"/>.
+        /// </summary>
+        static MixamoRig.Part[] SubmeshRolesFor(string characterId)
+        {
+            switch (characterId)
+            {
+                case "gaara": return new[] { MixamoRig.Part.Skin, MixamoRig.Part.Surface };
+                case "luffy": return new[] { MixamoRig.Part.Skin, MixamoRig.Part.Eyes };
+                default: return null;
+            }
+        }
+
+        static Color Readable(Color c, Color toward, float minLuma)
+        {
+            if (Luma(c) < minLuma) c = Color.Lerp(c, toward, 0.5f);
+            if (Luma(c) < minLuma) c = Color.Lerp(c, Color.white, 0.4f);
+            return Color.Lerp(c, Color.white, 0.12f);
         }
 
         static float Luma(Color c) => 0.3f * c.r + 0.59f * c.g + 0.11f * c.b;

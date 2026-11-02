@@ -6,14 +6,65 @@ using UnityEngine.Rendering;
 namespace ShonenClash.Game.Visual
 {
     /// <summary>
+    /// Couleurs et gabarit d'un modèle Mixamo (les matériaux des FBX ne sont pas importés : tout vient de <see cref="CharacterLook"/>,
+    /// voir <see cref="MixamoPalettes"/>). Une couleur par rôle de <see cref="MixamoRig.Part"/>, deux émissions (surface, accent).
+    /// </summary>
+    public struct MixamoPalette
+    {
+        public Color Surface, Joints, Skin, Pants, Hair, Shoes, Eyes;
+        /// <summary>Émission de la surface (et de la peau, du bas, des cheveux) : boss monochromes, noir sinon.</summary>
+        public Color SurfaceGlow;
+        /// <summary>Émission des articulations et pièces secondaires (accent d'énergie).</summary>
+        public Color JointsGlow;
+        /// <summary>Émission des yeux (boss : yeux lumineux).</summary>
+        public Color EyesGlow;
+        public Color Rim;
+        public float RimStrength;
+        /// <summary>Taille visée (m) : le modèle est mis à l'échelle pour l'atteindre.</summary>
+        public float TargetHeight;
+        /// <summary>
+        /// Rôles imposés aux sous-maillages d'un maillage à plusieurs matériaux (index = sous-maillage) ; null = sous-maillage 0
+        /// d'après le nom du maillage, les suivants en articulations (accent).
+        /// </summary>
+        public MixamoRig.Part[] SubmeshRoles;
+
+        public Color ColorOf(MixamoRig.Part p)
+        {
+            switch (p)
+            {
+                case MixamoRig.Part.Joints: return Joints;
+                case MixamoRig.Part.Skin: return Skin;
+                case MixamoRig.Part.Pants: return Pants;
+                case MixamoRig.Part.Hair: return Hair;
+                case MixamoRig.Part.Shoes: return Shoes;
+                case MixamoRig.Part.Eyes: return Eyes;
+                default: return Surface;
+            }
+        }
+
+        public Color GlowOf(MixamoRig.Part p)
+        {
+            switch (p)
+            {
+                case MixamoRig.Part.Joints: return JointsGlow;
+                case MixamoRig.Part.Eyes: return EyesGlow;
+                case MixamoRig.Part.Shoes: return Color.black;
+                default: return SurfaceGlow;
+            }
+        }
+    }
+
+    /// <summary>
     /// Modèle Mixamo instancié sous un nœud « Mannequin » (même nom et même place que le mannequin procédural : le décalage
     /// visuel du hit-stop de <c>FighterController</c> déplace ce nœud). Hiérarchie :
-    /// <c>Fighter / Mannequin (MixamoRig, MixamoAnimator) / Model (Animator humanoïde, squelette, SkinnedMeshRenderer)</c>.
+    /// <c>Fighter / Mannequin (MixamoRig, MixamoAnimator) / Model (Animator humanoïde, squelette, SkinnedMeshRenderer…)</c>.
     ///
-    /// Apparence : un matériau toon par rôle (surface = teinte du corps, articulations = accent émissif), contour toon, ombres
-    /// projetées par la surface seulement. Le flash de coup teinte <c>_BaseColor</c> comme celui du mannequin. Formes du héros :
-    /// épaisseur de contour, lueur d'accent (forme finale), lame de forme libérée tenue dans la main droite.
-    /// Les os utiles sont résolus une fois à la construction (aucun Find par frame).
+    /// Taille : le modèle (<c>Model</c>) est mis à l'échelle pour que sa hauteur mesurée (bornes des maillages en pose de liaison)
+    /// atteigne <see cref="MixamoPalette.TargetHeight"/> ; <see cref="Height"/> vaut alors cette cible.
+    /// Apparence : un matériau toon par rôle utilisé (<see cref="Part"/>), choisi d'après le nom de chaque maillage (cheveux,
+    /// chaussures, haut, bas, corps…) et l'index de ses sous-maillages ; contour toon ; ombre projetée par la surface et la peau.
+    /// Le flash de coup teinte <c>_BaseColor</c> comme celui du mannequin. Formes du héros : épaisseur de contour, lueur d'accent
+    /// (forme finale), lame de forme libérée tenue dans la main droite. Os résolus une fois (aucun Find par frame).
     /// </summary>
     public sealed class MixamoRig : MonoBehaviour
     {
@@ -22,15 +73,30 @@ namespace ShonenClash.Game.Visual
         static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 
         /// <summary>Rôles de matériau du modèle.</summary>
-        public enum Part { Surface = 0, Joints = 1 }
-        const int PartCount = 2;
+        public enum Part
+        {
+            /// <summary>Tenue principale (ou tout le modèle s'il n'a qu'un matériau).</summary>
+            Surface = 0,
+            /// <summary>Articulations du Y Bot, pièces secondaires, visières : accent d'énergie émissif.</summary>
+            Joints = 1,
+            Skin = 2,
+            Pants = 3,
+            Hair = 4,
+            Shoes = 5,
+            Eyes = 6,
+        }
+        public const int PartCount = 7;
 
         public MixamoClipSet ClipSet { get; private set; }
         /// <summary>Racine du modèle instancié (porte l'Animator) ; l'animateur l'oriente un peu dans le sens du pas latéral.</summary>
         public Transform ModelRoot { get; private set; }
         public Animator Animator { get; private set; }
-        /// <summary>Taille du personnage (m), mesurée sur le maillage en pose de liaison.</summary>
+        /// <summary>Taille du personnage (m) après mise à l'échelle.</summary>
         public float Height { get; private set; } = 1.8f;
+        /// <summary>Hauteur mesurée du modèle importé, avant mise à l'échelle (m).</summary>
+        public float RawHeight { get; private set; } = 1.8f;
+        /// <summary>Échelle appliquée au nœud du modèle.</summary>
+        public float ModelScale { get; private set; } = 1f;
         public Transform Hips { get; private set; }
         public Transform Spine { get; private set; }
         public Transform Chest { get; private set; }
@@ -43,7 +109,7 @@ namespace ShonenClash.Game.Visual
         public Transform BladeTip => _bladeTip != null ? _bladeTip : HandR;
         public bool HasReleaseBlade => _blade != null;
 
-        readonly List<SkinnedMeshRenderer> _renderers = new List<SkinnedMeshRenderer>(2);
+        readonly List<SkinnedMeshRenderer> _renderers = new List<SkinnedMeshRenderer>(8);
         readonly Material[] _materials = new Material[PartCount];
         readonly Color[] _baseColors = new Color[PartCount];
         readonly Color[] _baseEmission = new Color[PartCount];
@@ -59,22 +125,20 @@ namespace ShonenClash.Game.Visual
 
         /// <summary>
         /// Instancie le modèle du jeu de clips sous <paramref name="parent"/> (pieds à l'origine locale, regard vers +Z).
-        /// Renvoie null si le jeu de clips est inutilisable.
+        /// Renvoie null si le jeu de clips est inutilisable ou l'avatar invalide.
         /// </summary>
-        /// <param name="surface">Couleur du corps (surface du Y Bot).</param>
-        /// <param name="joints">Couleur des articulations.</param>
-        /// <param name="jointsEmission">Émission des articulations (accent ; noir = aucune).</param>
+        /// <param name="palette">Couleurs par rôle et taille visée.</param>
         /// <param name="outline">Épaisseur du contour toon (0 = aucun).</param>
         /// <param name="baseMaterial">Matériau URP Lit de repli si le shader toon manque.</param>
-        /// <param name="allShadows">Vrai = les articulations projettent aussi une ombre.</param>
-        public static MixamoRig Create(Transform parent, MixamoClipSet set, Color surface, Color joints, Color jointsEmission,
-            float outline, Material baseMaterial, bool allShadows = false, string name = "Mannequin")
+        /// <param name="allShadows">Vrai = toutes les pièces projettent une ombre.</param>
+        public static MixamoRig Create(Transform parent, MixamoClipSet set, in MixamoPalette palette, float outline,
+            Material baseMaterial, bool allShadows = false, string name = "Mannequin")
         {
             if (set == null || !set.IsUsable) return null;
             var go = new GameObject(name);
             if (parent != null) go.transform.SetParent(parent, false);
             var rig = go.AddComponent<MixamoRig>();
-            if (!rig.Build(set, surface, joints, jointsEmission, outline, baseMaterial, allShadows))
+            if (!rig.Build(set, in palette, outline, baseMaterial, allShadows))
             {
                 Destroy(go);
                 return null;
@@ -82,13 +146,14 @@ namespace ShonenClash.Game.Visual
             return rig;
         }
 
-        bool Build(MixamoClipSet set, Color surface, Color joints, Color jointsEmission, float outline, Material baseMaterial, bool allShadows)
+        bool Build(MixamoClipSet set, in MixamoPalette palette, float outline, Material baseMaterial, bool allShadows)
         {
             ClipSet = set;
             GameObject model = Instantiate(set.Model, transform, false);
             model.name = "Model";
             model.transform.localPosition = Vector3.zero;
             model.transform.localRotation = Quaternion.identity;
+            model.transform.localScale = Vector3.one;
             ModelRoot = model.transform;
 
             Animator anim = model.GetComponent<Animator>();
@@ -114,29 +179,37 @@ namespace ShonenClash.Game.Visual
             HandR = anim.GetBoneTransform(HumanBodyBones.RightHand);
             if (Hips == null || Spine == null || Head == null || HandR == null) return false;
 
-            // Matériaux toon par rôle (copies : chaque combattant a les siens, pour le flash et les formes).
-            _materials[(int)Part.Surface] = MakeMaterial("Mixamo_Surface", surface, Color.black, outline, baseMaterial);
-            _materials[(int)Part.Joints] = MakeMaterial("Mixamo_Joints", joints, jointsEmission, outline, baseMaterial);
-            _baseColors[(int)Part.Surface] = surface;
-            _baseColors[(int)Part.Joints] = joints;
-            _baseEmission[(int)Part.Surface] = Color.black;
-            _baseEmission[(int)Part.Joints] = jointsEmission;
-            for (int p = 0; p < PartCount; p++)
+            model.GetComponentsInChildren(true, _renderers);
+            // Accessoires qui n'ont pas leur place dans le jeu (hache du Brute…) : cachés et retirés de la liste.
+            for (int i = _renderers.Count - 1; i >= 0; i--)
             {
-                Material m = _materials[p];
-                _outlineBase[p] = m != null && m.HasProperty(ToonMaterials.OutlineWidthId) ? m.GetFloat(ToonMaterials.OutlineWidthId) : 0f;
+                if (!IsHidden(_renderers[i].name)) continue;
+                _renderers[i].enabled = false;
+                _renderers.RemoveAt(i);
+            }
+            if (_renderers.Count == 0) return false;
+            bool clothed = false;
+            for (int i = 0; i < _renderers.Count; i++)
+            {
+                string n = _renderers[i].name;
+                if (Has(n, "top") || Has(n, "bottom") || Has(n, "shirt") || Has(n, "pant")) clothed = true;
             }
 
-            model.GetComponentsInChildren(true, _renderers);
             float top = 0f;
             for (int i = 0; i < _renderers.Count; i++)
             {
                 SkinnedMeshRenderer smr = _renderers[i];
-                Part part = PartOf(smr, i);
-                Material mat = _materials[(int)part];
+                Part main = RoleOf(smr.name, clothed);
                 int slots = smr.sharedMesh != null ? Mathf.Max(1, smr.sharedMesh.subMeshCount) : 1;
                 var mats = new Material[slots];
-                for (int s = 0; s < slots; s++) mats[s] = mat;
+                bool caster = allShadows;
+                for (int s = 0; s < slots; s++)
+                {
+                    Part role = palette.SubmeshRoles != null && slots > 1 && s < palette.SubmeshRoles.Length ? palette.SubmeshRoles[s]
+                        : s == 0 ? main : Part.Joints;
+                    mats[s] = MaterialFor(role, in palette, outline, baseMaterial);
+                    if (role == Part.Surface || role == Part.Skin) caster = true;
+                }
                 smr.sharedMaterials = mats;
                 smr.updateWhenOffscreen = false;
                 smr.skinnedMotionVectors = false;
@@ -144,31 +217,63 @@ namespace ShonenClash.Game.Visual
                 smr.lightProbeUsage = LightProbeUsage.Off;
                 smr.reflectionProbeUsage = ReflectionProbeUsage.Off;
                 smr.receiveShadows = true;
-                smr.shadowCastingMode = part == Part.Surface || allShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                smr.shadowCastingMode = caster ? ShadowCastingMode.On : ShadowCastingMode.Off;
                 Bounds b = smr.bounds;
                 float h = b.max.y - transform.position.y;
                 if (h > top) top = h;
             }
-            Height = top > 1.2f && top < 2.6f ? top : 1.8f;
-            return _renderers.Count > 0;
+
+            // Mise à l'échelle : hauteur mesurée (pose de liaison) → hauteur visée.
+            RawHeight = top > 0.3f && top < 10f ? top : 1.8f;
+            float target = palette.TargetHeight > 0.5f ? palette.TargetHeight : 1.8f;
+            ModelScale = target / RawHeight;
+            if (Mathf.Abs(ModelScale - 1f) > 0.005f) ModelRoot.localScale = new Vector3(ModelScale, ModelScale, ModelScale);
+            else ModelScale = 1f;
+            Height = RawHeight * ModelScale;
+            return true;
         }
 
-        /// <summary>Le Y Bot a deux maillages : « Alpha_Surface » (corps) et « Alpha_Joints » (articulations).</summary>
-        static Part PartOf(SkinnedMeshRenderer smr, int index)
+        Material MaterialFor(Part part, in MixamoPalette palette, float outline, Material baseMaterial)
         {
-            string n = smr.name;
-            if (n.IndexOf("Joint", System.StringComparison.OrdinalIgnoreCase) >= 0) return Part.Joints;
-            return Part.Surface;
-        }
-
-        static Material MakeMaterial(string name, Color color, Color emission, float outline, Material baseMaterial)
-        {
-            Material m = ToonMaterials.Toon(color, emission, outline, baseMaterial);
+            int p = (int)part;
+            if (_materials[p] != null) return _materials[p];
+            Color color = palette.ColorOf(part);
+            Color glow = palette.GlowOf(part);
+            // Petites pièces (yeux, chaussures) : pas de contour (un draw call de moins, pas de trous sur les yeux).
+            float w = part == Part.Eyes ? 0f : outline;
+            Material m = ToonMaterials.Toon(color, glow, w, baseMaterial);
             if (m == null) return null;
-            m.name = name;
+            m.name = "Mixamo_" + part;
             ToonMaterials.SetOutlineColor(m, new Color(0.04f, 0.03f, 0.07f, 1f));
-            ToonMaterials.SetRim(m, Color.white, 0.25f, 3.5f);
+            ToonMaterials.SetRim(m, palette.RimStrength > 0f ? palette.Rim : Color.white, palette.RimStrength > 0f ? palette.RimStrength : 0.25f, 3.5f);
+            _materials[p] = m;
+            _baseColors[p] = color;
+            _baseEmission[p] = glow;
+            _outlineBase[p] = m.HasProperty(ToonMaterials.OutlineWidthId) ? m.GetFloat(ToonMaterials.OutlineWidthId) : 0f;
             return m;
+        }
+
+        static bool Has(string name, string key) => name.IndexOf(key, System.StringComparison.OrdinalIgnoreCase) >= 0;
+
+        /// <summary>Accessoires masqués : armes portées par certains modèles de la bibliothèque.</summary>
+        static bool IsHidden(string name) => Has(name, "axe") || Has(name, "weapon");
+
+        /// <summary>
+        /// Rôle d'un maillage d'après son nom (noms des modèles Mixamo : <c>Alpha_Surface</c> / <c>Alpha_Joints</c> du Y Bot,
+        /// <c>Body</c> / <c>Tops</c> / <c>Bottoms</c> / <c>Shoes</c> / <c>Hair</c> / <c>Eyes</c> des personnages habillés, visière…).
+        /// Le corps est la peau seulement si le modèle a des vêtements séparés ; sinon c'est la surface.
+        /// </summary>
+        public static Part RoleOf(string meshName, bool clothed)
+        {
+            string n = meshName ?? string.Empty;
+            if (Has(n, "joint") || Has(n, "visor") || Has(n, "earring") || Has(n, "crystal")) return Part.Joints;
+            if (Has(n, "hair") || Has(n, "moustache") || Has(n, "beard") || Has(n, "brow") || Has(n, "lash")) return Part.Hair;
+            if (Has(n, "eye") || Has(n, "teeth") || Has(n, "caruncula") || Has(n, "mouth") || Has(n, "tongue")) return Part.Eyes;
+            if (Has(n, "shoe") || Has(n, "boot")) return Part.Shoes;
+            if (Has(n, "bottom") || Has(n, "pant") || Has(n, "trouser")) return Part.Pants;
+            if (Has(n, "top") || Has(n, "shirt") || Has(n, "jacket")) return Part.Surface;
+            if (clothed && Has(n, "body")) return Part.Skin;
+            return Part.Surface;
         }
 
         void OnDestroy()
@@ -187,6 +292,7 @@ namespace ShonenClash.Game.Visual
             _lastFlash = amount;
             for (int p = 0; p < PartCount; p++)
             {
+                if (_materials[p] == null) continue;
                 Color c = amount <= 0f ? _baseColors[p] : Color.Lerp(_baseColors[p], color, amount);
                 SetColor(_materials[p], c);
             }
@@ -199,7 +305,7 @@ namespace ShonenClash.Game.Visual
             if (_lastFlash <= 0f) SetColor(_materials[(int)part], color);
         }
 
-        /// <summary>Émission d'un rôle (noir = aucune).</summary>
+        /// <summary>Émission d'un rôle (noir = aucune) ; sans effet si le modèle n'utilise pas ce rôle.</summary>
         public void SetPartEmission(Part part, Color emission) => SetEmission(_materials[(int)part], emission);
 
         /// <summary>Remet l'émission de la construction.</summary>
@@ -214,7 +320,7 @@ namespace ShonenClash.Game.Visual
                 if (_outlineBase[p] > 0f) ToonMaterials.SetOutline(_materials[p], _outlineBase[p] * scale);
         }
 
-        /// <summary>Affiche ou masque le modèle (Renderers seulement).</summary>
+        /// <summary>Affiche ou masque le modèle (Renderers seulement ; les accessoires masqués le restent).</summary>
         public void SetVisible(bool visible)
         {
             _visible = visible;
@@ -234,7 +340,7 @@ namespace ShonenClash.Game.Visual
             if (_blade != null || HandR == null) return;
             var holder = new GameObject("ReleaseBlade");
             holder.transform.SetParent(HandR, false);
-            // Compense une éventuelle échelle du squelette (unités de l'import) : la lame est dimensionnée en mètres.
+            // Compense l'échelle du squelette (unités de l'import, mise à l'échelle du modèle) : la lame est dimensionnée en mètres.
             Vector3 lossy = HandR.lossyScale;
             float k = Mathf.Abs(lossy.y) > 1e-4f ? 1f / Mathf.Abs(lossy.y) : 1f;
             holder.transform.localScale = new Vector3(k, k, k);

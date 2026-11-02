@@ -200,12 +200,18 @@ dans tous les clips, l'IK, l'orientation des triangles du visage, des mèches et
    pose (rotation, hauteur, XZ, d'après l'original : tout joue sur place). Matériaux non importés, ni caméras ni lumières, échelle 1.
 2. **Ressources** : `CharacterImportSettings.BuildCharacterResources()` (appelé par `BuildScript.Setup`, après chaque import de FBX de
    personnage, et par le menu *Shonen Clash › Personnages : regénérer les ressources Mixamo*) écrit, pour chaque id de
-   `CharacterImportSettings.Models` (`YBot` → `kevin`), `Assets/ShonenClash/Resources/Characters/<id>/Model.prefab` et `ClipSet.asset`.
+   `CharacterImportSettings.Models`, `Assets/ShonenClash/Resources/Characters/<id>/Model.prefab` et `ClipSet.asset`. Un modèle par
+   personnage du roster : kevin (Y Bot), goku (Remy), vegeta (Vanguard), naruto (Ninja), gaara (Yaku), ichigo (Paladin), byakuya
+   (Kachujin), luffy (Brute), zoro (Castle Guard 01), gardien_noyau (Exo Gray), ombre_noyau (Nightshade). Un dossier sans clip `@`
+   prend les clips humanoïdes du Y Bot (retarget par l'avatar).
 3. **Runtime** : `FighterController.Init` appelle `CharacterVisualFactory.Create(transform, id, look, baseMaterial, out animator, …)`.
-   `Resources.Load<MixamoClipSet>("Characters/<id>/ClipSet")` ; absent → mannequin procédural (comportement d'avant).
-   `MixamoAnimator.UseForAll = true` donne le Y Bot (teinté par id) à tous les personnages, pour tester.
-4. **Hiérarchie** : `Fighter / Mannequin (MixamoRig, MixamoAnimator) / Model (Animator, squelette mixamorig, 2 SkinnedMeshRenderer)`.
-   Le nœud `Mannequin` est celui que le contrôleur décale pendant le hit-stop ; `Model` est tourné (lacet) par l'animateur pour les pas latéraux.
+   `Resources.Load<MixamoClipSet>("Characters/<id>/ClipSet")` ; absent → Y Bot teinté si `MixamoAnimator.UseForAll` (vrai par
+   défaut : ids hors roster, tests), mannequin procédural sinon.
+4. **Hiérarchie** : `Fighter / Mannequin (MixamoRig, MixamoAnimator) / Model (Animator, squelette mixamorig, SkinnedMeshRenderer…)`.
+   Le nœud `Mannequin` est celui que le contrôleur décale pendant le hit-stop ; `Model` porte l'échelle de normalisation et est tourné
+   (lacet) par l'animateur pour les pas latéraux et l'esquive.
+5. **Taille** : hauteur mesurée sur les bornes des maillages en pose de liaison, `Model` mis à l'échelle pour 1,8 m (Luffy × 1,1, boss
+   × 1,2) ; `MixamoRig.Height` = cette cible (aura, poitrine, cadrage). La portée des coups reste celle du noyau.
 
 ### Lecture (Playables)
 
@@ -229,7 +235,8 @@ Repères en temps normalisé du clip, mesurés par cinématique directe sur les 
 |---|---|---|---|---|---|
 | Idle, Walk, Run | Idle / Walk / Run | locomotion | — | cadence selon la vitesse | 120 ms (100 ms entre allures) |
 | Intro | Idle | boucle | — | × 1 | 120 ms |
-| Dash (et substitution) | Run | boucle | — | × 1,6, à l'envers en arrière, lean 15° | 80 ms |
+| Dash vers l'avant (≤ 60° du regard) | Run | boucle | — | × 1,6, lean 15° | 80 ms |
+| Dash latéral / arrière (et substitution) | Dodge | horloge | 0,40 / 0,55 / 0,75 (pas de retrait) | 0,26 s, dos tourné vers le déplacement (60° au plus) | 80 ms |
 | Guard | Block | figé | 0,37 (bras au plus haut) | — | 90 ms |
 | GuardBroken | Hit | horloge | 0,02 / 0,21 / 0,40 | 0,45 s puis figé + vacillement | 80 ms |
 | Light1 (jab) | Punch1 | progression | 0,10 / 0,20 / 0,29 | — | 80 ms |
@@ -240,37 +247,45 @@ Repères en temps normalisé du clip, mesurés par cinématique directe sur les 
 | TechZone | Heavy | progression | 0,20 / 0,37 / 0,80 | — | 80 ms |
 | TechRush | Kick | progression | 0,20 / 0,39 / 0,80 | — | 80 ms |
 | Hit | Hit | horloge | 0,02 / 0,21 / 0,55 | 0,42 s (relancé à chaque coup) | 80 ms |
-| Knockdown | Knockdown | horloge | 0,10 / 0,69 / 0,80 | 0,85 s puis au sol | 80 ms |
-| GetUp | GetUp | horloge | 0,37 → 0,70 | 0,7 s | 200 ms |
+| Knockdown | Knockdown | horloge | 0,10 / 0,69 / 0,80 | 0,85 s puis au sol, sur place (XZ et lacet non cuits) | 80 ms |
+| GetUp | GetUpStomach | horloge | 0,28 / 0,55 / 0,70 | 0,7 s (relevée depuis le ventre) | 150 ms |
 | UltimateCharge | Block | figé | 0,37 | + tremblement | 120 ms |
 | UltimateRelease | Heavy | horloge | 0,20 / 0,37 / 0,80 | 0,9 s | 80 ms |
 | KO | Death | horloge | 0,05 / 0,60 / 0,66 | 1,6 s puis au sol | 90 ms |
 | Victory | Victory | boucle | — | × 1 | 120 ms |
-| Taunt | Victory | horloge | 0 → 0,5 | vitesse naturelle puis figé | 120 ms |
+| Taunt | Taunt | horloge | 0 / 0,45 / 0,98 | vitesse naturelle puis garde | 120 ms |
 
 Sans progression (ex. une technique forcée par une cinématique), une action « progression » se rabat sur l'horloge (durée de la colonne).
-Un clip manquant dans le `ClipSet` est remplacé par Idle.
+Clips ajoutés absents d'un ancien `ClipSet` : ancien mappage (`MixamoClipMap.Fallback` : GetUp depuis le dos à 0,37 → 0,70 en 200 ms,
+Dash = course accélérée partout, Taunt = première moitié de Victory). Tout autre clip manquant est remplacé par Idle.
 
 ### Apparence et formes du héros
 
-- Deux matériaux toon par combattant (`ToonMaterials.Toon`, contour 0,018, rim léger) : surface (`Alpha_Surface`) et articulations
-  (`Alpha_Joints`). `kevin` garde la surface gris bleuté du Y Bot et des articulations violettes émissives (son accent) ; les autres ids
-  (avec `UseForAll`) prennent une surface tirée de leur tenue (éclaircie si trop sombre) et l'accent en articulations : P1 et P2 se distinguent.
-- Flash de coup : `_BaseColor` des deux matériaux vers blanc (cyan si bloqué), 0,14 s, comme le mannequin.
+- Les matériaux des FBX ne sont pas importés : un matériau toon par rôle utilisé (`MixamoRig.Part`, contour 0,018, rim léger),
+  couleurs de `MixamoPalettes` d'après `CharacterLook`. Rôle d'un maillage d'après son nom : `Hair`/`Lash`/`Moustache` → cheveux,
+  `Eye`/`Teeth` → yeux (sans contour), `Shoe`/`Boot` → chaussures, `Bottom`/`Pant` → bas, `Top`/`Shirt` → tenue, `Body` → peau si le
+  modèle a des vêtements séparés (sinon tenue), `Joint`/`Visor`/`Earring` → accent ; 2e matériau d'un maillage → accent
+  (rôles imposés pour gaara : peau puis tenue ; luffy : peau puis yeux). Armes (`Axe`, `Weapon`) masquées (hache du Brute).
+- Tenue = couleur principale du look (éclaircie si trop sombre), accent = couleur d'énergie du perso en émissif ; modèle à un seul
+  matériau (Ninja, Castle Guard, Nightshade…) = une seule teinte. `kevin` : surface gris bleuté du Y Bot, articulations violettes.
+  Boss monochromes émissifs comme leurs mannequins (tenue partout, lueur et rim de la couleur d'accent, yeux lumineux).
+- Flash de coup : `_BaseColor` de tous les matériaux vers blanc (cyan si bloqué), 0,14 s, comme le mannequin.
 - Forme libérée : contour épaissi, lame émissive tenue dans le poing droit (`MixamoRig.EnsureReleaseBlade`, préparée à la construction) ;
   forme finale : articulations violet clair plus lumineuses. `FighterController.HandPosition` suit l'os de la main droite.
 
 ### Performance
 
-Y Bot ≈ 10 k triangles, 65 os, **2 SkinnedMeshRenderer** (le modèle est livré en deux maillages, surface et articulations) avec un
-matériau chacun : 4 draw calls contour compris (contre ~40 pour un mannequin), ombre projetée par la surface seulement. Pas de motion
-vectors ni de probes, `updateWhenOffscreen` coupé. Graphe, playables et matériaux construits une fois ; aucun `Find`, aucune allocation par frame.
+Y Bot ≈ 55 k triangles en 2 SkinnedMeshRenderer (surface, articulations) : 4 draw calls contour compris (contre ~40 pour un
+mannequin). Les autres modèles : 5 k (Castle Guard) à 35 k triangles (Remy, 7 maillages), 1 à 9 SkinnedMeshRenderer, au plus 7
+matériaux (un par rôle) : ~2 à 14 draw calls. Ombre projetée par la tenue et la peau seulement ; pas de motion vectors ni de probes,
+`updateWhenOffscreen` coupé. Graphe, playables et matériaux construits une fois ; aucun `Find`, aucune allocation par frame.
 
 ### Aperçu
 
-`MixamoPreview.SpawnBesideLineup(lineup, "kevin", material)` place le héros Mixamo au bout de la ligne de `MannequinPreview` ;
-`MixamoPreview.FrameLineup(cam, lineup)` cadre la ligne avec lui ; `Hold(action, progression)` + `FrameCloseUp(cam)` pour chaque
-entrée de `MixamoPreview.Shots` (repos, jab / direct / crochet à 40 %, coup de pied à 45 %, coude, garde, coup reçu, au sol, victoire).
+`MixamoPreview.SpawnRosterRow(lineup, material)` place les 11 modèles Mixamo en rangée derrière la ligne de `MannequinPreview`
+(chacun derrière son mannequin, décalé d'une demi-place) ; `FrameLineupWithRow(cam, lineup)` cadre les deux rangées. `PreviewRunner`
+capture ensuite un gros plan en repos par modèle (`NN-mixamo-modele-<id>.png`, modèle avancé devant la ligne) pour vérifier échelle et
+teintes. Pour le héros : `Hold(action, progression)` + `FrameCloseUp(cam)` pour chaque entrée de `MixamoPreview.Shots` (repos, jab / direct / crochet à 40 %, coup de pied à 45 %, coude, garde, coup reçu, au sol, victoire).
 Le gros plan trois-quarts est pris de face : un coup tendu vers +Z (vers la caméra) y paraît replié. Pour juger le timing,
 **bande de timing** (`PreviewRunner`, captures `NN-mixamo-timing-<coup>-<p>.png`) : `TimingActions` (jab, direct, crochet, coude,
 coup de pied), héros avancé devant la ligne, `FrameProfile(cam, côtéDuMembre)` puis `SetProgress(p)` pour p = 0,1 → 0,9.
@@ -278,10 +293,11 @@ Attendu : membre tendu à 0,4–0,5.
 
 ### Limites connues
 
-- Le Knockdown Mixamo finit **sur le ventre** et la relevée part **du dos** : le fondu de 200 ms fait une roulade rapide. Un clip
-  « Getting Up From Stomach » (ou « Stand Up ») réglerait ça.
+- La relevée depuis le ventre est jouée environ 6 fois plus vite que l'original (4,1 s de clip en 0,7 s, minuteur du contrôleur).
 - Pas de clip de pas chassé ni de marche arrière dédiée : corps tourné vers le déplacement, marche à l'envers.
-- Pas de visage ni de mains animées (le Y Bot n'en a pas) : expressions et sceaux du mannequin ne s'appliquent pas.
+- Pas de visage ni de mains animées : expressions et sceaux du mannequin ne s'appliquent pas.
+- Les rôles par sous-maillage suivent l'ordre des matériaux du FBX, perdu à l'import (matériaux non importés) : à vérifier sur
+  les gros plans (gaara, luffy, byakuya) et à corriger dans `MixamoPalettes.SubmeshRolesFor`.
 
 ## Limites connues
 
