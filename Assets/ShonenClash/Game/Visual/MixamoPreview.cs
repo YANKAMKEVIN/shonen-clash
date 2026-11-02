@@ -101,10 +101,47 @@ namespace ShonenClash.Game.Visual
                 return null;
             }
             var p = go.AddComponent<MixamoPreview>();
+            p.CharacterId = characterId;
             p.Rig = rig;
             p.Animator = rig.GetComponent<MixamoAnimator>();
             return p;
         }
+
+        /// <summary>Recul de la rangée Mixamo derrière la ligne de mannequins (m), décalée d'une demi-place pour se voir entre eux.</summary>
+        public const float RowDepth = 2.2f;
+
+        /// <summary>
+        /// Rangée des modèles Mixamo du roster (<see cref="CharacterLook.Ids"/>) : chacun derrière le mannequin du même id, décalé
+        /// d'une demi-place. Les ids sans modèle sont ignorés. Ordre de la ligne.
+        /// </summary>
+        public static MixamoPreview[] SpawnRosterRow(MannequinPreview lineup, Material baseMaterial)
+        {
+            var list = new System.Collections.Generic.List<MixamoPreview>(CharacterLook.Ids.Length);
+            if (lineup == null) return list.ToArray();
+            foreach (string id in CharacterLook.Ids)
+            {
+                if (!lineup.TryGetPosition(id, out Vector3 pos)) continue;
+                MixamoPreview p = Spawn(id, baseMaterial, pos + new Vector3(lineup.Spacing * 0.5f, 0f, -RowDepth), lineup.transform.parent);
+                if (p != null) list.Add(p);
+            }
+            return list.ToArray();
+        }
+
+        /// <summary>Cadre la ligne de mannequins et la rangée Mixamo derrière elle (caméra plus haute et plus loin).</summary>
+        public static void FrameLineupWithRow(Camera cam, MannequinPreview lineup)
+        {
+            if (cam == null || lineup == null) return;
+            float width = Mathf.Max(2f, (lineup.CharacterCount - 1) * lineup.Spacing + lineup.Spacing * 0.5f + 2f);
+            Vector3 center = lineup.transform.position + new Vector3(lineup.Spacing * 0.25f, 1.0f, -RowDepth * 0.5f);
+            float halfH = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float halfW = halfH * Mathf.Max(0.5f, cam.aspect);
+            float dist = Mathf.Max(Mathf.Max(5f, width * 0.9f), width * 0.5f / halfW + 1.5f) + RowDepth;
+            cam.transform.position = center + new Vector3(width * 0.12f, 1.6f, dist);
+            cam.transform.rotation = Quaternion.LookRotation(center - cam.transform.position, Vector3.up);
+        }
+
+        /// <summary>Identifiant du personnage affiché.</summary>
+        public string CharacterId { get; private set; }
 
         /// <summary>Place l'aperçu au bout droit de la ligne de mannequins (un emplacement de plus).</summary>
         public static MixamoPreview SpawnBesideLineup(MannequinPreview lineup, string characterId, Material baseMaterial)

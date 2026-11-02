@@ -124,6 +124,8 @@ namespace ShonenClash.Game.Visual
         // Garde brisée : début du Head Hit puis figé tête rejetée (vacillement ajouté par l'animateur), 1,5 s d'étourdissement.
         public static readonly MixamoClipTiming GuardBrokenReact = new MixamoClipTiming(MixamoClip.Hit, MixamoPlayback.Clock, 0.02f, 0.21f, 0.40f, 0.45f, Snap);
         // Knockdown « Knocked Down To Stomach » (2,8 s) : chute de 0,10 à ~0,69 (sur le ventre), posé vers 0,80 ; joué en 0,85 s (état 1 s).
+        // Le clip d'origine recule le bassin de 1,7 m et le tourne de 95° : racine XZ et lacet non cuits à l'import (chute sur
+        // place, au pied de la capsule), pour que GetUpStomach reparte du même endroit.
         public static readonly MixamoClipTiming KnockdownFall = new MixamoClipTiming(MixamoClip.Knockdown, MixamoPlayback.Clock, 0.10f, 0.69f, 0.80f, 0.85f, Snap);
         // GetUp « Getting Up From Back » (8,33 s) : allongé jusqu'à 0,32, relevé de 0,34 à 0,70 ; partie utile jouée en 0,7 s (minuteur du contrôleur).
         public static readonly MixamoClipTiming GetUpRise = new MixamoClipTiming(MixamoClip.GetUp, MixamoPlayback.Clock, 0.37f, 0.37f, 0.70f, 0.70f, 0.20f);
@@ -131,11 +133,41 @@ namespace ShonenClash.Game.Visual
         public static readonly MixamoClipTiming DeathFall = new MixamoClipTiming(MixamoClip.Death, MixamoPlayback.Clock, 0.05f, 0.60f, 0.66f, 1.6f, Mid);
         // Libération d'ultime : coude (Heavy) depuis l'armé, joué en 0,9 s puis figé en garde (l'état ultime n'a pas de progression).
         public static readonly MixamoClipTiming UltimateStrike = new MixamoClipTiming(MixamoClip.Heavy, MixamoPlayback.Clock, 0.20f, 0.37f, 0.80f, 0.9f, Snap);
-        // Provocation : première moitié de la victoire, vitesse naturelle, puis figée.
+        // Provocation (repli sans clip Taunt) : première moitié de la victoire, vitesse naturelle, puis figée.
         public static readonly MixamoClipTiming TauntHalf = new MixamoClipTiming(MixamoClip.Victory, MixamoPlayback.Clock, 0f, 0.25f, 0.5f, 0f, Soft);
 
-        /// <summary>Repères de l'action (les coups légers dépendent de l'action Light1/2/3, pas de l'index de combo).</summary>
-        public static MixamoClipTiming For(MannequinAction action)
+        // --- Clips ajoutés (mesurés par cinématique directe : hauteur et avancée du bassin, mains) ---
+        // GetUpStomach « Getting Up From Stomach » (8,6 s) : allongé immobile jusqu'à 0,12, appui des mains 0,14–0,23, bassin qui
+        // monte 0,25–0,40 (à genoux), debout 0,54–0,70, garde à partir de 0,70. Joué de 0,28 (en appui, bassin à 30 cm, proche de
+        // la fin du Knockdown) à 0,70 en 0,7 s (minuteur de relevée du contrôleur).
+        public static readonly MixamoClipTiming GetUpStomachRise = new MixamoClipTiming(MixamoClip.GetUpStomach, MixamoPlayback.Clock, 0.28f, 0.55f, 0.70f, 0.70f, 0.15f);
+        // Dodge « Boxing Dodge Retreat » (2,23 s) : esquive basse 0–0,30, pas de retrait 0,40–0,75 (bassin -35 cm en z ; racine XZ
+        // non cuite à l'import : c'est le dash qui déplace le corps), rebond 0,75–1. Dash de 0,22 s : le pas de retrait en 0,26 s.
+        public static readonly MixamoClipTiming DodgeRetreat = new MixamoClipTiming(MixamoClip.Dodge, MixamoPlayback.Clock, 0.40f, 0.55f, 0.75f, 0.26f, Snap);
+        // Taunt « Boxing Taunt » (1,63 s) : bras baissés, haussement 0,16–0,30, mains relevées 0,41–0,45, second appel 0,53–0,65,
+        // retour en garde à 0,98 ; joué en entier à vitesse naturelle.
+        public static readonly MixamoClipTiming TauntClip = new MixamoClipTiming(MixamoClip.Taunt, MixamoPlayback.Clock, 0f, 0.45f, 0.98f, 0f, Soft);
+
+        /// <summary>
+        /// Repères de l'action (les coups légers dépendent de l'action Light1/2/3, pas de l'index de combo).
+        /// <paramref name="dashSideOrBack"/> : dash latéral ou arrière (esquive) plutôt que vers l'avant (course accélérée).
+        /// Si le clip renvoyé manque au jeu de clips, <see cref="Fallback"/> donne l'ancien mappage.
+        /// </summary>
+        public static MixamoClipTiming For(MannequinAction action, bool dashSideOrBack = false)
+        {
+            switch (action)
+            {
+                case MannequinAction.Dash: return dashSideOrBack ? DodgeRetreat : DashRun;
+                case MannequinAction.GetUp: return GetUpStomachRise;
+                case MannequinAction.Taunt: return TauntClip;
+                default: return Base(action);
+            }
+        }
+
+        /// <summary>Mappage sans les clips ajoutés (GetUpStomach, Dodge, Taunt) : relevée depuis le dos, course accélérée, demi-victoire.</summary>
+        public static MixamoClipTiming Fallback(MannequinAction action) => Base(action);
+
+        static MixamoClipTiming Base(MannequinAction action)
         {
             switch (action)
             {

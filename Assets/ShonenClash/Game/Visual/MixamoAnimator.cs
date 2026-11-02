@@ -26,10 +26,10 @@ namespace ShonenClash.Game.Visual
     public sealed class MixamoAnimator : MonoBehaviour, IFighterAnimator
     {
         /// <summary>
-        /// Vrai = tout personnage sans modèle à lui prend le modèle par défaut (Y Bot de <c>kevin</c>), teinté par id. Pour tester.
-        /// Faux (défaut) = seuls les personnages qui ont leur dossier <c>Resources/Characters/&lt;id&gt;/</c> sont en Mixamo.
+        /// Chaque personnage du roster a désormais son modèle (<c>Resources/Characters/&lt;id&gt;/</c>). Vrai (défaut) = un id sans
+        /// modèle à lui (perso hors roster, test) prend le Y Bot de <c>kevin</c>, teinté par son look ; faux = mannequin procédural.
         /// </summary>
-        public static bool UseForAll;
+        public static bool UseForAll = true;
 
         [Header("Locomotion (m/s)")]
         [Tooltip("Vitesse lissée à partir de laquelle on quitte le repos (et seuil de retour, plus bas).")]
@@ -79,6 +79,7 @@ namespace ShonenClash.Game.Visual
         MixamoClipTiming _timing;
         float _actionTime;
         float _lastProgress = -1f;
+        bool _dodging;
 
         // Locomotion : 0 repos, 1 marche, 2 course ; sens (1 avant, -1 arrière).
         int _locoState, _locoDir = 1, _locoClip = -1;
@@ -154,7 +155,7 @@ namespace ShonenClash.Game.Visual
             if (!restart && !locomotion && input.ActionProgress >= 0f && input.ActionProgress < _lastProgress - 0.4f) restart = true;   // même coup relancé
             if (!restart && key == MannequinAction.Hit && input.HitImpulse > 0.01f) restart = true;                                    // second coup pendant la stun
             _lastProgress = input.ActionProgress;
-            if (restart) BeginAction(key);
+            if (restart) BeginAction(key, in input);
             _actionTime += dt;
 
             if (locomotion) UpdateLocomotion(in input, dt);
@@ -185,11 +186,22 @@ namespace ShonenClash.Game.Visual
 
         // ------------------------------------------------------------------ actions
 
-        void BeginAction(MannequinAction key)
+        void BeginAction(MannequinAction key, in AnimatorInput input)
         {
             _action = key;
             _actionTime = 0f;
-            _timing = MixamoClipMap.For(key);
+            // Dash : esquive en retrait si le déplacement s'écarte de plus de 60° de l'avant, course accélérée sinon.
+            bool sideOrBack = false;
+            if (key == MannequinAction.Dash)
+            {
+                float f = input.LocalForward, r = input.LocalRight;
+                float sp = Mathf.Sqrt(f * f + r * r);
+                sideOrBack = sp > 0.5f && f < 0.5f * sp;
+            }
+            _timing = MixamoClipMap.For(key, sideOrBack);
+            // Clip ajouté absent du jeu de clips (ancien ClipSet) : ancien mappage.
+            if (_timing.Mode != MixamoPlayback.Locomotion && !HasClip((int)_timing.Clip)) _timing = MixamoClipMap.Fallback(key);
+            _dodging = key == MannequinAction.Dash && _timing.Clip == MixamoClip.Dodge;
             if (_timing.Mode == MixamoPlayback.Locomotion)
             {
                 _locoClip = -1;   // la locomotion choisit son clip à la prochaine mise à jour
@@ -298,9 +310,18 @@ namespace ShonenClash.Game.Visual
             if (moving && f * f + r * r > 0.04f)
             {
                 float ang = Mathf.Atan2(r, f) * Mathf.Rad2Deg;           // 0 = avant, 90 = droite, ±180 = arrière
-                if (ang > 100f) ang -= 180f;                              // arrière : clip à l'envers, corps tourné vers le côté
-                else if (ang < -100f) ang += 180f;
-                target = Mathf.Clamp(ang, -StrafeYawDegrees, StrafeYawDegrees);
+                if (_dodging)
+                {
+                    // Esquive en retrait : le dos du corps visuel est tourné vers le déplacement (60° au plus).
+                    float back = ang > 0f ? ang - 180f : ang + 180f;
+                    target = Mathf.Clamp(back, -60f, 60f);
+                }
+                else
+                {
+                    if (ang > 100f) ang -= 180f;                          // arrière : clip à l'envers, corps tourné vers le côté
+                    else if (ang < -100f) ang += 180f;
+                    target = Mathf.Clamp(ang, -StrafeYawDegrees, StrafeYawDegrees);
+                }
             }
             _yaw += (target - _yaw) * (1f - Mathf.Exp(-(moving ? 10f : 14f) * dt));
             if (Mathf.Abs(_yaw) < 0.05f && target == 0f) _yaw = 0f;
@@ -308,6 +329,8 @@ namespace ShonenClash.Game.Visual
         }
 
         // ------------------------------------------------------------------ mélangeur
+
+        bool HasClip(int clip) => clip >= 0 && clip < MixamoClipSet.ClipCount && _playables[0, clip].IsValid();
 
         int Available(int clip)
         {
@@ -380,7 +403,7 @@ namespace ShonenClash.Game.Visual
             // Lean selon la vitesse locale (lissée) : léger en locomotion (les clips penchent déjà), franc pendant le dash.
             _leanF += (input.LocalForward - _leanF) * (1f - Mathf.Exp(-10f * dt));
             _leanR += (input.LocalRight - _leanR) * (1f - Mathf.Exp(-10f * dt));
-            float leanW = key == MannequinAction.Idle ? LeanDegrees : key == MannequinAction.Dash ? DashLeanDegrees
+            float leanW = key == MannequinAction.Idle ? LeanDegrees : key == MannequinAction.Dash ? (_dodging ? LeanDegrees : DashLeanDegrees)
                 : key == MannequinAction.Guard ? LeanDegrees * 0.4f : 0f;
             if (leanW > 0f)
             {

@@ -13,7 +13,7 @@ pour le `gms_hash`, `POST /api/v1/animations/export`, puis `/api/v1/characters/<
 
 ## Intégration dans le jeu
 
-- **Import** : `Assets/ShonenClash/Editor/CharacterImportSettings.cs` (`AssetPostprocessor`, version 1) règle tout FBX sous
+- **Import** : `Assets/ShonenClash/Editor/CharacterImportSettings.cs` (`AssetPostprocessor`, version 2) règle tout FBX sous
   `Assets/ShonenClash/Characters/` : Humanoid, avatar créé depuis `<Nom>_TPose.fbx` et copié par les `<Nom>@<Clip>.fbx`, matériaux non
   importés, échelle 1, compression optimale, clip nommé d'après le `@`, boucle pour Idle / Walk / Run, racine cuite (tout sur place).
   Incrémenter `Version` après toute modification des règles pour forcer le réimport.
@@ -31,5 +31,17 @@ pour le `gms_hash`, `POST /api/v1/animations/export`, puis `/api/v1/characters/<
   en fin de clip (racine cuite, pas de dérive). Script d'analyse : hors dépôt (parseur FBX binaire en Python, session du 2 novembre 2026).
   Durées : Idle 3,3 s, Walk 1,03, Run 0,63, Punch1 1,97, Punch2 2,17, Kick 2,5, Heavy 1,73, Block 3,43, Hit 1,43, Knockdown 2,8,
   GetUp 8,33, Victory 4,5, Death 4,4.
-- **Défaut de la sélection** : Knockdown finit sur le ventre, GetUp part du dos (fondu de 200 ms en guise de roulade) ; à remplacer par
-  « Getting Up From Stomach » si la capture choque.
+- **Clips ajoutés** : GetUpStomach (8,6 s ; allongé jusqu'à 0,12, appui des mains 0,14–0,23, à genoux 0,40, debout 0,54–0,70)
+  remplace GetUp après le Knockdown ; Dodge (2,23 s ; esquive basse 0–0,30, pas de retrait 0,40–0,75, bassin -35 cm) sert aux dashs
+  latéraux et arrière ; Taunt (1,63 s ; retour en garde à 0,98). Le Knockdown d'origine recule le bassin de 1,7 m et le tourne de 95° :
+  depuis la version 2 de l'import, ses XZ et lacet (et les XZ de Dodge) ne sont plus cuits, la chute se fait au pied de la capsule et
+  GetUpStomach repart du même endroit.
+- **Modèles du roster** (T-pose seule, clips du Y Bot partagés) : goku Remy, vegeta Vanguard, naruto Ninja, gaara Yaku, ichigo
+  Paladin, byakuya Kachujin, luffy Brute (hache masquée), zoro Castle Guard 01, gardien_noyau Exo Gray, ombre_noyau Nightshade.
+  Tailles d'origine très variables (Remy est exporté environ deux fois trop grand) : normalisées à l'exécution (1,8 m, Luffy × 1,1,
+  boss × 1,2). Couleurs : `MixamoPalettes` (look de `CharacterLook`), voir le README des visuels.
+- **Poids** : les T-poses pèsent 5 à 53 Mo à cause des textures incorporées (4 à 26 par modèle), inutilisées. L'import ne crée ni
+  matériaux ni textures (`materialImportMode = None`, `ExtractTextures` jamais appelé) : rien n'entre dans le build, mais le dépôt
+  porte ce poids. Pour alléger plus tard : réexporter depuis Mixamo en « FBX for Unity » **sans peau texturée** (l'API d'export accepte
+  les mêmes paramètres que l'interface ; ou ouvrir le FBX dans Blender, supprimer images et matériaux, réexporter en FBX binaire
+  avec « Path Mode : Copy » désactivé), puis remplacer le fichier en gardant son `.meta` (GUID conservé).

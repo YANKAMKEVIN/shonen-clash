@@ -27,7 +27,7 @@ namespace ShonenClash.EditorTools
     public sealed class CharacterImportSettings : AssetPostprocessor
     {
         /// <summary>Version des règles d'import : à incrémenter pour forcer le réimport après une fusion.</summary>
-        const uint Version = 1;
+        const uint Version = 2;   // 2 : Knockdown / Dodge sans XZ cuit, textures incorporées ignorées
 
         public const string CharactersRoot = "Assets/ShonenClash/Characters/";
         public const string ImportRoot = "Assets/ShonenClash/Characters/Import";
@@ -35,6 +35,9 @@ namespace ShonenClash.EditorTools
 
         /// <summary>Clips joués en boucle.</summary>
         static readonly string[] LoopClips = { "Idle", "Walk", "Run" };
+
+        /// <summary>Clips dont le déplacement XZ de la racine n'est pas cuit dans la pose (chute et esquive sur place).</summary>
+        static readonly string[] FreeRootXZClips = { "Knockdown", "Dodge" };
 
         /// <summary>
         /// Modèles importés → personnages qui les portent. Le Y Bot est associé au héros seulement ; les autres restent en
@@ -91,7 +94,11 @@ namespace ShonenClash.EditorTools
 
             mi.globalScale = 1f;
             mi.useFileScale = true;
+            // Matériaux non importés : les textures incorporées des FBX (jusqu'à 50 Mo) ne deviennent pas des assets du projet
+            // et n'entrent pas dans le build ; ExtractTextures n'est jamais appelé. Le poids reste dans les fichiers sources
+            // (voir docs/tech/assets.md pour les alléger).
             mi.materialImportMode = ModelImporterMaterialImportMode.None;
+            mi.materialLocation = ModelImporterMaterialLocation.InPrefab;
             mi.importCameras = false;
             mi.importLights = false;
             mi.importVisibility = false;
@@ -103,7 +110,7 @@ namespace ShonenClash.EditorTools
             if (!IsAnimationFile(assetPath))
             {
                 mi.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
-                mi.importAnimation = false;
+                mi.importAnimation = false;   // T-pose : aucune prise utile
                 return;
             }
 
@@ -147,12 +154,16 @@ namespace ShonenClash.EditorTools
             c.loopTime = loop;
             c.loopPose = loop;
             c.wrapMode = loop ? WrapMode.Loop : WrapMode.ClampForever;
-            c.lockRootRotation = true;
+            // Racine cuite dans la pose (le clip joue sur place, tel qu'écrit), sauf pour les clips qui déplacent beaucoup le
+            // bassin : Knockdown (recul de 1,7 m et quart de tour) et Dodge (retrait de 35 cm) gardent le corps au pied de la
+            // capsule (XZ, et lacet pour le Knockdown, non cuits : retirés puisque le mouvement racine n'est pas appliqué).
+            bool freeXZ = System.Array.IndexOf(FreeRootXZClips, clipName) >= 0;
+            c.lockRootRotation = clipName != "Knockdown";
             c.keepOriginalOrientation = true;
             c.lockRootHeightY = true;
             c.keepOriginalPositionY = true;
             c.heightFromFeet = false;
-            c.lockRootPositionXZ = true;
+            c.lockRootPositionXZ = !freeXZ;
             c.keepOriginalPositionXZ = true;
             c.mirror = false;
             mi.clipAnimations = new[] { c };

@@ -68,7 +68,9 @@ namespace ShonenClash.Game
             cam.farClipPlane = 300f;
 
             var preview = MannequinPreview.Spawn(BaseMaterial);
-            var mixamoHero = MixamoPreview.SpawnBesideLineup(preview, "kevin", BaseMaterial);
+            // Rangée des modèles Mixamo derrière la ligne de mannequins (un par perso du roster), le héros pour les gros plans.
+            MixamoPreview[] mixamoRoster = MixamoPreview.SpawnRosterRow(preview, BaseMaterial);
+            MixamoPreview mixamoHero = Array.Find(mixamoRoster, m => m.CharacterId == "kevin");
             preview.transform.position = Vector3.zero;
 
             ArenaRoot arena = null;
@@ -79,7 +81,7 @@ namespace ShonenClash.Game
                 yield return null;
                 arena = ArenaBuilder.Build(ArenaTheme.ForId(id), ArenaHalfSize, BaseMaterial);
                 arena.ApplyToCamera(cam);
-                if (mixamoHero != null) MixamoPreview.FrameLineup(cam, preview); else preview.FrameCamera(cam);
+                if (mixamoRoster.Length > 0) MixamoPreview.FrameLineupWithRow(cam, preview); else preview.FrameCamera(cam);
                 yield return new WaitForSecondsRealtime(1.2f);
                 yield return Capture($"{++shot:00}-arene-{id}.png");
                 // Deuxième capture plus tard dans la séquence d'animation.
@@ -115,14 +117,20 @@ namespace ShonenClash.Game
             yield return null;
             arena = ArenaBuilder.Build(ArenaTheme.ForId(ArenaTheme.PontNavireId), ArenaHalfSize, BaseMaterial);
             arena.ApplyToCamera(cam);
-            if (mixamoHero != null) MixamoPreview.FrameLineup(cam, preview); else preview.FrameCamera(cam);
+            if (mixamoRoster.Length > 0) MixamoPreview.FrameLineupWithRow(cam, preview); else preview.FrameCamera(cam);
             foreach (var (label, tag, wait) in LineupHolds)
             {
                 if (!preview.HoldStep(label)) continue;
                 yield return new WaitForSecondsRealtime(wait);
                 yield return Capture($"{++shot:00}-ligne-{tag}.png");
             }
+            // Gros plans Mixamo et bande de timing : le modèle est avancé devant la ligne le temps des captures (dans la rangée,
+            // les mannequins de devant et ses voisins masqueraient la vue).
+            Vector3 front = preview.transform.position + new Vector3(0f, 0f, 6f);
             if (mixamoHero != null)
+            {
+                Vector3 heroHome = mixamoHero.transform.position;
+                mixamoHero.transform.position = front;
                 foreach (var s in MixamoPreview.Shots)
                 {
                     mixamoHero.Hold(s.Action, s.Progress);
@@ -131,12 +139,26 @@ namespace ShonenClash.Game
                     yield return null;
                     yield return Capture($"{++shot:00}-mixamo-{s.Tag}.png");
                 }
-            // Bande de timing des coups Mixamo : de profil, côté du membre qui frappe, progression 0,1 → 0,9. Le héros est
-            // avancé devant la ligne le temps des captures (sinon ses voisins masquent la vue de côté).
+                mixamoHero.Hold(MannequinAction.Idle);
+                mixamoHero.transform.position = heroHome;
+            }
+            // Un gros plan par modèle Mixamo en repos : échelle (1,8 m, Luffy × 1,1, boss × 1,2) et teintes.
+            foreach (var model in mixamoRoster)
+            {
+                Vector3 home = model.transform.position;
+                model.transform.position = front;
+                model.Hold(MannequinAction.Idle);
+                yield return new WaitForSecondsRealtime(0.5f);
+                model.FrameCloseUp(cam, 1.15f);
+                yield return null;
+                yield return Capture($"{++shot:00}-mixamo-modele-{model.CharacterId}.png");
+                model.transform.position = home;
+            }
+            // Bande de timing des coups Mixamo : de profil, côté du membre qui frappe, progression 0,1 → 0,9.
             if (mixamoHero != null)
             {
                 Vector3 home = mixamoHero.transform.position;
-                mixamoHero.transform.position = preview.transform.position + new Vector3(0f, 0f, 6f);
+                mixamoHero.transform.position = front;
                 foreach (var t in MixamoPreview.TimingActions)
                 {
                     mixamoHero.Hold(t.Action, MixamoPreview.TimingProgress(0));

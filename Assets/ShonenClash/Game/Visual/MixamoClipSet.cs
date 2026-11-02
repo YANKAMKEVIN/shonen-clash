@@ -21,6 +21,12 @@ namespace ShonenClash.Game.Visual
         GetUp,
         Victory,
         Death,
+        /// <summary>Relevée depuis le ventre (suite naturelle du Knockdown). Absent → <see cref="GetUp"/>.</summary>
+        GetUpStomach,
+        /// <summary>Esquive de boxe en retrait (dash latéral / arrière). Absent → <see cref="Run"/> accéléré.</summary>
+        Dodge,
+        /// <summary>Provocation de boxe. Absent → première moitié de <see cref="Victory"/>.</summary>
+        Taunt,
     }
 
     /// <summary>
@@ -32,7 +38,7 @@ namespace ShonenClash.Game.Visual
     /// </summary>
     public sealed class MixamoClipSet : ScriptableObject
     {
-        public const int ClipCount = 13;
+        public const int ClipCount = 16;
         /// <summary>Dossier sous <c>Resources</c> : <c>Characters/&lt;id&gt;/</c>.</summary>
         public const string ResourcesFolder = "Characters";
         /// <summary>Nom de l'asset de clips dans le dossier du personnage.</summary>
@@ -44,6 +50,7 @@ namespace ShonenClash.Game.Visual
         public static readonly string[] ClipNames =
         {
             "Idle", "Walk", "Run", "Punch1", "Punch2", "Kick", "Heavy", "Block", "Hit", "Knockdown", "GetUp", "Victory", "Death",
+            "GetUpStomach", "Dodge", "Taunt",
         };
 
         [Tooltip("Prefab du modèle (Animator humanoïde sans contrôleur, SkinnedMeshRenderer).")]
