@@ -28,4 +28,7 @@ MonoBehaviour:
   - {fileID: -203655887218126122, guid: a5e3661f3aa5f413191cd744b8a1a7c6, type: 3}
   - {fileID: -203655887218126122, guid: 270d8b77bd7e149019b232bc51954920, type: 3}
   - {fileID: -203655887218126122, guid: 720a59bfbad4a4a64bc8034aaa4be27a, type: 3}
+  - {fileID: -203655887218126122, guid: 5c3dc3885c06742c8be8218862e6cc8e, type: 3}
+  - {fileID: -203655887218126122, guid: 919254d11f1b947d1bb94e3275a4b3a2, type: 3}
+  - {fileID: -203655887218126122, guid: 6d89d33f79dd34f3c97b0660de56462e, type: 3}
   SourceFolder: Assets/ShonenClash/Characters/Import/luffy
