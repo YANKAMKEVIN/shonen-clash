@@ -40,8 +40,8 @@ pour le `gms_hash`, `POST /api/v1/animations/export`, puis `/api/v1/characters/<
   Paladin, byakuya Kachujin, luffy Brute (hache masquée), zoro Castle Guard 01, gardien_noyau Exo Gray, ombre_noyau Nightshade.
   Tailles d'origine très variables (Remy est exporté environ deux fois trop grand) : normalisées à l'exécution (1,8 m, Luffy × 1,1,
   boss × 1,2). Couleurs : `MixamoPalettes` (look de `CharacterLook`), voir le README des visuels.
-- **Poids** : les T-poses pèsent 5 à 53 Mo à cause des textures incorporées (4 à 26 par modèle), inutilisées. L'import ne crée ni
-  matériaux ni textures (`materialImportMode = None`, `ExtractTextures` jamais appelé) : rien n'entre dans le build, mais le dépôt
-  porte ce poids. Pour alléger plus tard : réexporter depuis Mixamo en « FBX for Unity » **sans peau texturée** (l'API d'export accepte
-  les mêmes paramètres que l'interface ; ou ouvrir le FBX dans Blender, supprimer images et matériaux, réexporter en FBX binaire
-  avec « Path Mode : Copy » désactivé), puis remplacer le fichier en gardant son `.meta` (GUID conservé).
+- **Poids** : les exports Mixamo incorporent des textures (4 à 26 par modèle) que le projet n'utilise pas (`materialImportMode = None`,
+  `ExtractTextures` jamais appelé). `tools/fbx-strip-embedded.py` vide ces blobs (`Video/Content`) dans le FBX binaire sans rien
+  changer d'autre (aller-retour vérifié octet pour octet avec `--check`) : 220 Mo → 32 Mo pour les 27 fichiers, `.meta` et GUID
+  conservés, réimport Unity identique. À lancer sur chaque nouvel export : `python3 -I tools/fbx-strip-embedded.py --in-place <fbx>`.
+  L'historique git garde les versions lourdes (≈220 Mo) tant qu'il n'est pas réécrit.

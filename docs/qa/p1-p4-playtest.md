@@ -90,8 +90,13 @@ avec captures. Ce qui n'a pas pu l'être est listé en fin de document pour les 
   Exo Gray, Nightshade), clips partagés du Y Bot par retarget humanoïde, 3 clips de plus (relevée du ventre, esquive,
   provocation), puis **hybride** : tête, coiffure, visage à expressions et accessoires des mannequins posés sur les os des
   modèles. Aperçu Mac OK (`Logs/preview-hybrid`), autotest vert, A17 à 60 fps avec deux modèles (APK +8 Mo).
-- Reste : vérifier le placement des têtes en mouvement, alléger les FBX (textures incorporées, dépôt +220 Mo),
-  fusion des maillages du Y Bot.
+- 2 nov. (midi), Kevin garde les corps Mixamo. Têtes et accessoires **vérifiés en mouvement** (coup de pied, au sol,
+  combat Mac : `Logs/preview-hybrid/37…41`, `Logs/autotest-hybrid/02-combat.png`) : tout suit les os sans décrochage.
+  **FBX allégés** 220 → 32 Mo (`tools/fbx-strip-embedded.py`, blobs de textures vidés, aller-retour octet pour octet
+  sur les 27 fichiers) : réimport Unity identique (prefabs inchangés), galerie identique (`Logs/preview-strip`),
+  deux autotests Mac verts (0 erreur, 59 fps de moyenne ; creux d'une image aux captures d'écran variables d'un passage
+  à l'autre, déjà présents avant), APK 41,5 Mo. A17 : 4 sets (kevin/goku/vegeta/naruto/gaara), 60 fps de moyenne, 0 erreur, 180–202 Mo.
+- Reste : fusion des maillages du Y Bot ; purge des FBX lourds de l'historique git (force push, à valider par Kevin).
 
 ## iOS (simulateur, vérifié)
 
