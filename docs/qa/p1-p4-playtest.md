@@ -86,8 +86,12 @@ avec captures. Ce qui n'a pas pu l'être est listé en fin de document pour les 
 - Bande de captures de profil (`Logs/preview-mix2/*timing*`) : jab tendu à 0,4 de progression, crochet à 0,5, coup de
   pied tendu à 0,4, coude en avant à 0,5 : le contact visuel coïncide avec la fenêtre active du noyau.
 - Autotest Mac vert avec le héros Mixamo ; Galaxy A17 : 3 sets à 60 fps, mémoire 173–191 Mo, 0 erreur.
-- Reste : un modèle par personnage (VRoid ou autres persos Mixamo), fusion des deux SkinnedMeshRenderer du Y Bot,
-  clip « se relever du ventre ».
+- Suite (2 nov.) : **un modèle Mixamo par personnage** (Remy, Vanguard, Ninja, Yaku, Paladin, Kachujin, Brute, Castle Guard,
+  Exo Gray, Nightshade), clips partagés du Y Bot par retarget humanoïde, 3 clips de plus (relevée du ventre, esquive,
+  provocation), puis **hybride** : tête, coiffure, visage à expressions et accessoires des mannequins posés sur les os des
+  modèles. Aperçu Mac OK (`Logs/preview-hybrid`), autotest vert, A17 à 60 fps avec deux modèles (APK +8 Mo).
+- Reste : vérifier le placement des têtes en mouvement, alléger les FBX (textures incorporées, dépôt +220 Mo),
+  fusion des maillages du Y Bot.
 
 ## iOS (simulateur, vérifié)
 
