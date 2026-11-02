@@ -79,6 +79,16 @@ avec captures. Ce qui n'a pas pu l'être est listé en fin de document pour les 
 - Non vu en jeu : modes Arcade/Survie/Entraînement au doigt (écrans et ponts non couverts par les autotests), musique
   composée à l'oreille (extraits WAV transmis à Kevin), écran de chargement et splash.
 
+## Modèle Mixamo sur le héros (vérifié)
+
+- Y Bot + 13 animations exportés depuis le compte Mixamo de Kevin (voir `docs/tech/assets.md`), import humanoïde
+  automatique, lecture des clips pilotée par les phases du combat (Playables), matériau toon + contour.
+- Bande de captures de profil (`Logs/preview-mix2/*timing*`) : jab tendu à 0,4 de progression, crochet à 0,5, coup de
+  pied tendu à 0,4, coude en avant à 0,5 : le contact visuel coïncide avec la fenêtre active du noyau.
+- Autotest Mac vert avec le héros Mixamo ; Galaxy A17 : 3 sets à 60 fps, mémoire 173–191 Mo, 0 erreur.
+- Reste : un modèle par personnage (VRoid ou autres persos Mixamo), fusion des deux SkinnedMeshRenderer du Y Bot,
+  clip « se relever du ventre ».
+
 ## iOS (simulateur, vérifié)
 
 - `BuildScript.BuildIosSimulator` → projet Xcode `Builds/iOS-sim`, compilé avec `xcodebuild` (SDK simulateur, sans

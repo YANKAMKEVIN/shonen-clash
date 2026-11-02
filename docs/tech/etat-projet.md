@@ -65,7 +65,8 @@ Assets/ShonenClash/
                               FighterSetup, Haptics, CombatPalette, FeelDirector + FeelSettings (hit-stop visuel,
                               secousses, ralenti K.O., plans d'intro/victoire ; FeelSettings.Enabled pour tout couper)
     Hud/                      HudController (miroir pour le slot B, zones sûres), FighterPanel, TouchControls, HudKit
-    Visual/                   mannequin procédural v2 (MannequinRig + Parts + Hair, MannequinFace (7 expressions),
+    Visual/                   Mixamo* (rig humanoïde : MixamoRig, MixamoAnimator, MixamoClipSet/Map, fabrique, aperçu) ;
+                              mannequin procédural v2 (MannequinRig + Parts + Hair, MannequinFace (7 expressions),
                               PoseLibrary, MannequinAnimator, CharacterLook, MannequinPreview)
     Art/                      ToonMaterials, ArenaBuilder/ArenaTheme (5 thèmes), HitVfx, AuraFactory, EnergyBeam
     Audio/                    SfxSynth, SfxBank (25 effets), AudioDirector ; MusicScore/MusicThemes/MusicSynth/MusicDirector
@@ -166,6 +167,7 @@ Clavier sur Mac : WASD/flèches = déplacement, J = attaque (maintenir = coup lo
 - [x] **iOS** : build simulateur fonctionnel (menu + combat), `BuildIosDevice` prêt pour un iPhone.
 - [x] **P4** : PvP local Wi-Fi maison (découverte, lobby, hôte/client, interpolation, revanche, déconnexion) vérifié entre le Mac et l'A17 (RTT 33 ms, scores identiques, revanche OK).
 
+- [x] **Mixamo (2 nov.)** : Y Bot + 13 animations de combat exportés via l'API du site (Kevin connecté dans le navigateur intégré), import humanoïde automatique (`Editor/CharacterImportSettings`), `MixamoAnimator` (Playables, clips pilotés par la progression du noyau), prefab + ClipSet générés sous `Resources/Characters/kevin`, repli mannequin pour les autres. Vérifié Mac + A17 à 60 fps.
 - [x] **Finition 1 (1er nov. nuit)** : mannequins v2 (visages, cheveux, tenues, intro par archétype), modes Arcade (tour des mondes), Survie, Entraînement, difficulté d'histoire, IA Facile/Difficile équilibrées, musique composée, icône + écran de chargement + v0.2.0, arène du final.
 - [x] **Suite (1er nov. soir)** : arcs 2 à 4 et final écrits et jouables (47 nœuds, boss à deux phases, autotest 6 chapitres), compétences du héros à effet réel avec leurs visuels, polish du ressenti (hit-stop, caméra, bannières anime, VFX), musique procédurale, build iOS simulateur.
 
@@ -173,7 +175,7 @@ Clavier sur Mac : WASD/flèches = déplacement, J = attaque (maintenir = coup lo
 
 1. Retours de Kevin au doigt (voir « Non vérifié » dans `docs/qa/p1-p4-playtest.md`) : ressenti tactile, difficulté, lisibilité, PvP entre deux téléphones.
 2. Confirmer ou revoir les décisions prises sans lui (`docs/tech/plan-p1-p4.md` section 1), en particulier mannequins procéduraux vs Mixamo/VRoid.
-3. Ensuite : vrais modèles 3D (Mixamo/VRoid, comptes de Kevin requis) derrière `IFighterAnimator`, équilibrage fin d'après ses retours (IA Difficile/Facile par archétype, XP des arcs 2 à 4), iOS sur un vrai iPhone (`BuildIosDevice` + signature), puis éventuellement vrais rigs (Mixamo/VRoid) derrière `IFighterAnimator`.
+3. Ensuite : un modèle par personnage (Kevin dessine les persos dans VRoid, ou autres persos Mixamo via la même méthode, `docs/tech/assets.md`), la vraie UI (maquettes de Kevin), équilibrage fin d'après ses retours (IA Difficile/Facile par archétype, XP des arcs 2 à 4), iOS sur un vrai iPhone (`BuildIosDevice` + signature), puis éventuellement vrais rigs (Mixamo/VRoid) derrière `IFighterAnimator`.
 
 ## Prompt de reprise (à copier dans une session neuve)
 
