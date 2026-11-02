@@ -131,14 +131,16 @@ namespace ShonenClash.Game.Visual
         /// <param name="outline">Épaisseur du contour toon (0 = aucun).</param>
         /// <param name="baseMaterial">Matériau URP Lit de repli si le shader toon manque.</param>
         /// <param name="allShadows">Vrai = toutes les pièces projettent une ombre.</param>
+        /// <param name="look">Look du personnage : avec <see cref="HybridParts"/>, sa tête (crâne, coiffure, visage), sa tenue de buste
+        /// et de bassin sont posées sur le modèle (<see cref="Kit"/>). Null = modèle seul.</param>
         public static MixamoRig Create(Transform parent, MixamoClipSet set, in MixamoPalette palette, float outline,
-            Material baseMaterial, bool allShadows = false, string name = "Mannequin")
+            Material baseMaterial, bool allShadows = false, MannequinLook look = null, string name = "Mannequin")
         {
             if (set == null || !set.IsUsable) return null;
             var go = new GameObject(name);
             if (parent != null) go.transform.SetParent(parent, false);
             var rig = go.AddComponent<MixamoRig>();
-            if (!rig.Build(set, in palette, outline, baseMaterial, allShadows))
+            if (!rig.Build(set, in palette, outline, baseMaterial, allShadows, look))
             {
                 Destroy(go);
                 return null;
@@ -146,7 +148,19 @@ namespace ShonenClash.Game.Visual
             return rig;
         }
 
-        bool Build(MixamoClipSet set, in MixamoPalette palette, float outline, Material baseMaterial, bool allShadows)
+        /// <summary>Vrai (défaut) : tête, coiffure, visage et accessoires du mannequin posés sur les modèles Mixamo (hybride).</summary>
+        public static bool HybridParts = true;
+        /// <summary>Rayon de la tête anime / rayon mesuré du modèle (tête un peu plus grosse : style anime, couvre la tête d'origine).</summary>
+        public static float KitHeadScale = 1.1f;
+        /// <summary>Échelle de l'os Head du modèle sous la tête anime (la tête d'origine rétrécit à l'intérieur du crâne posé).</summary>
+        public static float ModelHeadShrink = 0.78f;
+        /// <summary>Part de l'avancée du sommet du crâne (os HeadTop_End) reportée sur la tête anime (les os Head Mixamo sont à l'arrière du cou).</summary>
+        public static float KitHeadForward = 0.7f;
+
+        /// <summary>Pièces du mannequin posées sur le modèle (null sans <see cref="HybridParts"/>).</summary>
+        public MannequinRig Kit { get; private set; }
+
+        bool Build(MixamoClipSet set, in MixamoPalette palette, float outline, Material baseMaterial, bool allShadows, MannequinLook look)
         {
             ClipSet = set;
             GameObject model = Instantiate(set.Model, transform, false);
@@ -194,6 +208,21 @@ namespace ShonenClash.Game.Visual
                 string n = _renderers[i].name;
                 if (Has(n, "top") || Has(n, "bottom") || Has(n, "shirt") || Has(n, "pant")) clothed = true;
             }
+            // Hybride : la tête anime remplace cheveux, yeux et cils d'origine (maillages séparés : Remy, Brute, Exo…).
+            bool kit = HybridParts && look != null;
+            if (kit)
+            {
+                for (int i = _renderers.Count - 1; i >= 0; i--)
+                {
+                    Part r = RoleOf(_renderers[i].name, clothed);
+                    if (r != Part.Hair && r != Part.Eyes) continue;
+                    _renderers[i].enabled = false;
+                    _renderers.RemoveAt(i);
+                }
+                if (_renderers.Count == 0) return false;
+            }
+            int roles = 0;
+            bool multiSubmesh = false;
 
             float top = 0f;
             for (int i = 0; i < _renderers.Count; i++)
@@ -209,7 +238,9 @@ namespace ShonenClash.Game.Visual
                         : s == 0 ? main : Part.Joints;
                     mats[s] = MaterialFor(role, in palette, outline, baseMaterial);
                     if (role == Part.Surface || role == Part.Skin) caster = true;
+                    roles |= 1 << (int)role;
                 }
+                if (slots > 1) multiSubmesh = true;
                 smr.sharedMaterials = mats;
                 smr.updateWhenOffscreen = false;
                 smr.skinnedMotionVectors = false;
@@ -230,7 +261,104 @@ namespace ShonenClash.Game.Visual
             if (Mathf.Abs(ModelScale - 1f) > 0.005f) ModelRoot.localScale = new Vector3(ModelScale, ModelScale, ModelScale);
             else ModelScale = 1f;
             Height = RawHeight * ModelScale;
+
+            // Modèle à une seule teinte (un rôle, un matériau) : col et ceinture du mannequin ajoutés, accent émissif.
+            bool singleTint = !multiSubmesh && (roles & (roles - 1)) == 0;
+            if (kit) AttachKit(look, in palette, outline, baseMaterial, singleTint);
             return true;
+        }
+
+        /// <summary>
+        /// Pose les pièces du mannequin sur les os humanoïdes (en pose de liaison, après la mise à l'échelle) :
+        /// tête anime sur <c>Head</c> (rayon = longueur Head → HeadTop_End / 2,06 × <see cref="KitHeadScale"/>, os Head du modèle
+        /// réduit à <see cref="ModelHeadShrink"/>), tenue du buste sur <c>UpperChest</c> (repère placé à l'os <c>Spine</c>, longueur
+        /// du torse calée sur le cou, largeur sur les épaules), tenue du bassin sur <c>Hips</c> (hauteur et largeur des hanches).
+        /// Chaque pivot garde le repère du modèle (Y en haut, Z devant) et une échelle compensée (dimensions en mètres).
+        /// </summary>
+        void AttachKit(MannequinLook look, in MixamoPalette palette, float outline, Material baseMaterial, bool singleTint)
+        {
+            Transform root = transform;
+            Animator anim = Animator;
+            Transform upper = anim.GetBoneTransform(HumanBodyBones.UpperChest);
+            if (upper == null) upper = Chest != null ? Chest : Spine;
+            Transform lua = anim.GetBoneTransform(HumanBodyBones.LeftUpperArm), rua = anim.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            Transform lul = anim.GetBoneTransform(HumanBodyBones.LeftUpperLeg), rul = anim.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+
+            // Tête : longueur os Head → sommet du crâne (os de fin Mixamo « HeadTop_End », sinon proportion du mannequin).
+            Vector3 headL = root.InverseTransformPoint(Head.position);
+            Transform top = FindDescendant(Head, "HeadTop");
+            Vector3 topL = top != null ? root.InverseTransformPoint(top.position) - headL : Vector3.zero;
+            float headLen = topL.y > 0.08f && topL.y < 0.6f ? topL.y : MannequinProportions.HeadRadius * Height * 2.06f;
+            float headR = Mathf.Clamp(headLen / 2.06f * KitHeadScale, 0.05f, 0.18f);
+
+            // Buste : la longueur du torse du mannequin tombe sur le cou du modèle ; carrure d'après l'écart des épaules.
+            Vector3 spineL = root.InverseTransformPoint(Spine.position);
+            Vector3 neckL = root.InverseTransformPoint((Neck != null ? Neck : Head).position);
+            float torsoH = Mathf.Clamp((neckL.y - spineL.y) / MannequinProportions.TorsoLength, 1.2f, 3.2f);
+            float torsoBuild = 1f;
+            if (lua != null && rua != null)
+            {
+                float half = Mathf.Abs(root.InverseTransformPoint(lua.position).x - root.InverseTransformPoint(rua.position).x) * 0.5f;
+                torsoBuild = Mathf.Clamp(half / (MannequinProportions.ShoulderHalfWidth * torsoH), 0.8f, 1.6f);
+            }
+
+            // Bassin : hauteur des hanches, largeur d'après l'écart des cuisses.
+            Vector3 hipsL = root.InverseTransformPoint(Hips.position);
+            float pelvisH = Mathf.Clamp(hipsL.y / MannequinProportions.HipHeight, 1.2f, 3.2f);
+            float pelvisBuild = 1f;
+            if (lul != null && rul != null)
+            {
+                float half = Mathf.Abs(root.InverseTransformPoint(lul.position).x - root.InverseTransformPoint(rul.position).x) * 0.5f;
+                float x = half / (MannequinProportions.HipHalfWidth * pelvisH);
+                pelvisBuild = Mathf.Clamp(2f * x - 1f, 0.8f, 1.6f);
+            }
+
+            var spec = new MannequinRig.KitSpec
+            {
+                Head = true, Torso = true, Pelvis = true,
+                HeadRadius = headR,
+                TorsoHeight = torsoH, TorsoBuild = torsoBuild,
+                PelvisHeight = pelvisH, PelvisBuild = pelvisBuild,
+                ForceTrim = singleTint,
+                AccentGlow = singleTint ? palette.JointsGlow * 1.6f : Color.black,
+            };
+            MannequinLook kitLook = look.Clone();
+            kitLook.Height = Height;
+            // Gabarit toon (contour compris) dont le mannequin copie ses matériaux, comme pour un mannequin entier.
+            Material template = ToonMaterials.Toon(Color.white, null, outline, baseMaterial);
+            ToonMaterials.SetOutlineColor(template, new Color(0.04f, 0.03f, 0.07f, 1f));
+            Kit = MannequinRig.CreateKit(root, kitLook, template != null ? template : baseMaterial, in spec);
+            if (template != null) Destroy(template);
+
+            // Tête d'origine réduite à l'intérieur du crâne posé (l'animation humanoïde n'écrit pas l'échelle des os).
+            Head.localScale = Head.localScale * ModelHeadShrink;
+            Quaternion frame = root.rotation;
+            Place(Kit.KitHead, Head, Head.position + root.TransformVector(new Vector3(0f, 0f, topL.z * KitHeadForward)), frame);
+            Place(Kit.KitTorso, upper, Spine.position, frame);
+            Place(Kit.KitPelvis, Hips, Hips.position, frame);
+        }
+
+        static void Place(Transform pivot, Transform bone, Vector3 worldPos, Quaternion worldRot)
+        {
+            if (pivot == null || bone == null) return;
+            pivot.SetParent(bone, false);
+            pivot.position = worldPos;
+            pivot.rotation = worldRot;
+            float s = Mathf.Abs(bone.lossyScale.y);
+            float k = s > 1e-5f ? 1f / s : 1f;
+            pivot.localScale = new Vector3(k, k, k);
+        }
+
+        static Transform FindDescendant(Transform t, string key)
+        {
+            for (int i = 0; i < t.childCount; i++)
+            {
+                Transform c = t.GetChild(i);
+                if (Has(c.name, key)) return c;
+                Transform r = FindDescendant(c, key);
+                if (r != null) return r;
+            }
+            return null;
         }
 
         Material MaterialFor(Part part, in MixamoPalette palette, float outline, Material baseMaterial)
@@ -290,6 +418,7 @@ namespace ShonenClash.Game.Visual
             amount = Mathf.Clamp01(amount);
             if (amount <= 0f && _lastFlash <= 0f) return;
             _lastFlash = amount;
+            if (Kit != null) Kit.SetFlash(color, amount);
             for (int p = 0; p < PartCount; p++)
             {
                 if (_materials[p] == null) continue;
@@ -318,6 +447,13 @@ namespace ShonenClash.Game.Visual
             _outlineScale = scale;
             for (int p = 0; p < PartCount; p++)
                 if (_outlineBase[p] > 0f) ToonMaterials.SetOutline(_materials[p], _outlineBase[p] * scale);
+            if (Kit != null) Kit.SetOutlineScale(scale);
+        }
+
+        /// <summary>Expression du visage posé (échange de maillage, sans allocation) ; sans effet sans <see cref="Kit"/>.</summary>
+        public void SetExpression(MannequinExpression expression)
+        {
+            if (Kit != null) Kit.SetExpression(expression);
         }
 
         /// <summary>Affiche ou masque le modèle (Renderers seulement ; les accessoires masqués le restent).</summary>
@@ -325,6 +461,11 @@ namespace ShonenClash.Game.Visual
         {
             _visible = visible;
             for (int i = 0; i < _renderers.Count; i++) _renderers[i].enabled = visible;
+            if (Kit != null)
+            {
+                var kitRenderers = Kit.Renderers;
+                for (int i = 0; i < kitRenderers.Count; i++) kitRenderers[i].enabled = visible;
+            }
             if (_blade != null) _blade.enabled = visible && _bladeShown;
         }
 

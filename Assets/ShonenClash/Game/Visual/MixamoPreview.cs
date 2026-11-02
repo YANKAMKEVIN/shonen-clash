@@ -140,6 +140,54 @@ namespace ShonenClash.Game.Visual
             cam.transform.rotation = Quaternion.LookRotation(center - cam.transform.position, Vector3.up);
         }
 
+        /// <summary>Têtes du plan « visages Mixamo » (tête du mannequin posée sur le modèle).</summary>
+        public static readonly string[] DefaultFaceIds = { "kevin", "naruto", "gaara" };
+
+        /// <summary>Trio de modèles côte à côte (0,9 m) pour cadrer les visages posés ; ceux sans tête posée sont ignorés.</summary>
+        public static MixamoPreview[] SpawnFaceTrio(Material baseMaterial, Vector3 position, string[] ids = null)
+        {
+            ids = ids ?? DefaultFaceIds;
+            var list = new System.Collections.Generic.List<MixamoPreview>(ids.Length);
+            float x0 = -(ids.Length - 1) * 0.45f;
+            for (int i = 0; i < ids.Length; i++)
+            {
+                MixamoPreview p = Spawn(ids[i], baseMaterial, position + new Vector3(x0 + i * 0.9f, 0f, 0f));
+                if (p == null) continue;
+                if (p.Rig.Kit == null || p.Rig.Kit.KitHead == null) { Destroy(p.gameObject); continue; }
+                list.Add(p);
+            }
+            return list.ToArray();
+        }
+
+        /// <summary>Cadre de face les têtes posées du trio, légèrement au-dessus.</summary>
+        public static void FrameFaces(Camera cam, MixamoPreview[] trio)
+        {
+            if (cam == null || trio == null || trio.Length == 0) return;
+            Vector3 min = trio[0].Rig.Kit.KitHead.position, max = min;
+            for (int i = 1; i < trio.Length; i++)
+            {
+                min = Vector3.Min(min, trio[i].Rig.Kit.KitHead.position);
+                max = Vector3.Max(max, trio[i].Rig.Kit.KitHead.position);
+            }
+            float r = MannequinProportions.HeadRadius * trio[0].Height;
+            Vector3 center = (min + max) * 0.5f + new Vector3(0f, r * 1.1f, 0f);
+            float width = (max.x - min.x) + r * 5f;
+            float halfH = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float halfW = halfH * Mathf.Max(0.5f, cam.aspect);
+            float dist = Mathf.Max(width * 0.5f / halfW, r * 6f / halfH);
+            cam.transform.position = center + new Vector3(0f, dist * 0.12f, dist);
+            cam.transform.rotation = Quaternion.LookRotation(center - cam.transform.position, Vector3.up);
+        }
+
+        /// <summary>Impose une expression au visage posé (-1 = automatique).</summary>
+        public void SetExpression(int expression)
+        {
+            if (Animator == null) return;
+            Animator.ExpressionOverride = expression;
+            AnimatorInput input = Input();
+            Animator.Apply(in input, 0f);
+        }
+
         /// <summary>Identifiant du personnage affiché.</summary>
         public string CharacterId { get; private set; }
 

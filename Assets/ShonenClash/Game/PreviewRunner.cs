@@ -195,6 +195,21 @@ namespace ShonenClash.Game
                 yield return Capture($"{++shot:00}-visages-{((MannequinExpression)e).ToString().ToLowerInvariant()}.png");
             }
 
+            // Visages Mixamo : tête du mannequin posée sur trois modèles (plus loin derrière, hors du champ des plans précédents).
+            var mixFaces = MixamoPreview.SpawnFaceTrio(BaseMaterial, new Vector3(0f, 0f, -14f));
+            if (mixFaces.Length > 0)
+            {
+                yield return new WaitForSecondsRealtime(0.4f);
+                for (int e = 0; e < MannequinFace.ExpressionCount; e++)
+                {
+                    foreach (var f in mixFaces) f.SetExpression(e);
+                    yield return new WaitForSecondsRealtime(0.2f);
+                    MixamoPreview.FrameFaces(cam, mixFaces);
+                    yield return null;
+                    yield return Capture($"{++shot:00}-visages-mixamo-{((MannequinExpression)e).ToString().ToLowerInvariant()}.png");
+                }
+            }
+
             Debug.Log($"[ShonenClash] Aperçu terminé : {shot} captures dans {OutputDir}");
             yield return new WaitForSecondsRealtime(0.5f);
             Application.Quit(0);

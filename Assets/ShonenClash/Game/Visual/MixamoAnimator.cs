@@ -52,6 +52,12 @@ namespace ShonenClash.Game.Visual
         public float HeadWhipSpeed = 260f;
         public float FlashSeconds = 0.14f;
 
+        [Header("Visage (tête du mannequin posée, MixamoRig.Kit)")]
+        [Tooltip("Expressions et clignements automatiques d'après l'action (mêmes règles que le mannequin).")]
+        public bool AutoFace = true;
+        [Tooltip("Expression imposée (-1 = automatique) : gros plans de l'aperçu.")]
+        public int ExpressionOverride = -1;
+
         public MixamoRig Rig { get; private set; }
         public MannequinAction CurrentAction => _action;
         /// <summary>Clip de l'entrée courante du mélangeur.</summary>
@@ -89,6 +95,7 @@ namespace ShonenClash.Game.Visual
         float _hitAmp, _hitClock, _whip, _whipVel, _tremorClock, _dazeClock;
         float _flashT;
         Color _flashColor = Color.white;
+        float _blinkTimer = 2.5f, _blinkLeft;
 
         /// <summary>Ajoute l'animateur au nœud du rig et construit le graphe (une fois).</summary>
         public static MixamoAnimator Attach(MixamoRig rig)
@@ -182,6 +189,7 @@ namespace ShonenClash.Game.Visual
             UpdateYaw(key, dt);
             _graph.Evaluate(0f);
             ApplyAdditive(in input, key, dt);
+            if (Rig.Kit != null && (AutoFace || ExpressionOverride >= 0)) UpdateFace(in input, key, dt);
         }
 
         // ------------------------------------------------------------------ actions
@@ -391,6 +399,45 @@ namespace ShonenClash.Game.Visual
                 float t = _slots[s].Loop ? _slots[s].Time : Mathf.Min(_slots[s].Time, 0.999f);
                 _playables[s, c].SetTime(t * _lengths[c]);
             }
+        }
+
+        // ------------------------------------------------------------------ visage (tête posée)
+
+        /// <summary>
+        /// Expression du visage posé, mêmes règles que le mannequin (<see cref="MannequinAnimator.ExpressionFor"/> : concentré sur les
+        /// coups, cri sur la frappe lourde et les techniques, grimace sur coup reçu, K.O., sourire de victoire) et clignement sur le
+        /// visage neutre toutes les 2,5 à 4,5 s. Progression : celle du noyau, sinon l'horloge de l'action.
+        /// </summary>
+        void UpdateFace(in AnimatorInput input, MannequinAction key, float dt)
+        {
+            MannequinExpression e;
+            if (ExpressionOverride >= 0) e = (MannequinExpression)ExpressionOverride;
+            else
+            {
+                float t = input.ActionProgress >= 0f ? input.ActionProgress
+                    : _timing.Seconds > 0f ? Mathf.Clamp01(_actionTime / _timing.Seconds)
+                    : _slots[_cur].Time;
+                e = MannequinAnimator.ExpressionFor(key, t);
+                if (e == MannequinExpression.Neutral)
+                {
+                    if (_blinkLeft > 0f)
+                    {
+                        _blinkLeft -= dt;
+                        e = MannequinExpression.Blink;
+                    }
+                    else
+                    {
+                        _blinkTimer -= dt;
+                        if (_blinkTimer <= 0f)
+                        {
+                            _blinkLeft = 0.12f;
+                            _blinkTimer = Random.Range(2.5f, 4.5f);
+                            e = MannequinExpression.Blink;
+                        }
+                    }
+                }
+            }
+            Rig.SetExpression(e);
         }
 
         // ------------------------------------------------------------------ couches additives (après l'évaluation)

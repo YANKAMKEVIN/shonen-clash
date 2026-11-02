@@ -63,7 +63,7 @@ namespace ShonenClash.Game.Visual
             if (set == null) return null;
             // Le jeu de clips peut être celui du Y Bot (UseForAll, id sans modèle) : la palette suit toujours l'id demandé.
             MixamoPalette palette = MixamoPalettes.For(characterId, look);
-            MixamoRig rig = MixamoRig.Create(parent, set, in palette, outlineWidth, baseMaterial, allShadows);
+            MixamoRig rig = MixamoRig.Create(parent, set, in palette, outlineWidth, baseMaterial, allShadows, look);
             if (rig == null) return null;
             if (MixamoAnimator.Attach(rig) == null)
             {

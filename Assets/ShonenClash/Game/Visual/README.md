@@ -273,6 +273,27 @@ Dash = course accélérée partout, Taunt = première moitié de Victory). Tout 
 - Forme libérée : contour épaissi, lame émissive tenue dans le poing droit (`MixamoRig.EnsureReleaseBlade`, préparée à la construction) ;
   forme finale : articulations violet clair plus lumineuses. `FighterController.HandPosition` suit l'os de la main droite.
 
+### Hybride : tête, coiffure, visage et accessoires du mannequin
+
+Les modèles Mixamo n'ont ni visage ni coiffure lisibles (et la moitié n'a qu'un matériau) : avec `MixamoRig.HybridParts` (vrai par
+défaut), `MixamoRig` crée un **kit** (`MannequinRig.CreateKit`, `MixamoMannequinKit.cs`) : un `MannequinRig` partiel, sans corps ni
+membres, dont les pivots sont accrochés aux os humanoïdes en pose de liaison (repère du modèle, échelle compensée en mètres) :
+
+| Pivot du kit | Os | Contenu | Échelle |
+|---|---|---|---|
+| `KitHead` | `Head` (avancé de 70 % du décalage avant de `HeadTop_End`) | crâne anime (peau, oreilles, nez), mèches de la coiffure du look, bandeau (Naruto), chapeau de paille (Luffy), barrettes (Byakuya), gemme + cristal flottant / couronne (boss), visage plat à 7 expressions | rayon = (Head → HeadTop_End) / 2,06 × 1,1 |
+| `KitTorso` | `UpperChest` (origine à l'os `Spine`) | col (liseré), écharpe (Kevin, Byakuya), cape courte (boss), grande lame dans le dos (Ichigo), gourde (Gaara) | torse du mannequin calé sur Spine → Neck, carrure sur l'écart des épaules |
+| `KitPelvis` | `Hips` | ceinture (liseré), ceinture nouée (Goku), trois lames à la hanche (Zoro), fourreau à la hanche (Byakuya, dont la lame est en main sur le mannequin), pans de manteau (Kevin, Gaara) | hauteur et écart des hanches |
+
+- L'os `Head` du modèle est réduit à 0,78 : la tête d'origine reste à l'intérieur du crâne posé. Les maillages de cheveux, yeux et
+  cils d'origine (Remy, Brute, Exo Gray) sont masqués.
+- Coques de buste du mannequin non posées (gilet ouvert, armure, veste) : le modèle porte ses vêtements.
+- Modèle à une seule teinte (un rôle, un matériau : Vanguard, Ninja, Yaku, Paladin, Kachujin, Castle Guard, Nightshade…) : col et
+  ceinture ajoutés d'office, accent émissif à la couleur d'énergie.
+- Expressions : `MixamoAnimator` applique les règles du mannequin (`MannequinAnimator.ExpressionFor` + clignement) au visage posé ;
+  `ExpressionOverride` pour l'aperçu. Flash de coup et contour épaissi de la forme libérée s'appliquent aussi au kit.
+- Budget : 4 Renderers ajoutés au plus (tête, visage, buste, bassin), sous-maillages par matériau ; rien n'est construit en combat.
+
 ### Performance
 
 Y Bot ≈ 55 k triangles en 2 SkinnedMeshRenderer (surface, articulations) : 4 draw calls contour compris (contre ~40 pour un
@@ -285,7 +306,8 @@ matériaux (un par rôle) : ~2 à 14 draw calls. Ombre projetée par la tenue et
 `MixamoPreview.SpawnRosterRow(lineup, material)` place les 11 modèles Mixamo en rangée derrière la ligne de `MannequinPreview`
 (chacun derrière son mannequin, décalé d'une demi-place) ; `FrameLineupWithRow(cam, lineup)` cadre les deux rangées. `PreviewRunner`
 capture ensuite un gros plan en repos par modèle (`NN-mixamo-modele-<id>.png`, modèle avancé devant la ligne) pour vérifier échelle et
-teintes. Pour le héros : `Hold(action, progression)` + `FrameCloseUp(cam)` pour chaque entrée de `MixamoPreview.Shots` (repos, jab / direct / crochet à 40 %, coup de pied à 45 %, coude, garde, coup reçu, au sol, victoire).
+teintes (et les têtes posées). En fin de séquence, `SpawnFaceTrio` (kevin, naruto, gaara) + `FrameFaces` : une capture par
+expression des visages posés (`NN-visages-mixamo-<expression>.png`). Pour le héros : `Hold(action, progression)` + `FrameCloseUp(cam)` pour chaque entrée de `MixamoPreview.Shots` (repos, jab / direct / crochet à 40 %, coup de pied à 45 %, coude, garde, coup reçu, au sol, victoire).
 Le gros plan trois-quarts est pris de face : un coup tendu vers +Z (vers la caméra) y paraît replié. Pour juger le timing,
 **bande de timing** (`PreviewRunner`, captures `NN-mixamo-timing-<coup>-<p>.png`) : `TimingActions` (jab, direct, crochet, coude,
 coup de pied), héros avancé devant la ligne, `FrameProfile(cam, côtéDuMembre)` puis `SetProgress(p)` pour p = 0,1 → 0,9.
@@ -295,7 +317,11 @@ Attendu : membre tendu à 0,4–0,5.
 
 - La relevée depuis le ventre est jouée environ 6 fois plus vite que l'original (4,1 s de clip en 0,7 s, minuteur du contrôleur).
 - Pas de clip de pas chassé ni de marche arrière dédiée : corps tourné vers le déplacement, marche à l'envers.
-- Pas de visage ni de mains animées : expressions et sceaux du mannequin ne s'appliquent pas.
+- Mains non animées (pas de sceaux ni de mains ouvertes).
+- Kit hybride : placement mesuré en pose de liaison, à vérifier sur les gros plans (tête trop avancée ou trop haute : réglages
+  `MixamoRig.KitHeadForward`, `KitHeadScale`, `ModelHeadShrink` ; accessoires de buste qui flottent ou traversent le torse : ils
+  suivent les proportions du mannequin, calées sur le cou, les épaules et les hanches du modèle). Un casque d'origine volumineux
+  (Paladin) peut dépasser du crâne posé.
 - Les rôles par sous-maillage suivent l'ordre des matériaux du FBX, perdu à l'import (matériaux non importés) : à vérifier sur
   les gros plans (gaara, luffy, byakuya) et à corriger dans `MixamoPalettes.SubmeshRolesFor`.
 

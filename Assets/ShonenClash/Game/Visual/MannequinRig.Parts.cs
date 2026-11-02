@@ -26,10 +26,20 @@ namespace ShonenClash.Game.Visual
         void BuildPelvis(MannequinMeshBuilder mb, MannequinLook look, Dims d)
         {
             float H = d.H, bw = d.Bw, bd = d.Bd;
-            int pants = S(MannequinSlot.Pants), acc = S(MannequinSlot.Accent), metal = S(MannequinSlot.Metal);
+            int pants = S(MannequinSlot.Pants);
             mb.AddEllipsoid(new Vector3(0f, 0.004f * H, 0f), new Vector3(0.098f * H * bw, 0.064f * H, 0.068f * H * bd), Id, pants, 12, 6);
             mb.AddEllipsoid(new Vector3(0f, -0.04f * H, 0.004f * H), new Vector3(0.05f * H * bw, 0.04f * H, 0.05f * H * bd), Id, pants, 10, 4);
+            AddPelvisExtras(mb, look, d);
+        }
 
+        /// <summary>
+        /// Tenue autour du bassin, sans le bassin lui-même : ceinture (liseré), ceinture nouée, trois lames, pans de manteau.
+        /// Partagée par le mannequin et par les accessoires posés sur les modèles Mixamo (<see cref="CreateKit"/>).
+        /// </summary>
+        void AddPelvisExtras(MannequinMeshBuilder mb, MannequinLook look, Dims d)
+        {
+            float H = d.H, bw = d.Bw, bd = d.Bd;
+            int acc = S(MannequinSlot.Accent), metal = S(MannequinSlot.Metal);
             float beltY = 0.03f * H, frontZ = 0.073f * H * bd;
             bool sash = look.Has(MannequinAccessory.Sash), blades = look.Has(MannequinAccessory.TripleBlades);
             if (look.Has(MannequinAccessory.Trim) && !sash && !blades)
