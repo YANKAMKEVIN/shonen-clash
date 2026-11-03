@@ -97,6 +97,9 @@ avec captures. Ce qui n'a pas pu l'être est listé en fin de document pour les 
   deux autotests Mac verts (0 erreur, 59 fps de moyenne ; creux d'une image aux captures d'écran variables d'un passage
   à l'autre, déjà présents avant), APK 41,5 Mo. A17 : 4 sets (kevin/goku/vegeta/naruto/gaara), 60 fps de moyenne, 0 erreur, 180–202 Mo.
 - Historique git purgé des FBX lourds (2 nov., force push validé par Kevin). Reste : fusion des maillages du Y Bot.
+- **Goku VRoid** (3 nov.) : modélisé dans VRoid Studio (gi orange, manches bleues, cheveux noirs ébouriffés), importé sous
+  l'id `goku` à la place du Mixamo : galerie (`Logs/preview-goku/44-mixamo-modele-goku.png`), autotest Mac vert (Kevin contre
+  Goku, 3 rounds, 0 erreur, 0 exception). Galaxy A17 : APK 45,6 Mo installé, soak à relancer dès que le téléphone est déverrouillé.
 - **Héros VRoid** (2 nov. soir) : Kevin Hoshino modélisé dans VRoid Studio (style Darui, cheveux blancs façon Ichigo), importé sous
   l'id `kevin` : galerie (`Logs/preview-kevin/43-mixamo-modele-kevin.png`, `13-heros-kevin-*.png`), autotest Mac vert (0 erreur),
   combat capturé (`Logs/autotest-kevin/02-combat.png`), APK 45,1 Mo. Galaxy A17 : 3 sets (Kevin VRoid contre Goku au premier), 60 fps de moyenne, 0 erreur, 181 Mo. Look validé par Kevin.

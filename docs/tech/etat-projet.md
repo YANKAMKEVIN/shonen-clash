@@ -167,6 +167,7 @@ Clavier sur Mac : WASD/flèches = déplacement, J = attaque (maintenir = coup lo
 - [x] **iOS** : build simulateur fonctionnel (menu + combat), `BuildIosDevice` prêt pour un iPhone.
 - [x] **P4** : PvP local Wi-Fi maison (découverte, lobby, hôte/client, interpolation, revanche, déconnexion) vérifié entre le Mac et l'A17 (RTT 33 ms, scores identiques, revanche OK).
 
+- [x] **Goku VRoid (3 nov.)** : deuxième personnage VRoid (`Import/VRoid/goku/`, id `goku`), tenue peinte dans l'éditeur de texture de VRoid Studio ; détails et astuces de pilotage dans `docs/tech/assets.md`.
 - [x] **Chaîne VRoid (2 nov. après-midi)** : `tools/vrm-to-fbx.py` (Blender 5.2 + extension VRM officielle) → FBX + PNG + `_materials.json` (correspondance humanoïde, matériaux) ; import texturé (`CharacterImportSettings`, dossier `Import/VRoid/`), matériaux toon texturés avec découpe alpha (`_Cutoff`) et double face, `ClipSet.Textured`, substitution de modèle `-shonen-model a=b` / `model:a=b`. Vérifiée avec Seed-san (`vroid_seed`) : galerie, autotest Mac vert, A17 3 sets à 60 fps (VRoid contre VRoid). Détails : `docs/tech/assets.md`.
 - [x] **Mixamo roster (2 nov.)** : 11 modèles Mixamo (un par perso et boss), clips partagés, hybride tête/coiffure/visage/accessoires des mannequins sur les modèles (`Game/Visual/MixamoMannequinKit.cs`). FBX allégés de 220 à 32 Mo (`tools/fbx-strip-embedded.py`, textures incorporées vidées) ; têtes et accessoires vérifiés en mouvement. Historique git purgé des versions lourdes (filter-repo + force push validé par Kevin, pack 210 → 22 Mo).
 - [x] **Mixamo (2 nov.)** : Y Bot + 13 animations de combat exportés via l'API du site (Kevin connecté dans le navigateur intégré), import humanoïde automatique (`Editor/CharacterImportSettings`), `MixamoAnimator` (Playables, clips pilotés par la progression du noyau), prefab + ClipSet générés sous `Resources/Characters/kevin`, repli mannequin pour les autres. Vérifié Mac + A17 à 60 fps.
@@ -180,6 +181,9 @@ personnages viendra de vrais modèles, pas d'un retour aux mannequins.
 
 0. **Héros VRoid en place** (2 nov. soir) : Kevin Hoshino modélisé dans VRoid Studio par Claude selon la direction de Kevin (ninja
    à la Darui, cheveux blancs façon Ichigo, iris violets), id `kevin`. **Validé par Kevin** (« Ça me va »). Retouches possibles dans `~/Documents/kevin_hoshino.vroid`. A17 : 3 sets à 60 fps, 0 erreur, 181 Mo (APK 45 Mo installé).
+0b. **Goku VRoid** (3 nov.) : modélisé dans VRoid Studio par Claude (gi orange / manches bleues peints, cheveux noirs ébouriffés,
+   baskets bleues), id `goku`, FBX Mixamo de Goku retiré. Galerie + autotest Mac verts. A17 : APK 45,6 Mo installé, test à faire dès que le téléphone est déverrouillé. Projet retouchable dans
+   `~/Documents/goku.vroid`. Suivants dans l'ordre : Vegeta, Naruto, Gaara, Ichigo, Byakuya, Luffy, Zoro, boss.
 1. **Un vrai modèle par personnage** : la chaîne VRoid est prête (`docs/tech/assets.md`, section VRoid). Il manque les
    personnages eux-mêmes : Kevin les dessine dans VRoid Studio (export VRM), ou fournit des références pour les faire ; ensuite
    `tools/vrm-to-fbx.py` + une ligne dans `CharacterImportSettings.Models` par perso. À prévoir avec de vrais persos : expressions

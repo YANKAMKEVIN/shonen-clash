@@ -73,5 +73,16 @@ Kevin : style ninja à la Darui (peau foncée, carrure, haut gris clair à col m
 bottes) avec des cheveux blancs hérissés façon Ichigo et des iris violets (couleur du Noyau). Importé sous `Import/VRoid/kevin/`,
 id de roster `kevin` (le Y Bot ne sert plus qu'aux clips partagés).
 
+**Goku** (3 nov. 2026) : deuxième perso VRoid, même chaîne (projet `~/Documents/goku.vroid`, export `~/dev/shonen-clash-vrm/goku.vrm`,
+VRM 1.0, 6 matériaux, 43 k triangles, 1,77 m). Base masculine, épaules 0,4 / torse 0,3, coiffure « Overall Hair » ébouriffée noire
+(aucun preset VRoid ne donne les pointes dressées de Goku ; les mèches hérissées viendront d'un modèle dédié ou d'un retravail dans
+l'éditeur de cheveux), yeux noirs. Tenue peinte dans l'éditeur de texture : gilet d'uniforme sur chemise à manches courtes
+(gilet orange F07A14, manches et col bleu 1E3A8A), pantalon kaki repeint en orange et élargi (0,5), baskets bleues ; enregistrés
+comme éléments Custom. Importé sous `Import/VRoid/goku/`, id `goku` ; l'ancien FBX Mixamo `Import/goku/` est supprimé.
+
+Astuces VRoid Studio (pilotage par Claude) : les champs hex se vident avec Fin + Retour arrière, les décimaux prennent la virgule,
+le pinceau ne peint qu'à partir du deuxième mouvement après l'appui (commencer dans la zone de dessin par deux micro-déplacements),
+largeur max 295 ≈ 60 px à l'écran, les bandes se posent tous les 50 px ; « Save as new item » à la fermeture de l'éditeur de texture.
+
 Limites connues : pas d'expressions (blend shapes non importés, visage fixe), matériaux BLEND rendus en découpe nette, pas de
 spring bones (cheveux rigides).

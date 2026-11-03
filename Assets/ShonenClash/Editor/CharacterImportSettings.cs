@@ -49,7 +49,8 @@ namespace ShonenClash.EditorTools
             // source des clips partagés (Import/YBot/YBot@*.fbx) mais n'est plus un personnage.
             ("VRoid/kevin", "kevin", new[] { "kevin" }),
             // Personnages Mixamo de la bibliothèque (T-pose seule : les clips humanoïdes du Y Bot sont partagés).
-            ("goku", "goku", new[] { "goku" }),
+            // Goku : modèle VRoid (~/dev/shonen-clash-vrm/goku.vrm), remplace le Mixamo hybride.
+            ("VRoid/goku", "goku", new[] { "goku" }),
             ("vegeta", "vegeta", new[] { "vegeta" }),
             ("naruto", "naruto", new[] { "naruto" }),
             ("gaara", "gaara", new[] { "gaara" }),

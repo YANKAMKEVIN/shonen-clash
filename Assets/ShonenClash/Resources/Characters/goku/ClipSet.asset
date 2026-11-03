@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c1a0504d3ae1a4768a44ea3a426ebfa0, type: 3}
   m_Name: ClipSet
   m_EditorClassIdentifier: ShonenClash.Game::ShonenClash.Game.Visual.MixamoClipSet
-  Model: {fileID: 3298854435020060694, guid: a24794ba97a614440a6e8a8fd76c3c85, type: 3}
-  Avatar: {fileID: 9000000, guid: 203ed588610d0441394b22ce1986a402, type: 3}
+  Model: {fileID: 4939072893725265701, guid: a24794ba97a614440a6e8a8fd76c3c85, type: 3}
+  Avatar: {fileID: 9000000, guid: 7d945e014acf946a2810ef2f78e96505, type: 3}
   Clips:
   - {fileID: -203655887218126122, guid: 05eedd9f40ffe4e2d80701e41a036333, type: 3}
   - {fileID: -203655887218126122, guid: 6b927cd1563c84a4896d7741bf7c6276, type: 3}
@@ -31,5 +31,5 @@ MonoBehaviour:
   - {fileID: -203655887218126122, guid: 5c3dc3885c06742c8be8218862e6cc8e, type: 3}
   - {fileID: -203655887218126122, guid: 919254d11f1b947d1bb94e3275a4b3a2, type: 3}
   - {fileID: -203655887218126122, guid: 6d89d33f79dd34f3c97b0660de56462e, type: 3}
-  SourceFolder: Assets/ShonenClash/Characters/Import/goku
-  Textured: 0
+  SourceFolder: Assets/ShonenClash/Characters/Import/VRoid/goku
+  Textured: 1
