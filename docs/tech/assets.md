@@ -73,12 +73,26 @@ Kevin : style ninja à la Darui (peau foncée, carrure, haut gris clair à col m
 bottes) avec des cheveux blancs hérissés façon Ichigo et des iris violets (couleur du Noyau). Importé sous `Import/VRoid/kevin/`,
 id de roster `kevin` (le Y Bot ne sert plus qu'aux clips partagés).
 
-**Goku** (3 nov. 2026) : deuxième perso VRoid, même chaîne (projet `~/Documents/goku.vroid`, export `~/dev/shonen-clash-vrm/goku.vrm`,
-VRM 1.0, 6 matériaux, 43 k triangles, 1,77 m). Base masculine, épaules 0,4 / torse 0,3, coiffure « Overall Hair » ébouriffée noire
-(aucun preset VRoid ne donne les pointes dressées de Goku ; les mèches hérissées viendront d'un modèle dédié ou d'un retravail dans
-l'éditeur de cheveux), yeux noirs. Tenue peinte dans l'éditeur de texture : gilet d'uniforme sur chemise à manches courtes
-(gilet orange F07A14, manches et col bleu 1E3A8A), pantalon kaki repeint en orange et élargi (0,5), baskets bleues ; enregistrés
-comme éléments Custom. Importé sous `Import/VRoid/goku/`, id `goku` ; l'ancien FBX Mixamo `Import/goku/` est supprimé.
+**Goku** (3 nov. 2026) : d'abord modélisé par Claude dans VRoid Studio (projet `~/Documents/goku.vroid`, VRM gardé dans
+`~/dev/shonen-clash-vrm/goku_claude_vroid.vrm`), mais Kevin l'a trouvé trop peu ressemblant (pas de pointes, visage générique).
+Remplacé le même jour par le **VRM « Goku [dragon ball] » d'Aluria Casoru sur VRoid Hub**
+(https://hub.vroid.com/en/characters/4878225170159878895/models/8251722306431448087, téléchargé par Kevin depuis son compte
+pixiv ; conditions d'utilisation du modèle : avatar, violence, usage commercial, redistribution et modifications autorisés,
+**attribution requise** : « Aluria Casoru » ; d'après les commentaires c'est une extraction de Dragon Ball Xenoverse, ce qui
+reste cohérent avec le statut de fan game privé). Fichier `~/dev/shonen-clash-vrm/goku_aluria.vrm` (2,6 Mo, VRM 0.0 exporté
+par UniVRM 0.51, 19 k triangles, 21 matériaux, 54 os humanoïdes, T-pose, 2,04 m ramenés à 1,8 m à l'exécution, pas
+d'expressions ni de spring bones). Deux règles génériques ajoutées à `tools/vrm-to-fbx.py` pour ce genre de modèle : les
+faces des matériaux à alpha 0 sont supprimées (ici les cheveux, sourcils et yeux Super Saiyan cachés, 1 440 faces) et un
+facteur de couleur gris identique sur tous les matériaux (ici 0,61) est remis à blanc, sinon le toon du jeu rend le modèle
+sombre. Importé sous `Import/VRoid/goku/` (18 textures), id `goku`.
+
+Pistes repérées le 3 nov. 2026 pour les autres persos (Sketchfab, téléchargeables, rigés, licence CC Attribution déclarée par les
+auteurs, souvent des extractions de jeux : à vérifier au cas par cas, rig humanoïde non garanti) : Vegeta « DBFZ_Vegeta_Broly_Movie »
+(20062020year, 37 k faces), Naruto « Naruto & Sasuke Low Poly + Rig + Texture » (ronildo.facanha, 12 k) ou « Naruto Rigged »
+(rithul.kamesh, 18 k), Gaara (Kacilo, 8,5 k), Ichigo « Shinigami Adventures » (20062020year, 13 k) ou witsanusuperball (5,5 k),
+Byakuya « Byakuya Kuchiki (General) » (Cyrone, 4,6 k), Luffy (nitwit.friends, 12,5 k ; zourte2486, 13,5 k), Zoro (Cyrone, 8,7 k ou
+post-timeskip 21 k). VRoid Hub a aussi des Naruto et Ichigo téléchargeables (à passer en revue). The Models Resource est derrière une
+vérification anti-bot (non consulté).
 
 Astuces VRoid Studio (pilotage par Claude) : les champs hex se vident avec Fin + Retour arrière, les décimaux prennent la virgule,
 le pinceau ne peint qu'à partir du deuxième mouvement après l'appui (commencer dans la zone de dessin par deux micro-déplacements),

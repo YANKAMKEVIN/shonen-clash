@@ -115,10 +115,41 @@ for o in meshes:
         if slot.material is not None and slot.material not in used_materials:
             used_materials.append(slot.material)
 
+# Variantes cachées : certains VRM (ex. extractions de jeux) gardent des maillages alternatifs (cheveux Super Saiyan…)
+# masqués par une couleur de base d'alpha 0. Le toon du jeu ignore cet alpha : on supprime ces faces à la conversion.
+hidden = [m for m in used_materials if base_color_of(m)[1][3] <= 0.001]
+if hidden:
+    import bmesh
+    for o in meshes:
+        idx = {i for i, s in enumerate(o.material_slots) if s.material in hidden}
+        if not idx:
+            continue
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        faces = [f for f in bm.faces if f.material_index in idx]
+        bmesh.ops.delete(bm, geom=faces, context="FACES")
+        bm.to_mesh(o.data)
+        bm.free()
+        print(f"faces masquées supprimées : {len(faces)} dans {o.name} ({', '.join(m.name for m in hidden)})")
+    used_materials = [m for m in used_materials if m not in hidden]
+
+# Facteur d'exposition global : certains exporteurs (UniVRM ancien sur des extractions de jeux) posent le même gris
+# (r = g = b < 1) comme couleur de base sur tous les matériaux texturés ; MToon compense par son éclairage, pas le toon
+# du jeu. On le remet à blanc quand il est identique partout.
+_colors = {tuple(round(c, 3) for c in base_color_of(m)[1][:3]) for m in used_materials if base_color_of(m)[0] is not None}
+grey_factor = None
+if len(_colors) == 1:
+    _c = next(iter(_colors))
+    if _c[0] == _c[1] == _c[2] and 0.2 < _c[0] < 0.999:
+        grey_factor = _c[0]
+        print(f"facteur gris uniforme {grey_factor} remis à 1 sur {len(used_materials)} matériaux")
+
 materials_json = []
 images = {}
 for m in used_materials:
     img, color, alpha, cutoff, double_sided = base_color_of(m)
+    if grey_factor is not None and img is not None:
+        color = [1.0, 1.0, 1.0, color[3]]
     file = None
     if img is not None:
         safe = "".join(ch if ch.isalnum() or ch in "-_." else "_" for ch in img.name)
