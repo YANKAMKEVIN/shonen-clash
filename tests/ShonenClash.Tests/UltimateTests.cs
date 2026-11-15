@@ -93,6 +93,49 @@ namespace ShonenClash.Tests
             Assert.That(m.Winner, Is.EqualTo(0));
         }
 
+        /// <summary>Nombre de ticks entre l'appui sur l'ultime (inclus) et le démarrage de la cinématique.</summary>
+        static int TicksUntilCinematic(TechniqueDef def, float distance)
+        {
+            var dry = Setup(def, distance, out _, out _);
+            dry.Tick(Ult, FighterIntent.None, Dt);
+            int n = 1;
+            while (!dry.CinematicActive && n < Ticks(3f)) { dry.Tick(FighterIntent.None, FighterIntent.None, Dt); n++; }
+            Assert.That(dry.CinematicActive, Is.True, "scénario : l'ultime doit toucher");
+            return n;
+        }
+
+        [Test]
+        public void Ultimate_connecting_on_the_time_up_tick_resolves_before_the_round_is_decided()
+        {
+            var def = UltimateRush(damage: 5000f);
+            int k = TicksUntilCinematic(def, 2f);
+
+            // Le chrono atteint 0 exactement sur le tick où la cinématique démarre.
+            var a = Fighter(0f, 0f);
+            var b = Fighter(0f, 2f);
+            a.Ultimate = def;
+            a.SetUltimateGauge(3f);
+            var m = Fighting(a, b, round: (k - 0.5f) * Dt);
+            a.SetHp(500f);
+            b.SetHp(900f); // B mène aux PV : il gagnerait au temps.
+
+            var events = Run(m, Ult, FighterIntent.None, Dt);
+            for (int i = 1; i < k; i++) { m.Tick(FighterIntent.None, FighterIntent.None, Dt); events.AddRange(m.Events); }
+            Assert.That(m.TimeLeft, Is.EqualTo(0f), "scénario : chrono écoulé sur ce tick");
+            Assert.That(Count(events, MatchEventType.CinematicStarted), Is.EqualTo(1), "scénario : cinématique démarrée sur ce tick");
+            Assert.That(m.Phase, Is.Not.EqualTo(MatchPhase.Finished), "la manche attend la fin de la cinématique");
+
+            Run(m, FighterIntent.None, FighterIntent.None, 5f, events);
+            Assert.That(m.CinematicActive, Is.False);
+            Assert.That(m.Phase, Is.EqualTo(MatchPhase.Finished));
+            Assert.That(Count(events, MatchEventType.RoundFinished), Is.EqualTo(1));
+            Assert.That(b.IsAlive, Is.False, "l'ultime lancé avant le gong compte");
+            Assert.That(m.Winner, Is.EqualTo(0));
+            Assert.That(m.WonByKo, Is.True);
+            foreach (var e in events)
+                if (e.Type == MatchEventType.Killed) Assert.That(e.Target, Is.Not.EqualTo(m.Winner), "le vainqueur ne peut pas être tué");
+        }
+
         [Test]
         public void Ultimate_startup_is_punishable_and_the_gauge_is_lost()
         {

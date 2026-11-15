@@ -365,6 +365,10 @@ namespace ShonenClash.Core
             if (bDead) { Finish(0, false, true); return; }
             if (aDead) { Finish(1, false, true); return; }
 
+            // Un ultime qui a touché avant le gong se résout d'abord : le chrono est gelé pendant la cinématique,
+            // la décision au temps (ou en mort subite) est prise au tick où elle se termine, dégâts compris.
+            if (CinematicActive) return;
+
             float ra = A.View.HpRatio, rb = B.View.HpRatio;
             bool equal = Math.Abs(ra - rb) < 1e-4f;
             if (Phase == MatchPhase.SuddenDeath)
