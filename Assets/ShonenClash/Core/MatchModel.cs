@@ -255,6 +255,20 @@ namespace ShonenClash.Core
             FighterModel owner = Get(CinematicOwner);
             FighterModel victim = Get(1 - CinematicOwner);
             TechniqueDef def = CinematicTechnique;
+
+            // Manche déjà décidée (gong sur le tick où la cinématique a démarré) : l'ultime ne compte plus,
+            // la cinématique se termine sans dégâts pour que le résultat au temps reste stable.
+            if (Phase == MatchPhase.Finished)
+            {
+                owner.CancelCinematicOwner();
+                victim.CancelCinematicVictim();
+                CinematicActive = false;
+                CinematicOwner = -1;
+                CinematicTechnique = null;
+                Emit(MatchEventType.CinematicEnded, owner.Slot, victim.Slot, 0f, victim.Position, def.Id);
+                return;
+            }
+
             Planar delta = victim.Position - owner.Position;
             Planar dir = delta.Magnitude < 1e-4f ? owner.Facing : delta.Normalized;
 
