@@ -834,6 +834,21 @@ namespace ShonenClash.Core
             Enter(FighterState.Neutral);
         }
 
+        /// <summary>Fin de cinématique sans effet (manche déjà décidée) : l'attaquant revient au neutre sans compter l'ultime.</summary>
+        internal void CancelCinematicOwner()
+        {
+            InCinematic = false;
+            Enter(FighterState.Neutral);
+        }
+
+        /// <summary>Fin de cinématique sans dégâts pour la victime : elle sort de l'étourdissement infini.</summary>
+        internal void CancelCinematicVictim()
+        {
+            InCinematic = false;
+            _stunDuration = 0f;
+            if (IsAlive) Enter(FighterState.Neutral);
+        }
+
         /// <summary>
         /// Dégâts de l'ultime en fin de cinématique : imblocables, non dégressifs, mais un ultime ne tue jamais
         /// un combattant qui était à PV pleins (il reste au moins 1 PV). Projette au sol.
