@@ -1,10 +1,12 @@
 using ShonenClash.Core;
+using ShonenClash.Core.Ux;
 using ShonenClash.Game.Audio;
 using ShonenClash.Game.Combat;
 using ShonenClash.Game.Flow;
 using ShonenClash.Game.Ui;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
@@ -23,6 +25,9 @@ namespace ShonenClash.Game
     /// API pour les autres modules : <see cref="ShowBanner"/>, <see cref="ShowHint"/>, <see cref="HideHint"/>,
     /// <see cref="SetControlsVisible"/>, <see cref="ShowCallout"/>, <see cref="Flash"/>, <see cref="ShowUltimateBanner"/>.
     /// Tout le HUD tourne en temps réel (insensible au ralenti et à la pause).
+    ///
+    /// Pause : bouton sous le chrono (objet « Top/Pause », que les modes et le PvP détournent), mais aussi mise en arrière-plan
+    /// de l'application et touche Retour d'Android, selon <see cref="PauseRules"/> (jamais en réseau ni en autotest).
     /// </summary>
     public sealed class HudController : MonoBehaviour
     {
@@ -94,6 +99,7 @@ namespace ShonenClash.Game
         float _controlsAlpha = 1f;
 
         GameObject _pausePanel, _resultPanel;
+        Button _pauseButton;
 
         // Score et chrono reçus de l'hôte (client PvP, simulation locale coupée).
         bool _externalScore;
@@ -177,10 +183,14 @@ namespace ShonenClash.Game
                 _panelB = new FighterPanel(_top, _match.P2, !_mirrored, roundsToWin);
             }
             _timer = HudKit.Text(_top, "Timer", "90", 72, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(300f, 90f), null, true);
-            _fps = HudKit.Text(_top, "Fps", "", 22, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(300f, 28f), new Color(1f, 1f, 1f, 0.55f));
-            Button pause = HudKit.Button(_top, "Pause", "II", 34, new Vector2(0.5f, 1f), new Vector2(0f, -132f), new Vector2(72f, 72f),
+            // Compteur de fps à droite du bouton pause (le bouton occupe désormais toute la place sous le chrono).
+            _fps = HudKit.Text(_top, "Fps", "", 22, TextAnchor.UpperLeft, new Vector2(0.5f, 1f), new Vector2(142f, -152f), new Vector2(160f, 28f), new Color(1f, 1f, 1f, 0.55f));
+            // Bouton pause : 96 px (taille tactile minimale du menu, UiKit.MinTouch), deux barres dessinées.
+            _pauseButton = HudKit.Button(_top, "Pause", string.Empty, 34, new Vector2(0.5f, 1f), new Vector2(0f, -112f), new Vector2(96f, 96f),
                 new Color(0f, 0f, 0f, 0.4f), OnPausePressed, HudKit.Circle);
-            _ = pause;
+            for (int i = 0; i < 2; i++)
+                HudKit.Image(_pauseButton.transform, "Bar" + i, new Color(1f, 1f, 1f, 0.92f), new Vector2(0.5f, 0.5f),
+                    new Vector2(i == 0 ? -11f : 11f, 0f), new Vector2(12f, 38f));
 
             // Messages courts sous le bloc de chaque combattant (côté réglé par PlaceCallouts selon le miroir).
             for (int i = 0; i < 2; i++)
@@ -525,6 +535,7 @@ namespace ShonenClash.Game
                 else UpdateTimer(m.TimeLeft, m.IsLive, m.Phase == MatchPhase.SuddenDeath);
             }
             ApplySafeArea();
+            UpdateBackKey();
             UpdateFps(dt);
             UpdateBanner(dt);
             UpdateCallouts(dt);
@@ -723,6 +734,48 @@ namespace ShonenClash.Game
             _pausePanel.SetActive(true);
         }
 
+        void ResumeFromPause()
+        {
+            if (_pausePanel != null) _pausePanel.SetActive(false);
+            if (_match != null) _match.Pause(false);
+        }
+
+        // Un appel, une notification ou le bouton Accueil ne doivent pas coûter le combat. Hors mobile, perdre le focus de la
+        // fenêtre ne met pas en pause (travail dans l'éditeur, autotest lancé en arrière-plan).
+        void OnApplicationPause(bool paused) { if (paused) HandlePauseTrigger(PauseTrigger.Background); }
+        void OnApplicationFocus(bool focused) { if (!focused && Application.isMobilePlatform) HandlePauseTrigger(PauseTrigger.Background); }
+
+        /// <summary>Touche Retour d'Android (Échap) : ouvre la pause, ferme la confirmation du dessus, ou reprend le combat.</summary>
+        void UpdateBackKey()
+        {
+            // Les modes Arcade, Survie et Entraînement gèrent eux-mêmes cette touche avec leur propre pause (ModeBridge).
+            if (Modes.ModeBridge.Current != null) return;
+            Keyboard kb = Keyboard.current;
+            if (kb != null && kb.escapeKey.wasPressedThisFrame) HandlePauseTrigger(PauseTrigger.BackKey);
+        }
+
+        void HandlePauseTrigger(PauseTrigger trigger)
+        {
+            if (_match == null || _pauseButton == null) return;
+            bool networked = !_match.SimulationEnabled || GameSession.Mode == GameMode.LocalPvpHost || GameSession.Mode == GameMode.LocalPvpClient;
+            FighterController local = _match.LocalFighter;
+            bool human = local != null && local.Source is PlayerIntentSource;
+            switch (PauseRules.Decide(trigger, networked, human, _match.IsFinished, _match.IsPaused, UiModal.HasOpen))
+            {
+                case PauseAction.Open:
+                    // Par le bouton lui-même : la pause propre à un mode (bouton détourné) s'ouvre comme sur un appui.
+                    _pauseButton.onClick.Invoke();
+                    break;
+                case PauseAction.Resume:
+                    // Seulement la pause du HUD : celle d'un mode se ferme par ses propres boutons.
+                    if (_pausePanel != null && _pausePanel.activeSelf) ResumeFromPause();
+                    break;
+                case PauseAction.CloseModal:
+                    UiModal.CloseTop();
+                    break;
+            }
+        }
+
         void BuildPausePanel()
         {
             Image dim = HudKit.StretchImage(_root, "Pause", new Color(0f, 0f, 0f, 0.65f));
@@ -731,7 +784,7 @@ namespace ShonenClash.Game
             Transform p = dim.transform;
             HudKit.Text(p, "Title", "PAUSE", 110, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 230f), new Vector2(1200f, 150f), null, true);
             HudKit.Button(p, "Resume", "REPRENDRE", 44, new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(520f, 120f),
-                new Color(0.95f, 0.35f, 0.15f, 0.95f), () => { _pausePanel.SetActive(false); _match.Pause(false); });
+                new Color(0.95f, 0.35f, 0.15f, 0.95f), ResumeFromPause);
             HudKit.Button(p, "Replay", "REJOUER", 44, new Vector2(0.5f, 0.5f), new Vector2(0f, -90f), new Vector2(520f, 120f),
                 new Color(0.2f, 0.45f, 0.9f, 0.95f), () => _match.Restart());
             HudKit.Button(p, "Menu", "MENU", 44, new Vector2(0.5f, 0.5f), new Vector2(0f, -240f), new Vector2(520f, 120f),
