@@ -27,6 +27,22 @@ namespace ShonenClash.Game.Combat
             float now = Time.unscaledTime;
             if (now - _last < MinInterval) return;
             _last = now;
+            Vibrate(milliseconds);
+        }
+
+        /// <summary>
+        /// Tic très court d'un appui sur un bouton tactile. Ne prend pas la place d'une impulsion de combat : il est ignoré
+        /// juste après l'une d'elles et ne retarde pas la suivante (une nouvelle vibration remplace celle en cours).
+        /// </summary>
+        public static void Tap(int milliseconds)
+        {
+            if (!Enabled) return;
+            if (Time.unscaledTime - _last < MinInterval) return;
+            Vibrate(milliseconds);
+        }
+
+        static void Vibrate(int milliseconds)
+        {
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {

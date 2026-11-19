@@ -38,5 +38,9 @@ namespace ShonenClash.Game.Audio
         Victory,
         Defeat,
         DialogueBlip,
+
+        // Ajouts (toujours à la suite : l'ordre indexe la banque)
+        /// <summary>Appui refusé : technique ou ultime indisponible.</summary>
+        UiDenied,
     }
 }

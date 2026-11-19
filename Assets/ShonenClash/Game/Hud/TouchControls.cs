@@ -1,6 +1,9 @@
 using ShonenClash.Core;
+using ShonenClash.Core.Ux;
+using ShonenClash.Game.Audio;
 using ShonenClash.Game.Combat;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.OnScreen;
 using UnityEngine.UI;
 
@@ -13,6 +16,8 @@ namespace ShonenClash.Game.Ui
     /// Chaque bouton émule un contrôle de la manette virtuelle (chemins de <see cref="PlayerIntentSource"/>).
     /// Taille et écartement × <c>HudController.ButtonScale</c>. Mise à jour sans allocation : les couleurs ne changent
     /// qu'au changement d'état.
+    /// Retour au toucher (<see cref="TouchFeedback"/>) : un bouton enfoncé rétrécit et son liseré s'éclaircit, avec un tic de
+    /// vibration ; une technique ou un ultime indisponible répond par une petite secousse et un son sourd.
     /// </summary>
     public sealed class TouchControls : MonoBehaviour
     {
@@ -22,6 +27,25 @@ namespace ShonenClash.Game.Ui
         static readonly Color Disabled = new Color(0.35f, 0.35f, 0.4f, 0.45f);
         static readonly Color UltiIdle = new Color(0.25f, 0.22f, 0.15f, 0.7f);
         static readonly Color UltiReady = new Color(1f, 0.82f, 0.2f, 0.95f);
+        static readonly Color RimPressed = new Color(1f, 1f, 1f, 0.95f);
+
+        /// <summary>État de toucher d'un bouton : appui en cours, échelle affichée, secousse de refus.</summary>
+        sealed class Pad
+        {
+            public RectTransform Rect;
+            public Image Rim;
+            public Color RimRest;
+            public TouchPress Press;
+            public int DownsSeen;
+            public bool Lit;
+            public float PressScale = 1f;
+            public float PulseScale = 1f;
+            public float ScaleShown = 1f;
+            public float ShakeLeft;
+            public Vector2 Home;
+            public int TechSlot = -1;      // 0..2 : bouton de technique
+            public bool IsUlti;
+        }
 
         sealed class TechButton
         {
@@ -48,6 +72,9 @@ namespace ShonenClash.Game.Ui
         Image _atk, _atkGlow, _ultiGlow;
         float _ultiPulse;
         float _atkGlowShown = -1f;
+        readonly System.Collections.Generic.List<Pad> _pads = new System.Collections.Generic.List<Pad>(7);
+        readonly Pad[] _techPads = new Pad[3];
+        Pad _ultiPad;
 
         public static TouchControls Build(RectTransform parent, FighterController fighter, float scale)
         {
@@ -117,17 +144,36 @@ namespace ShonenClash.Game.Ui
             _ultiGlow = MakeGlow(_ultiBg.transform, ulti);
             var ub = _ultiBg.gameObject.AddComponent<OnScreenButton>();
             ub.controlPath = PlayerIntentSource.UltimatePath;
+            // Le liseré de l'ultime est son anneau de jauge : pas d'éclaircissement, seulement l'enfoncement.
+            _ultiPad = AddPad(_ultiBg, null);
+            _ultiPad.IsUlti = true;
+        }
+
+        /// <summary>Enregistre un bouton pour le retour au toucher (à appeler une fois le bouton placé).</summary>
+        Pad AddPad(Image button, Image rim)
+        {
+            var pad = new Pad
+            {
+                Rect = button.rectTransform,
+                Rim = rim,
+                RimRest = rim != null ? rim.color : Color.white,
+                Press = button.gameObject.AddComponent<TouchPress>(),
+                Home = button.rectTransform.anchoredPosition,
+            };
+            _pads.Add(pad);
+            return pad;
         }
 
         Image MakeButton(RectTransform root, string name, string label, string path, Vector2 center, float size, Color color, int font)
         {
             Image img = HudKit.Image(root, name, color, new Vector2(1f, 0f), center, new Vector2(size, size), HudKit.Circle, new Vector2(0.5f, 0.5f));
             img.raycastTarget = true;
-            HudKit.Image(img.transform, "Rim", new Color(1f, 1f, 1f, 0.35f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), HudKit.Ring);
+            Image rim = HudKit.Image(img.transform, "Rim", new Color(1f, 1f, 1f, 0.35f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), HudKit.Ring);
             float s = size / 160f;
             HudKit.Text(img.transform, "Label", label, Mathf.RoundToInt(font * Mathf.Clamp(s, 0.7f, 1.4f)), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), null, true);
             var b = img.gameObject.AddComponent<OnScreenButton>();
             b.controlPath = path;
+            AddPad(img, rim);
             return img;
         }
 
@@ -136,7 +182,7 @@ namespace ShonenClash.Game.Ui
             var t = new TechButton();
             t.Image = HudKit.Image(root, "T" + (slot + 1), Disabled, new Vector2(1f, 0f), center, new Vector2(size, size), HudKit.Circle, new Vector2(0.5f, 0.5f));
             t.Image.raycastTarget = true;
-            HudKit.Image(t.Image.transform, "Rim", new Color(1f, 1f, 1f, 0.3f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), HudKit.Ring);
+            Image rim = HudKit.Image(t.Image.transform, "Rim", new Color(1f, 1f, 1f, 0.3f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), HudKit.Ring);
             float k = size / 140f;
             t.LetterSize = Mathf.RoundToInt(48 * k);
             t.Letter = HudKit.Text(t.Image.transform, "Letter", "T" + (slot + 1), t.LetterSize, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 10f * k), new Vector2(size, size), null, true);
@@ -144,6 +190,8 @@ namespace ShonenClash.Game.Ui
             var b = t.Image.gameObject.AddComponent<OnScreenButton>();
             b.controlPath = path;
             t.Glow = MakeGlow(t.Image.transform, size);
+            _techPads[slot] = AddPad(t.Image, rim);
+            _techPads[slot].TechSlot = slot;
             return t;
         }
 
@@ -172,13 +220,14 @@ namespace ShonenClash.Game.Ui
                 TechButton t = _tech[i];
                 if (t.Pulse <= 0f) continue;
                 t.Pulse = active ? t.Pulse - dt : 0f;
-                Pulse(t.Image.rectTransform, t.Glow, t.Pulse, FeelSettings.ButtonPulseSeconds, FeelSettings.ButtonPulseScale);
+                _techPads[i].PulseScale = Pulse(t.Glow, t.Pulse, FeelSettings.ButtonPulseSeconds, FeelSettings.ButtonPulseScale);
             }
             if (_ultiPulse > 0f)
             {
                 _ultiPulse = active ? _ultiPulse - dt : 0f;
-                Pulse(_ultiBg.rectTransform, _ultiGlow, _ultiPulse, FeelSettings.UltiPulseSeconds, FeelSettings.UltiPulseScale);
+                _ultiPad.PulseScale = Pulse(_ultiGlow, _ultiPulse, FeelSettings.UltiPulseSeconds, FeelSettings.UltiPulseScale);
             }
+            for (int i = 0; i < _pads.Count; i++) UpdatePad(_pads[i], dt);
 
             float glow = 0f;
             if (active && _fighter.ComboChainOpen)
@@ -190,12 +239,60 @@ namespace ShonenClash.Game.Ui
             }
         }
 
-        static void Pulse(RectTransform button, Image glow, float left, float total, float maxScale)
+        /// <summary>Règle le halo d'une pulsation et renvoie l'échelle correspondante (appliquée par <see cref="UpdatePad"/>).</summary>
+        static float Pulse(Image glow, float left, float total, float maxScale)
         {
             float k = total > 0f ? Mathf.Clamp01(1f - left / total) : 1f;
             float s = left > 0f && FeelSettings.MotionAllowed ? 1f + (maxScale - 1f) * Mathf.Sin(k * Mathf.PI) : 1f;
-            button.localScale = new Vector3(s, s, 1f);
             if (glow != null) glow.canvasRenderer.SetAlpha(left > 0f ? (1f - k) * 0.9f : 0f);
+            return s;
+        }
+
+        /// <summary>
+        /// Retour au toucher d'un bouton : nouvel appui (tic de vibration, ou refus si la technique ou l'ultime est indisponible),
+        /// enfoncement, liseré éclairci, secousse de refus. N'écrit dans le canvas que lorsqu'une valeur change.
+        /// </summary>
+        void UpdatePad(Pad p, float dt)
+        {
+            if (p.Press.Downs != p.DownsSeen)
+            {
+                p.DownsSeen = p.Press.Downs;
+                if (IsDenied(p))
+                {
+                    p.ShakeLeft = TouchFeedback.DeniedSeconds;
+                    AudioDirector.Sfx(SfxId.UiDenied, 0.7f, 0f);
+                }
+                else Haptics.Tap(TouchFeedback.PressHapticMs);
+            }
+
+            bool pressed = p.Press.Pressed;
+            if (pressed != p.Lit)
+            {
+                p.Lit = pressed;
+                if (p.Rim != null) p.Rim.color = pressed ? RimPressed : p.RimRest;
+            }
+
+            p.PressScale = TouchFeedback.StepScale(p.PressScale, pressed, dt);
+            float scale = p.PressScale * p.PulseScale;
+            if (scale != p.ScaleShown)
+            {
+                p.ScaleShown = scale;
+                p.Rect.localScale = new Vector3(scale, scale, 1f);
+            }
+
+            if (p.ShakeLeft > 0f)
+            {
+                p.ShakeLeft -= dt;
+                float x = p.ShakeLeft > 0f && FeelSettings.MotionAllowed ? TouchFeedback.DeniedOffset(TouchFeedback.DeniedSeconds - p.ShakeLeft) : 0f;
+                p.Rect.anchoredPosition = new Vector2(p.Home.x + x, p.Home.y);
+            }
+        }
+
+        /// <summary>Vrai si l'appui ne déclenchera rien : énergie insuffisante pour la technique, jauge d'ultime incomplète.</summary>
+        bool IsDenied(Pad p)
+        {
+            if (p.IsUlti) return _ultiReady == 0;
+            return p.TechSlot >= 0 && _tech[p.TechSlot].Affordable == 0;
         }
 
         void RefreshTech(TechButton t, int slot)
@@ -286,5 +383,21 @@ namespace ShonenClash.Game.Ui
             }
             else _ultiBg.canvasRenderer.SetColor(Color.white);
         }
+    }
+
+    /// <summary>
+    /// Suit l'appui d'un doigt sur un bouton de combat, à côté de l'<c>OnScreenButton</c> du même objet (les deux reçoivent
+    /// les événements de pointeur). Lu chaque frame par <see cref="TouchControls"/>, qui anime le bouton.
+    /// </summary>
+    public sealed class TouchPress : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
+    {
+        /// <summary>Vrai tant qu'un doigt est posé sur le bouton.</summary>
+        public bool Pressed { get; private set; }
+        /// <summary>Nombre d'appuis reçus depuis la création (un changement = un nouvel appui).</summary>
+        public int Downs { get; private set; }
+
+        public void OnPointerDown(PointerEventData e) { Pressed = true; Downs++; }
+        public void OnPointerUp(PointerEventData e) { Pressed = false; }
+        void OnDisable() { Pressed = false; }
     }
 }

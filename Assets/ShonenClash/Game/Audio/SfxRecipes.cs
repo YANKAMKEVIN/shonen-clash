@@ -50,6 +50,7 @@ namespace ShonenClash.Game.Audio
                 case SfxId.Victory: return Victory(seed);
                 case SfxId.Defeat: return Defeat(seed);
                 case SfxId.DialogueBlip: return DialogueBlip(seed);
+                case SfxId.UiDenied: return UiDenied(seed);
                 default: throw new ArgumentOutOfRangeException(nameof(id), id, "Recette manquante");
             }
         }
@@ -287,6 +288,16 @@ namespace ShonenClash.Game.Audio
             SfxSynth.AddTone(b, Wave.Triangle, 740f, 700f, 0f, 0.07f, 0.7f, Adsr.Percussive(0.065f, 0.002f));
             SfxSynth.AddTone(b, Wave.Triangle, 494f, 440f, 0.06f, 0.14f, 0.8f, Adsr.Percussive(0.13f, 0.002f));
             return SfxSynth.Finish(b, 0.6f);
+        }
+
+        /// <summary>Appui refusé : coup sourd et bref, grave, sans attaque brillante (ne se confond pas avec un coup porté).</summary>
+        private static float[] UiDenied(uint seed)
+        {
+            var b = SfxSynth.Alloc(0.14f);
+            SfxSynth.AddTone(b, Wave.Sine, 150f, 95f, 0f, 0.11f, 1f, Adsr.Percussive(0.1f, 0.002f));
+            SfxSynth.AddTone(b, Wave.Triangle, 230f, 180f, 0f, 0.05f, 0.3f, Adsr.Percussive(0.045f, 0.002f));
+            SfxSynth.AddNoise(b, seed, 0f, 0.02f, 0.2f, Adsr.Percussive(0.018f, 0.0005f), 600f, 300f);
+            return SfxSynth.Finish(b, 0.55f);
         }
 
         /// <summary>Niveau supérieur : arpège do-mi-sol-do en triangle, avec octave en sinus et scintillement final.</summary>

@@ -11,8 +11,10 @@
     <Compile Include="../../Assets/ShonenClash/Core/**/*.cs" Link="Core/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Musique procédurale : fichiers purs (sans UnityEngine) de Game/Audio, pour MusicQualityTests (Explicit). -->
+    <!-- Audio procédural : fichiers purs (sans UnityEngine) de Game/Audio, pour MusicQualityTests (Explicit) et SfxRecipesTests. -->
     <Compile Include="../../Assets/ShonenClash/Game/Audio/SfxSynth.cs" Link="Audio/SfxSynth.cs" />
+    <Compile Include="../../Assets/ShonenClash/Game/Audio/SfxId.cs" Link="Audio/SfxId.cs" />
+    <Compile Include="../../Assets/ShonenClash/Game/Audio/SfxRecipes.cs" Link="Audio/SfxRecipes.cs" />
     <Compile Include="../../Assets/ShonenClash/Game/Audio/MusicMotif.cs" Link="Audio/MusicMotif.cs" />
     <Compile Include="../../Assets/ShonenClash/Game/Audio/MusicScore.cs" Link="Audio/MusicScore.cs" />
     <Compile Include="../../Assets/ShonenClash/Game/Audio/MusicThemes.cs" Link="Audio/MusicThemes.cs" />
