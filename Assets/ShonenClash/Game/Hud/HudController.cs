@@ -783,13 +783,37 @@ namespace ShonenClash.Game
             _pausePanel = dim.gameObject;
             Transform p = dim.transform;
             HudKit.Text(p, "Title", "PAUSE", 110, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 230f), new Vector2(1200f, 150f), null, true);
-            HudKit.Button(p, "Resume", "REPRENDRE", 44, new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(520f, 120f),
+            // REPRENDRE, grand et seul ; les deux actions qui abandonnent le combat sont plus petites, à l'écart, et
+            // demandent confirmation (un pouce qui glisse ne coûte pas le combat).
+            HudKit.Button(p, "Resume", "REPRENDRE", 48, new Vector2(0.5f, 0.5f), new Vector2(0f, 70f), new Vector2(620f, 136f),
                 new Color(0.95f, 0.35f, 0.15f, 0.95f), ResumeFromPause);
-            HudKit.Button(p, "Replay", "REJOUER", 44, new Vector2(0.5f, 0.5f), new Vector2(0f, -90f), new Vector2(520f, 120f),
-                new Color(0.2f, 0.45f, 0.9f, 0.95f), () => _match.Restart());
-            HudKit.Button(p, "Menu", "MENU", 44, new Vector2(0.5f, 0.5f), new Vector2(0f, -240f), new Vector2(520f, 120f),
-                new Color(0.25f, 0.25f, 0.3f, 0.95f), () => _match.GoToMenu());
+            HudKit.Button(p, "Replay", "REJOUER", 36, new Vector2(0.5f, 0.5f), new Vector2(-165f, -210f), new Vector2(300f, 104f),
+                new Color(0.2f, 0.3f, 0.5f, 0.95f), () => AskQuit(QuitAction.Restart));
+            HudKit.Button(p, "Menu", "MENU", 36, new Vector2(0.5f, 0.5f), new Vector2(165f, -210f), new Vector2(300f, 104f),
+                new Color(0.25f, 0.25f, 0.3f, 0.95f), () => AskQuit(QuitAction.Menu));
             _pausePanel.transform.SetAsLastSibling();
+        }
+
+        /// <summary>Confirmation avant de rejouer ou de quitter depuis la pause : rappelle le score de manches perdu.</summary>
+        void AskQuit(QuitAction action)
+        {
+            if (_match == null) return;
+            int won = 0, lost = 0;
+            if (_match.Set != null)
+            {
+                bool second = _match.LocalSlot == 1;
+                won = second ? _match.Set.WinsB : _match.Set.WinsA;
+                lost = second ? _match.Set.WinsA : _match.Set.WinsB;
+            }
+            ConfirmText text = QuitConfirm.ForFight(action, won, lost);
+            UiModal.Show(_root, text.Title, text.Body, UiKit.Gold,
+                new UiModalButton("ANNULER", UiKit.Neutral, null),
+                new UiModalButton(text.ConfirmLabel, UiKit.Danger, () =>
+                {
+                    if (_match == null) return;
+                    if (action == QuitAction.Restart) _match.Restart();
+                    else _match.GoToMenu();
+                }));
         }
 
         // ------------------------------------------------------------------ résultat

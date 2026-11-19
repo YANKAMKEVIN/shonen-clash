@@ -19,7 +19,7 @@ namespace ShonenClash.Game.Modes
         ArcadeFight _fight;
 
         protected override string QuitTitle => "QUITTER LA TOURNÉE ?";
-        protected override string QuitBody => "La tournée sera abandonnée\net le score ne sera pas enregistré.";
+        protected override string QuitBody => ShonenClash.Core.Ux.QuitConfirm.ArcadeBody(_run != null ? _run.Wins : 0, _run != null ? _run.TotalScore : 0);
 
         protected override void OnInit()
         {
