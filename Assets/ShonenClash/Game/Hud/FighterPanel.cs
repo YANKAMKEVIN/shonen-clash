@@ -1,4 +1,6 @@
 using ShonenClash.Core;
+using ShonenClash.Core.Ux;
+using ShonenClash.Game.Combat;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,6 +14,7 @@ namespace ShonenClash.Game.Ui
     /// liseré violet clair du portrait en forme finale. Le côté (gauche / droite) est celui de la mise en page, pas forcément celui du slot :
     /// <see cref="SetSide"/> reconstruit le bloc de l'autre côté (miroir PvP, voir <c>HudController.SetLocalSlot</c>).
     /// <see cref="SetScale"/> rétrécit le bloc depuis son coin d'écran quand la largeur disponible est faible (4:3).
+    /// PV critiques (<see cref="LowHealth"/>) : la barre vire au rouge et bat au rythme d'un cœur.
     /// Aucune allocation par frame.
     /// </summary>
     public sealed class FighterPanel
@@ -22,6 +25,7 @@ namespace ShonenClash.Game.Ui
         static readonly Color PipOff = new Color(0f, 0f, 0f, 0.55f);
         static readonly Color PipOn = new Color(1f, 0.8f, 0.2f);
         static readonly Color RimNormal = new Color(0f, 0f, 0f, 0.6f);
+        static readonly Color HpCritical = new Color(1f, 0.16f, 0.12f);
 
         /// <summary>Indicateur d'une forme temporaire : pastille près du nom (lettre + anneau) et barre sous le portrait.</summary>
         sealed class FormIndicator
@@ -56,6 +60,8 @@ namespace ShonenClash.Game.Ui
         float _comboHold;
         bool _ultiFull;
         float _guardAlpha = -1f;
+        bool _critical;
+        Color _hpColor = Color.white;
 
         // Formes du héros : forme libérée (index 0, « É »), buff d'aura (index 1, « A »), liseré de forme finale.
         readonly FormIndicator[] _forms = new FormIndicator[2];
@@ -99,6 +105,7 @@ namespace ShonenClash.Game.Ui
             _ultiFull = false;
             _guardAlpha = -1f;
             _finalShown = -1;
+            _critical = false;
             Build(_parent, _roundsToWin);
             Root.SetSiblingIndex(index);
         }
@@ -135,6 +142,7 @@ namespace ShonenClash.Game.Ui
             float x0 = 138f * sx;
             // PV : traînée claire derrière le remplissage.
             _hp = HudKit.Bar(Root, "HP", anchor, new Vector2(x0, -30f), new Vector2(680f, 36f), ui, !_right);
+            _hpColor = ui;
             _hpTrail = HudKit.Image(_hp.transform.parent, "HP_Trail", new Color(1f, 0.95f, 0.85f, 0.85f), new Vector2(0.5f, 0.5f), Vector2.zero, ((RectTransform)_hp.transform).sizeDelta);
             _hpTrail.type = Image.Type.Filled;
             _hpTrail.fillMethod = Image.FillMethod.Horizontal;
@@ -288,6 +296,20 @@ namespace ShonenClash.Game.Ui
             else if (_trail > hp) _trail = Mathf.MoveTowards(_trail, hp, unscaledDt * (_trail - hp > 0.2f ? 0.6f : 0.35f));
             _hpTrail.fillAmount = _trail;
             _energy.fillAmount = _fighter.EnergyRatio;
+
+            // PV critiques : barre rouge (changement de couleur une seule fois), battement par la couleur du CanvasRenderer.
+            bool critical = LowHealth.IsCritical(_critical, hp);
+            if (critical != _critical)
+            {
+                _critical = critical;
+                _hp.color = critical ? HpCritical : _hpColor;
+                _hp.canvasRenderer.SetColor(Color.white);
+            }
+            if (critical && FeelSettings.MotionAllowed)
+            {
+                float p = 0.62f + 0.38f * LowHealth.BeatShape(Time.unscaledTime / LowHealth.BeatPeriod(hp));
+                _hp.canvasRenderer.SetColor(new Color(p, p, p, 1f));   // sombre au repos, vif à chaque battement
+            }
 
             // Ultime : 3 crans ; tous dorés et pulsants quand la jauge est pleine.
             float g = _fighter.UltimateGauge;

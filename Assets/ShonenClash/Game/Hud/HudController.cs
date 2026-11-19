@@ -101,6 +101,12 @@ namespace ShonenClash.Game
         GameObject _pausePanel, _resultPanel;
         Button _pauseButton;
 
+        // PV critiques du joueur local : voile rouge sur les bords de l'écran et battement de cœur (LowHealth).
+        Image _lowHpVeil;
+        bool _lowHp;
+        float _lowHpPhase;
+        float _lowHpAlpha = -1f;
+
         // Score et chrono reçus de l'hôte (client PvP, simulation locale coupée).
         bool _externalScore;
         float _extTimeLeft;
@@ -154,6 +160,11 @@ namespace ShonenClash.Game
             scaler.matchWidthOrHeight = 1f;
             gameObject.AddComponent<GraphicRaycaster>();
             _root = (RectTransform)transform;
+
+            // Voile des PV critiques : tout au fond du HUD (sous les contrôles et les barres), éteint tant qu'il ne sert pas.
+            _lowHpVeil = HudKit.StretchImage(_root, "LowHpVeil", new Color(0.92f, 0.04f, 0.05f, 1f));
+            _lowHpVeil.sprite = HudKit.Vignette;
+            _lowHpVeil.gameObject.SetActive(false);
 
             // Contrôles tactiles en premier (dessous), dans un canvas imbriqué : leurs rares changements
             // ne reconstruisent pas les barres.
@@ -534,6 +545,7 @@ namespace ShonenClash.Game
                 if (_externalScore) UpdateTimer(_extTimeLeft, _extLive, _extSuddenDeath);
                 else UpdateTimer(m.TimeLeft, m.IsLive, m.Phase == MatchPhase.SuddenDeath);
             }
+            UpdateLowHealth(dt);
             ApplySafeArea();
             UpdateBackKey();
             UpdateFps(dt);
@@ -557,6 +569,42 @@ namespace ShonenClash.Game
             {
                 _timerRed = red;
                 _timer.color = red ? new Color(1f, 0.35f, 0.3f) : Color.white;
+            }
+        }
+
+        /// <summary>
+        /// PV critiques du joueur local : voile rouge sur les bords, qui s'épaissit quand la vie baisse et bat avec le cœur
+        /// (fixe en mouvements réduits), et battement sonore discret. Coupé en pause, en cinématique et une fois le set terminé.
+        /// </summary>
+        void UpdateLowHealth(float dt)
+        {
+            FighterController me = _match != null ? _match.LocalFighter : null;
+            float hp = me != null ? me.HpRatio : 1f;
+            bool critical = me != null && !_match.IsFinished && !_cinematic && LowHealth.IsCritical(_lowHp, hp);
+            if (critical != _lowHp)
+            {
+                _lowHp = critical;
+                _lowHpPhase = 0f;
+                _lowHpAlpha = -1f;
+                _lowHpVeil.gameObject.SetActive(critical);
+                if (critical) AudioDirector.Sfx(SfxId.Heartbeat, 0.5f, 0f);
+            }
+            if (!critical) return;
+
+            if (!_match.IsPaused)
+            {
+                _lowHpPhase += dt / LowHealth.BeatPeriod(hp);
+                if (_lowHpPhase >= 1f)
+                {
+                    _lowHpPhase -= Mathf.Floor(_lowHpPhase);
+                    AudioDirector.Sfx(SfxId.Heartbeat, 0.5f, 0f);
+                }
+            }
+            float alpha = LowHealth.VeilAlpha(hp, FeelSettings.MotionAllowed ? LowHealth.BeatShape(_lowHpPhase) : 0f);
+            if (Mathf.Abs(alpha - _lowHpAlpha) > 0.004f)
+            {
+                _lowHpAlpha = alpha;
+                _lowHpVeil.canvasRenderer.SetAlpha(alpha);
             }
         }
 

@@ -55,6 +55,35 @@ namespace ShonenClash.Game.Ui
             _white = Sprite.Create(_atlas, new Rect(S * 2 + 4, 4, 8, 8), new Vector2(0.5f, 0.5f), 100f);
         }
 
+        static Sprite _vignette;
+        /// <summary>
+        /// Voile des bords de l'écran : blanc, transparent au centre, opaque dans les coins (à teinter et à étirer en plein
+        /// écran). Petite texture lissée par le filtrage bilinéaire.
+        /// </summary>
+        public static Sprite Vignette
+        {
+            get
+            {
+                if (_vignette != null) return _vignette;
+                const int s = 64;
+                var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { name = "HudVignette", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                var px = new Color32[s * s];
+                for (int y = 0; y < s; y++)
+                    for (int x = 0; x < s; x++)
+                    {
+                        float nx = (x + 0.5f) / s * 2f - 1f, ny = (y + 0.5f) / s * 2f - 1f;
+                        // Distance au centre : 0,62 = début du voile, 1,25 = plein (les coins sont à 1,41).
+                        float d = Mathf.Sqrt(nx * nx + ny * ny);
+                        float a = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.62f, 1.25f, d));
+                        px[y * s + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                    }
+                tex.SetPixels32(px);
+                tex.Apply(false, true);
+                _vignette = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 100f);
+                return _vignette;
+            }
+        }
+
         public static RectTransform Rect(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Vector2? pivot = null)
         {
             var go = new GameObject(name, typeof(RectTransform));

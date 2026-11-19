@@ -42,5 +42,7 @@ namespace ShonenClash.Game.Audio
         // Ajouts (toujours à la suite : l'ordre indexe la banque)
         /// <summary>Appui refusé : technique ou ultime indisponible.</summary>
         UiDenied,
+        /// <summary>Battement de cœur des PV critiques.</summary>
+        Heartbeat,
     }
 }
