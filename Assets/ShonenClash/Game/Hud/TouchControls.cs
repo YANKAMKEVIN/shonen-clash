@@ -11,8 +11,10 @@ namespace ShonenClash.Game.Ui
 {
     /// <summary>
     /// Contrôles tactiles (GDD 3.2, paysage) : stick flottant à gauche ; à droite ATK (gros), DASH, GARDE, T1 T2 T3
-    /// (libellé court de la technique effective + coût, grisés si l'énergie manque ; la lame libérée du héros affiche
-    /// « Libérer » puis « Onde » en forme libérée), ULTI (anneau de progression, s'allume plein).
+    /// (pictogramme du type de la technique effective + coût, grisés si l'énergie manque ; la lame libérée du héros change
+    /// de teinte et pulse en forme libérée), ULTI (anneau de progression, s'allume plein).
+    /// Les boutons portent des pictogrammes dessinés par code (<see cref="HudKit.Icon"/>) : poing, éclair, bouclier, étoile,
+    /// et boule, onde ou chevrons selon que la technique est un projectile, une zone ou une ruée.
     /// Chaque bouton émule un contrôle de la manette virtuelle (chemins de <see cref="PlayerIntentSource"/>).
     /// Taille et écartement × <c>HudController.ButtonScale</c> ; <c>HudController.ButtonsOnLeft</c> donne l'image miroir
     /// (boutons à gauche, stick à droite, <see cref="TouchLayout"/>). Mise à jour sans allocation : les couleurs ne changent
@@ -51,8 +53,7 @@ namespace ShonenClash.Game.Ui
         sealed class TechButton
         {
             public Image Image;
-            public Text Letter;            // libellé court de la technique (initiale ou mot)
-            public int LetterSize;         // taille de police d'une initiale
+            public Image Icon;             // pictogramme du type de la technique (projectile, zone, ruée)
             public Text Cost;
             public TechniqueDef Shown;
             public Image Glow;             // halo de disponibilité (ressenti)
@@ -63,8 +64,7 @@ namespace ShonenClash.Game.Ui
 
         FighterController _fighter;
         readonly TechButton[] _tech = new TechButton[3];
-        Image _ultiBg, _ultiFill;
-        Text _ultiLabel;
+        Image _ultiBg, _ultiFill, _ultiIcon;
         int _ultiReady = -1;
         float _ultiShown = -1f;
         Color _energy = Color.white;
@@ -130,10 +130,10 @@ namespace ShonenClash.Game.Ui
 
             // --- Boutons (coin bas droit, ou bas gauche pour gaucher), positions = centre relatif au coin -----
             Vector2 br = Corner;
-            _atk = MakeButton(root, "ATK", "ATK", PlayerIntentSource.AttackPath, At(-330f, 320f, s), 230f * s, AtkColor, 46);
+            _atk = MakeButton(root, "ATK", ActionIcon.Fist, PlayerIntentSource.AttackPath, At(-330f, 320f, s), 230f * s, AtkColor);
             _atkGlow = MakeGlow(_atk.transform, 230f * s);
-            MakeButton(root, "DASH", "DASH", PlayerIntentSource.DashPath, At(-300f, 110f, s), 160f * s, DashColor, 34);
-            MakeButton(root, "GARDE", "GARDE", PlayerIntentSource.GuardPath, At(-490f, 110f, s), 160f * s, GuardColor, 32);
+            MakeButton(root, "DASH", ActionIcon.Bolt, PlayerIntentSource.DashPath, At(-300f, 110f, s), 160f * s, DashColor);
+            MakeButton(root, "GARDE", ActionIcon.Shield, PlayerIntentSource.GuardPath, At(-490f, 110f, s), 160f * s, GuardColor);
             _tech[0] = MakeTech(root, 0, PlayerIntentSource.Technique1Path, At(-380f, 540f, s), 140f * s);
             _tech[1] = MakeTech(root, 1, PlayerIntentSource.Technique2Path, At(-170f, 480f, s), 140f * s);
             _tech[2] = MakeTech(root, 2, PlayerIntentSource.Technique3Path, At(-110f, 300f, s), 140f * s);
@@ -147,7 +147,7 @@ namespace ShonenClash.Game.Ui
             _ultiFill.fillOrigin = (int)Image.Origin360.Top;
             _ultiFill.fillClockwise = true;
             _ultiFill.fillAmount = 0f;
-            _ultiLabel = HudKit.Text(_ultiBg.transform, "Label", "ULTI", Mathf.RoundToInt(34 * s), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(ulti, ulti), new Color(1f, 1f, 1f, 0.55f), true);
+            _ultiIcon = HudKit.Image(_ultiBg.transform, "Icon", new Color(1f, 1f, 1f, 0.55f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(ulti, ulti) * 0.58f, HudKit.Icon(ActionIcon.Star));
             _ultiGlow = MakeGlow(_ultiBg.transform, ulti);
             var ub = _ultiBg.gameObject.AddComponent<OnScreenButton>();
             ub.controlPath = PlayerIntentSource.UltimatePath;
@@ -171,13 +171,12 @@ namespace ShonenClash.Game.Ui
             return pad;
         }
 
-        Image MakeButton(RectTransform root, string name, string label, string path, Vector2 center, float size, Color color, int font)
+        Image MakeButton(RectTransform root, string name, ActionIcon icon, string path, Vector2 center, float size, Color color)
         {
             Image img = HudKit.Image(root, name, color, Corner, center, new Vector2(size, size), HudKit.Circle, new Vector2(0.5f, 0.5f));
             img.raycastTarget = true;
             Image rim = HudKit.Image(img.transform, "Rim", new Color(1f, 1f, 1f, 0.35f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), HudKit.Ring);
-            float s = size / 160f;
-            HudKit.Text(img.transform, "Label", label, Mathf.RoundToInt(font * Mathf.Clamp(s, 0.7f, 1.4f)), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), null, true);
+            HudKit.Image(img.transform, "Icon", new Color(1f, 1f, 1f, 0.96f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size) * 0.56f, HudKit.Icon(icon));
             var b = img.gameObject.AddComponent<OnScreenButton>();
             b.controlPath = path;
             AddPad(img, rim);
@@ -191,9 +190,9 @@ namespace ShonenClash.Game.Ui
             t.Image.raycastTarget = true;
             Image rim = HudKit.Image(t.Image.transform, "Rim", new Color(1f, 1f, 1f, 0.3f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), HudKit.Ring);
             float k = size / 140f;
-            t.LetterSize = Mathf.RoundToInt(48 * k);
-            t.Letter = HudKit.Text(t.Image.transform, "Letter", "T" + (slot + 1), t.LetterSize, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 10f * k), new Vector2(size, size), null, true);
-            t.Cost = HudKit.Text(t.Image.transform, "Cost", "", Mathf.RoundToInt(24 * k), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -34f * k), new Vector2(size, 30f * k), new Color(1f, 1f, 1f, 0.85f), true);
+            t.Icon = HudKit.Image(t.Image.transform, "Icon", Color.white, new Vector2(0.5f, 0.5f), new Vector2(0f, 14f * k), new Vector2(70f, 70f) * k, HudKit.Icon(ActionIcon.Projectile));
+            t.Icon.enabled = false;        // affiché quand une technique est liée (RefreshTech)
+            t.Cost = HudKit.Text(t.Image.transform, "Cost", "", Mathf.RoundToInt(26 * k), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f * k), new Vector2(size, 30f * k), new Color(1f, 1f, 1f, 0.9f), true);
             var b = t.Image.gameObject.AddComponent<OnScreenButton>();
             b.controlPath = path;
             t.Glow = MakeGlow(t.Image.transform, size);
@@ -304,8 +303,8 @@ namespace ShonenClash.Game.Ui
 
         void RefreshTech(TechButton t, int slot)
         {
-            // Technique effective (FighterController.GetTechnique) : la lame libérée du héros passe de « Libérer » (45) à
-            // « Onde » (35) pendant la forme libérée, et inversement. Texte reconstruit seulement quand la technique change.
+            // Technique effective (FighterController.GetTechnique) : la lame libérée du héros passe de la libération (45) à
+            // l'onde (35) pendant la forme libérée, et inversement. Pictogramme et coût refaits seulement quand la technique change.
             TechniqueDef def = _fighter.GetTechnique(slot);
             if (!t.Bound || def != t.Shown)
             {
@@ -313,18 +312,11 @@ namespace ShonenClash.Game.Ui
                 t.Bound = true;
                 t.Shown = def;
                 t.Affordable = -1;
-                if (def == null)
-                {
-                    t.Letter.text = "—";
-                    t.Letter.fontSize = t.LetterSize;
-                    t.Cost.text = string.Empty;
-                }
+                t.Icon.enabled = def != null;
+                if (def == null) t.Cost.text = "—";
                 else
                 {
-                    string label = ShortLabel(def);
-                    t.Letter.text = label;
-                    // Une initiale garde sa grande taille ; un mot est réduit pour tenir dans le bouton.
-                    t.Letter.fontSize = label.Length <= 2 ? t.LetterSize : Mathf.RoundToInt(t.LetterSize * (label.Length <= 5 ? 0.6f : 0.5f));
+                    t.Icon.sprite = HudKit.Icon(IconShapes.ForTechnique(def.Kind));
                     t.Cost.text = HudKit.Number(Mathf.RoundToInt(_fighter.TechniqueCost(slot)));
                 }
                 // Changement de forme (même emplacement, autre technique) : pulsation pour attirer l'œil.
@@ -339,31 +331,7 @@ namespace ShonenClash.Game.Ui
             Color tint = def != null && def.Id == HeroTechniques.ReleasedBlade && _fighter.IsReleased
                 ? Visual.CharacterLook.HeroForms.SpiritBlue : _energy;
             t.Image.color = affordable == 1 ? new Color(tint.r, tint.g, tint.b, 0.8f) : Disabled;
-            t.Letter.color = affordable == 1 ? Color.white : new Color(1f, 1f, 1f, 0.4f);
-        }
-
-        /// <summary>
-        /// Libellé court d'une technique (au plus ~9 caractères) : noms choisis pour les techniques du héros, sinon premier mot du
-        /// nom affiché, abrégé s'il est trop long. Appelé seulement quand la technique d'un bouton change.
-        /// </summary>
-        static string ShortLabel(TechniqueDef def)
-        {
-            if (ReferenceEquals(def, HeroTechniques.BladeRelease)) return "Libérer";
-            switch (def.Id)
-            {
-                case HeroTechniques.ReleasedBlade: return "Onde";
-                case HeroTechniques.CoreShot: return "Tir";
-                case HeroTechniques.CoreStrike: return "Frappe";
-                case HeroTechniques.KiTeleport: return "Téléport";
-                case HeroTechniques.KiAura: return "Aura";
-                case HeroTechniques.NinjaClones: return "Clones";
-                case HeroTechniques.FruitAbility: return "Fruit";
-            }
-            string n = string.IsNullOrEmpty(def.DisplayName) ? def.Id : def.DisplayName;
-            if (string.IsNullOrEmpty(n)) return "T";
-            int space = n.IndexOf(' ');
-            if (space > 0) n = n.Substring(0, space);
-            return n.Length > 9 ? n.Substring(0, 8) + "." : n;
+            t.Icon.color = affordable == 1 ? Color.white : new Color(1f, 1f, 1f, 0.4f);
         }
 
         void RefreshUlti()
@@ -380,7 +348,7 @@ namespace ShonenClash.Game.Ui
                 if (ready == 1 && _ultiReady == 0 && FeelSettings.Active) _ultiPulse = FeelSettings.UltiPulseSeconds;
                 _ultiReady = ready;
                 _ultiBg.color = ready == 1 ? UltiReady : UltiIdle;
-                _ultiLabel.color = ready == 1 ? Color.white : new Color(1f, 1f, 1f, 0.55f);
+                _ultiIcon.color = ready == 1 ? Color.white : new Color(1f, 1f, 1f, 0.55f);
             }
             if (ready == 1)
             {

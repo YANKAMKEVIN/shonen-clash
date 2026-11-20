@@ -21,7 +21,8 @@ namespace ShonenClash.Game.Flow
         static UiChoice _storyDifficulty;
         static UiButton _vibrationTest;
         static RectTransform _previewDisc;
-        static Text _previewText, _previewCaption;
+        static Text _previewCaption;
+        static RectTransform _previewIcon;
 
         public static GameObject Build(RectTransform container)
         {
@@ -146,7 +147,10 @@ namespace ShonenClash.Game.Flow
             _previewDisc = disc.rectTransform;
             _previewDisc.anchorMin = new Vector2(1f, 0.5f); _previewDisc.anchorMax = new Vector2(1f, 0.5f);
             _previewDisc.pivot = new Vector2(1f, 0.5f); _previewDisc.anchoredPosition = new Vector2(-60f, 0f);
-            _previewText = UiKit.Title(disc.transform, "Label", "ATK", 44, Color.white, TextAnchor.MiddleCenter);
+            // Même pictogramme que le bouton d'attaque du combat.
+            Image icon = UiKit.Disc(disc.transform, "Icon", Color.white, PreviewBase * 0.56f);
+            icon.sprite = ShonenClash.Game.Ui.HudKit.Icon(ShonenClash.Core.Ux.ActionIcon.Fist);
+            _previewIcon = icon.rectTransform;
         }
 
         static void ApplyPreview()
@@ -156,7 +160,7 @@ namespace ShonenClash.Game.Flow
             float s = o.ButtonScale;
             float size = PreviewBase * s;
             _previewDisc.sizeDelta = new Vector2(size, size);
-            _previewText.fontSize = Mathf.RoundToInt(44f * s);
+            _previewIcon.sizeDelta = new Vector2(size, size) * 0.56f;
 
             // Le bouton d'aperçu se place du côté où seront les boutons de combat ; la légende prend l'autre côté.
             bool left = o.ButtonsOnLeft;

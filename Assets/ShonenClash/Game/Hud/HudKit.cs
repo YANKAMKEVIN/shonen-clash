@@ -1,3 +1,4 @@
+using ShonenClash.Core.Ux;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -53,6 +54,39 @@ namespace ShonenClash.Game.Ui
             _circle = Sprite.Create(_atlas, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100f);
             _ring = Sprite.Create(_atlas, new Rect(S, 0, S, S), new Vector2(0.5f, 0.5f), 100f);
             _white = Sprite.Create(_atlas, new Rect(S * 2 + 4, 4, 8, 8), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        const int IconSize = 128;
+        static Texture2D _iconTex;
+        static Sprite[] _icons;
+
+        /// <summary>
+        /// Pictogramme blanc d'un bouton de combat (poing, éclair, bouclier, étoile, types de technique), à teinter par
+        /// Image.color. Les formes viennent de <see cref="IconShapes"/> ; tous les pictogrammes partagent une texture
+        /// générée une fois (un seul draw call pour les sept).
+        /// </summary>
+        public static Sprite Icon(ActionIcon icon)
+        {
+            if (_icons == null || _iconTex == null)
+            {
+                int n = IconShapes.Count;
+                _iconTex = new Texture2D(IconSize * n, IconSize, TextureFormat.RGBA32, false)
+                    { name = "HudIcons", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                var px = new Color32[IconSize * n * IconSize];
+                for (int i = 0; i < n; i++)
+                {
+                    byte[] mask = IconShapes.Rasterize((ActionIcon)i, IconSize);
+                    for (int y = 0; y < IconSize; y++)
+                        for (int x = 0; x < IconSize; x++)
+                            px[y * IconSize * n + i * IconSize + x] = new Color32(255, 255, 255, mask[y * IconSize + x]);
+                }
+                _iconTex.SetPixels32(px);
+                _iconTex.Apply(false, true);
+                _icons = new Sprite[n];
+                for (int i = 0; i < n; i++)
+                    _icons[i] = Sprite.Create(_iconTex, new Rect(i * IconSize, 0, IconSize, IconSize), new Vector2(0.5f, 0.5f), 100f);
+            }
+            return _icons[(int)icon];
         }
 
         static Sprite _vignette;
