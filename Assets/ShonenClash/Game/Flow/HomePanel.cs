@@ -1,5 +1,6 @@
 using ShonenClash.Core;
 using ShonenClash.Core.Progression;
+using ShonenClash.Core.Ux;
 using ShonenClash.Game.Art;
 using ShonenClash.Game.Audio;
 using UnityEngine;
@@ -7,10 +8,17 @@ using UnityEngine.UI;
 
 namespace ShonenClash.Game.Flow
 {
-    /// <summary>Écran d'accueil : titre, boutons des modes (dont Arcade et Entraînement côte à côte), carte du profil, version et mention « fan game ».</summary>
+    /// <summary>
+    /// Écran d'accueil : titre, boutons des modes (dont Arcade et Entraînement côte à côte), carte du profil, version et mention « fan game ».
+    /// Guidage (<see cref="HomeGuide"/>) : tant qu'aucun combat n'a été joué, HISTOIRE (qui commence par le tutoriel) passe en
+    /// tête avec l'étiquette « COMMENCER ICI » ; ensuite l'étiquette rappelle le chapitre en cours.
+    /// </summary>
     public static class HomePanel
     {
         static Text _profileText;
+        static UiButton _quick, _versus, _story, _arcade, _training, _pvp, _options;
+        static Image _storyTag;
+        static Text _storyTagText;
 
         public static GameObject Build(RectTransform container)
         {
@@ -33,15 +41,23 @@ namespace ShonenClash.Game.Flow
 
             // Colonne de boutons, à droite.
             RectTransform col = UiKit.Anchored(root, "Buttons", new Vector2(0.58f, 0.08f), new Vector2(0.97f, 0.94f));
-            float y = 0f;
-            y = AddButton(col, "QuickFight", "COMBAT RAPIDE", UiKit.Accent, 54, 140f, y, QuickFight, SfxId.UiConfirm);
-            y = AddButton(col, "VersusAi", "VERSUS IA", UiKit.Neutral, 44, 112f, y, () => MenuShell.ShowPanel(MenuShell.Select), SfxId.UiConfirm);
-            y = AddButton(col, "Story", "HISTOIRE", new Color(0.55f, 0.28f, 0.85f, 1f), 44, 112f, y, () => MenuShell.ShowPanel(MenuShell.Story), SfxId.UiConfirm);
+            _quick = UiKit.Button(col, "QuickFight", "COMBAT RAPIDE", UiKit.Accent, QuickFight, 54, SfxId.UiConfirm);
+            _versus = UiKit.Button(col, "VersusAi", "VERSUS IA", UiKit.Neutral, () => MenuShell.ShowPanel(MenuShell.Select), 44, SfxId.UiConfirm);
+            _story = UiKit.Button(col, "Story", "HISTOIRE", new Color(0.55f, 0.28f, 0.85f, 1f), () => MenuShell.ShowPanel(MenuShell.Story), 44, SfxId.UiConfirm);
             // Modes Arcade (Tour des mondes, Survie) et Entraînement, côte à côte (Game/Modes).
-            AddButton(col, "Arcade", "ARCADE", new Color(0.80f, 0.22f, 0.30f, 1f), 40, 112f, y, () => MenuShell.ShowPanel(Modes.ModeSession.ArcadePanelId), SfxId.UiConfirm, 0f, 0.5f);
-            y = AddButton(col, "Training", "ENTRAÎNEMENT", new Color(0.18f, 0.55f, 0.42f, 1f), 36, 112f, y, () => MenuShell.ShowPanel(Modes.ModeSession.TrainingPanelId), SfxId.UiConfirm, 0.5f, 1f);
-            y = AddButton(col, "LocalPvp", "PVP LOCAL", new Color(0.12f, 0.50f, 0.78f, 1f), 44, 112f, y, () => MenuShell.ShowPanel(MenuShell.LocalPvp), SfxId.UiConfirm);
-            AddButton(col, "Options", "OPTIONS", UiKit.Neutral, 40, 104f, y, () => MenuShell.ShowPanel(MenuShell.Options), SfxId.UiTap);
+            _arcade = UiKit.Button(col, "Arcade", "ARCADE", new Color(0.80f, 0.22f, 0.30f, 1f), () => MenuShell.ShowPanel(Modes.ModeSession.ArcadePanelId), 40, SfxId.UiConfirm);
+            _training = UiKit.Button(col, "Training", "ENTRAÎNEMENT", new Color(0.18f, 0.55f, 0.42f, 1f), () => MenuShell.ShowPanel(Modes.ModeSession.TrainingPanelId), 36, SfxId.UiConfirm);
+            _pvp = UiKit.Button(col, "LocalPvp", "PVP LOCAL", new Color(0.12f, 0.50f, 0.78f, 1f), () => MenuShell.ShowPanel(MenuShell.LocalPvp), 44, SfxId.UiConfirm);
+            _options = UiKit.Button(col, "Options", "OPTIONS", UiKit.Neutral, () => MenuShell.ShowPanel(MenuShell.Options), 40, SfxId.UiTap);
+
+            // Étiquette du bouton HISTOIRE, à cheval sur son bord haut (texte et visibilité réglés par Refresh).
+            _storyTag = UiKit.Panel9(_story.transform, "Tag", UiKit.Gold, false);
+            RectTransform tag = _storyTag.rectTransform;
+            tag.anchorMin = new Vector2(1f, 1f); tag.anchorMax = new Vector2(1f, 1f); tag.pivot = new Vector2(1f, 0.5f);
+            tag.anchoredPosition = new Vector2(-16f, -2f); tag.sizeDelta = new Vector2(340f, 42f);
+            _storyTagText = UiKit.Label(tag, "Text", string.Empty, 24, TextAnchor.MiddleCenter, UiKit.Ink, FontStyle.Bold);
+            Shadow tagShadow = _storyTagText.GetComponent<Shadow>();
+            if (tagShadow != null) tagShadow.enabled = false;   // texte sombre sur fond doré : pas d'ombre
 
             // Pied de page : version et mention.
             Text version = UiKit.Label(root, "Version", "v" + Application.version, 26, TextAnchor.LowerLeft, UiKit.TextDim);
@@ -53,11 +69,30 @@ namespace ShonenClash.Game.Flow
             return root.gameObject;
         }
 
-        /// <summary>Bouton sur une ligne de la colonne ; <paramref name="xMin"/>/<paramref name="xMax"/> : part de la largeur (deux boutons par ligne).</summary>
-        static float AddButton(RectTransform col, string name, string text, Color color, int font, float height, float y, System.Action onClick, SfxId sfx,
-            float xMin = 0f, float xMax = 1f)
+        /// <summary>
+        /// Range la colonne des modes. Le premier bouton est le plus grand : COMBAT RAPIDE d'ordinaire, HISTOIRE pour un
+        /// nouveau joueur (<paramref name="storyFirst"/>), les deux échangeant alors leur place et leur taille.
+        /// </summary>
+        static void LayoutButtons(bool storyFirst)
         {
-            UiButton b = UiKit.Button(col, name, text, color, onClick, font, sfx);
+            if (_quick == null) return;
+            UiButton first = storyFirst ? _story : _quick;
+            UiButton third = storyFirst ? _quick : _story;
+            first.Label.fontSize = 54;
+            third.Label.fontSize = 44;
+            float y = 0f;
+            y = PlaceButton(first, 140f, y);
+            y = PlaceButton(_versus, 112f, y);
+            y = PlaceButton(third, 112f, y);
+            PlaceButton(_arcade, 112f, y, 0f, 0.5f);
+            y = PlaceButton(_training, 112f, y, 0.5f, 1f);
+            y = PlaceButton(_pvp, 112f, y);
+            PlaceButton(_options, 104f, y);
+        }
+
+        /// <summary>Place un bouton sur une ligne de la colonne ; <paramref name="xMin"/>/<paramref name="xMax"/> : part de la largeur (deux boutons par ligne).</summary>
+        static float PlaceButton(UiButton b, float height, float y, float xMin = 0f, float xMax = 1f)
+        {
             RectTransform rt = b.Rect;
             rt.anchorMin = new Vector2(xMin, 1f); rt.anchorMax = new Vector2(xMax, 1f); rt.pivot = new Vector2(0.5f, 1f);
             rt.offsetMin = new Vector2(xMin > 0f ? 9f : 0f, -(y + height)); rt.offsetMax = new Vector2(xMax < 1f ? -9f : 0f, -y);
@@ -77,6 +112,20 @@ namespace ShonenClash.Game.Flow
             PlayerProfile p = MenuBootstrap.Profile;
             string xp = p.Level >= XpCurve.MaxLevel ? "niveau maximal" : "XP " + p.CurrentXp + " / " + p.XpToNextLevel;
             _profileText.text = "HÉROS  -  NIVEAU " + p.Level + "\n" + xp + "\nCombats : " + p.Stats.BattlesPlayed + "   Victoires : " + p.Stats.BattlesWon;
+
+            // Guidage : relu à chaque retour (premier combat joué, chapitre terminé, progression réinitialisée).
+            HomeGuideInfo guide = HomeGuide.For(p);
+            LayoutButtons(guide.StoryFirst);
+            if (_storyTag != null)
+            {
+                bool tagged = guide.StoryTag.Length > 0;
+                _storyTag.gameObject.SetActive(tagged);
+                if (tagged)
+                {
+                    _storyTagText.text = guide.StoryTag;
+                    _storyTag.color = guide.StoryTag == HomeGuide.StartHere ? UiKit.Gold : UiKit.Cyan;
+                }
+            }
             MenuBootstrap.SetBackgroundAccent(UiKit.Accent);
         }
 
