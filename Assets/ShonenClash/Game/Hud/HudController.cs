@@ -60,6 +60,7 @@ namespace ShonenClash.Game
         Text _timer, _fps;
         int _timerShown = -1;
         bool _timerRed;
+        float _timerBeat = -1f;        // temps écoulé depuis le dernier rebond du chrono (< 0 : au repos)
         int _fpsShown = -1;
         float _fpsRefresh;
 
@@ -308,6 +309,12 @@ namespace ShonenClash.Game
             else if (text.StartsWith("MORT SUBITE", System.StringComparison.Ordinal)) accent = new Color(0.9f, 0.1f, 0.25f);
             else if (text.StartsWith("PHASE", System.StringComparison.Ordinal)) accent = new Color(0.72f, 0.3f, 1f);
             else if (text.StartsWith("MANCHE", System.StringComparison.Ordinal)) accent = new Color(1f, 0.8f, 0.22f);
+            else if (text == TimerPulse.AnnounceText)
+            {
+                // Annonce en plein échange : rouge du chrono, simple « pop » sans secousse.
+                slam = false;
+                accent = new Color(1f, 0.35f, 0.3f);
+            }
             else
             {
                 slam = false;
@@ -576,9 +583,22 @@ namespace ShonenClash.Game
             int secs = Mathf.CeilToInt(Mathf.Max(0f, timeLeft));
             if (secs != _timerShown)
             {
-                if (live && secs <= 10 && secs < _timerShown && secs > 0) AudioDirector.Sfx(SfxId.TimerTick, 0.5f, 0f);
+                // Dix dernières secondes : tic sonore et rebond du chiffre à chaque seconde, bandeau au passage des 10 s.
+                if (TimerPulse.ShouldBeat(_timerShown, secs, live))
+                {
+                    AudioDirector.Sfx(SfxId.TimerTick, 0.5f, 0f);
+                    if (FeelSettings.MotionAllowed) _timerBeat = 0f;
+                }
+                if (TimerPulse.ShouldAnnounce(_timerShown, secs, live)) ShowBanner(TimerPulse.AnnounceText, TimerPulse.AnnounceSeconds);
                 _timerShown = secs;
                 _timer.text = HudKit.Number(secs);
+            }
+            if (_timerBeat >= 0f)
+            {
+                _timerBeat += Time.unscaledDeltaTime;
+                float scale = TimerPulse.Scale(_timerBeat);
+                _timer.rectTransform.localScale = new Vector3(scale, scale, 1f);
+                if (_timerBeat >= TimerPulse.BounceSeconds) _timerBeat = -1f;
             }
             bool red = suddenDeath || (live && secs <= 10);
             if (red != _timerRed)
