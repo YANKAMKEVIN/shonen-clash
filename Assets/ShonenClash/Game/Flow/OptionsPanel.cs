@@ -7,8 +7,8 @@ using UnityEngine.UI;
 namespace ShonenClash.Game.Flow
 {
     /// <summary>
-    /// Écran Options : vibration, taille des boutons (avec aperçu), volume des effets, musique, difficulté de l'histoire, fps,
-    /// réinitialisation.
+    /// Écran Options : vibration, taille des boutons et disposition pour gaucher (avec aperçu), volume des effets, musique,
+    /// difficulté de l'histoire, fps, réinitialisation.
     /// Les valeurs sont écrites dans <c>PlayerProfile.Options</c> (sauvegardées par <see cref="MenuBootstrap.SaveProfile"/>)
     /// et recopiées dans <see cref="GameSession"/> / <see cref="AudioDirector"/> par <see cref="MenuBootstrap.ApplyOptions"/>.
     /// </summary>
@@ -16,11 +16,11 @@ namespace ShonenClash.Game.Flow
     {
         const float PreviewBase = 150f;
 
-        static UiToggle _vibration, _fps;
+        static UiToggle _vibration, _fps, _leftHanded;
         static UiSlider _buttonSize, _volume, _music;
         static UiChoice _storyDifficulty;
         static RectTransform _previewDisc;
-        static Text _previewText;
+        static Text _previewText, _previewCaption;
 
         public static GameObject Build(RectTransform container)
         {
@@ -56,6 +56,15 @@ namespace ShonenClash.Game.Flow
                 },
                 MenuBootstrap.SaveProfile);
             StretchFull(_buttonSize.Row);
+
+            _leftHanded = UiKit.Toggle(list.AddItem("LeftHanded", 96f), "Toggle", "BOUTONS À GAUCHE", o.ButtonsOnLeft, v =>
+            {
+                MenuBootstrap.Profile.Options.ButtonsOnLeft = v;
+                MenuBootstrap.ApplyOptions();
+                MenuBootstrap.SaveProfile();
+                ApplyPreview();
+            });
+            StretchFull(_leftHanded.Rect);
 
             BuildPreview(list.AddItem("Preview", 210f));
 
@@ -122,8 +131,7 @@ namespace ShonenClash.Game.Flow
         {
             Image bg = UiKit.Panel9(item, "Preview", UiKit.Panel, true, UiKit.Cyan);
             StretchFull(bg.rectTransform);
-            Text cap = UiKit.Label(bg.transform, "Caption", "APERÇU DES BOUTONS DE COMBAT\n(bouton d'attaque à la taille choisie)", 28, TextAnchor.MiddleLeft, UiKit.TextDim);
-            cap.rectTransform.offsetMin = new Vector2(28f, 0f); cap.rectTransform.offsetMax = new Vector2(-330f, 0f);
+            _previewCaption = UiKit.Label(bg.transform, "Caption", string.Empty, 28, TextAnchor.MiddleLeft, UiKit.TextDim);
 
             Image disc = UiKit.Disc(bg.transform, "Disc", new Color(0.95f, 0.3f, 0.2f, 0.85f), PreviewBase);
             _previewDisc = disc.rectTransform;
@@ -135,10 +143,21 @@ namespace ShonenClash.Game.Flow
         static void ApplyPreview()
         {
             if (_previewDisc == null) return;
-            float s = MenuBootstrap.Profile.Options.ButtonScale;
+            PlayerOptions o = MenuBootstrap.Profile.Options;
+            float s = o.ButtonScale;
             float size = PreviewBase * s;
             _previewDisc.sizeDelta = new Vector2(size, size);
             _previewText.fontSize = Mathf.RoundToInt(44f * s);
+
+            // Le bouton d'aperçu se place du côté où seront les boutons de combat ; la légende prend l'autre côté.
+            bool left = o.ButtonsOnLeft;
+            float x = left ? 0f : 1f;
+            _previewDisc.anchorMin = new Vector2(x, 0.5f); _previewDisc.anchorMax = new Vector2(x, 0.5f);
+            _previewDisc.pivot = new Vector2(x, 0.5f); _previewDisc.anchoredPosition = new Vector2(left ? 60f : -60f, 0f);
+            _previewCaption.text = "APERÇU DES BOUTONS DE COMBAT\n(attaque à la taille choisie, boutons à " + (left ? "gauche" : "droite") + ", stick à " + (left ? "droite" : "gauche") + ")";
+            _previewCaption.alignment = left ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
+            _previewCaption.rectTransform.offsetMin = new Vector2(left ? 330f : 28f, 0f);
+            _previewCaption.rectTransform.offsetMax = new Vector2(left ? -28f : -330f, 0f);
         }
 
         /// <summary>Resynchronise les contrôles avec le profil (après une réinitialisation ou un retour sur l'écran).</summary>
@@ -148,6 +167,7 @@ namespace ShonenClash.Game.Flow
             PlayerOptions o = MenuBootstrap.Profile.Options;
             _vibration.SetValue(o.VibrationEnabled);
             _buttonSize.SetValue(Mathf.Round(o.ButtonScale * 20f), false);
+            if (_leftHanded != null) _leftHanded.SetValue(o.ButtonsOnLeft);
             _volume.SetValue(Mathf.Round(o.SfxVolume * 100f), false);
             _music.SetValue(Mathf.Round(o.MusicVolume * 100f), false);
             if (_storyDifficulty != null) _storyDifficulty.SetValue((int)o.StoryDifficulty);

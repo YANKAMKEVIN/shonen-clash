@@ -33,6 +33,8 @@ namespace ShonenClash.Game
     {
         /// <summary>Taille des boutons tactiles (option du menu), 1 = taille du GDD. Lue à la création du HUD.</summary>
         public static float ButtonScale = 1f;
+        /// <summary>Disposition pour gaucher (option du menu) : boutons à gauche, stick à droite. Lue à la création du HUD.</summary>
+        public static bool ButtonsOnLeft;
         /// <summary>Affiche le compteur d'images par seconde.</summary>
         public static bool ShowFps = true;
         /// <summary>
@@ -187,7 +189,7 @@ namespace ShonenClash.Game
                 touchHolder.gameObject.AddComponent<Canvas>();
                 touchHolder.gameObject.AddComponent<GraphicRaycaster>();
                 _touchGroup = touchHolder.gameObject.AddComponent<CanvasGroup>();
-                _touch = TouchControls.Build(touchHolder, _match.LocalFighter, ButtonScale);
+                _touch = TouchControls.Build(touchHolder, _match.LocalFighter, ButtonScale, ButtonsOnLeft);
             }
 
             // Bannières sous le bloc du haut : le bouton pause et les barres ne sont jamais masqués par une bannière.

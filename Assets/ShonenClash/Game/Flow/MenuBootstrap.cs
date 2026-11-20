@@ -84,12 +84,14 @@ namespace ShonenClash.Game.Flow
         {
             PlayerOptions o = Profile.Options;
             GameSession.ButtonScale = o.ButtonScale;
+            GameSession.ButtonsOnLeft = o.ButtonsOnLeft;
             GameSession.Vibration = o.VibrationEnabled;
             AudioDirector.SfxVolume = o.SfxVolume;
             MusicDirector.Volume = o.MusicVolume;
             MusicDirector.Enabled = o.MusicVolume > 0.001f;
             // Relais vers l'arène (le HUD et les vibrations lisent ces réglages statiques).
             HudController.ButtonScale = o.ButtonScale;
+            HudController.ButtonsOnLeft = o.ButtonsOnLeft;
             HudController.ShowFps = GameSession.ShowFps;
             ShonenClash.Game.Combat.Haptics.Enabled = o.VibrationEnabled;
         }

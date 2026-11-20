@@ -14,7 +14,8 @@ namespace ShonenClash.Game.Ui
     /// (libellé court de la technique effective + coût, grisés si l'énergie manque ; la lame libérée du héros affiche
     /// « Libérer » puis « Onde » en forme libérée), ULTI (anneau de progression, s'allume plein).
     /// Chaque bouton émule un contrôle de la manette virtuelle (chemins de <see cref="PlayerIntentSource"/>).
-    /// Taille et écartement × <c>HudController.ButtonScale</c>. Mise à jour sans allocation : les couleurs ne changent
+    /// Taille et écartement × <c>HudController.ButtonScale</c> ; <c>HudController.ButtonsOnLeft</c> donne l'image miroir
+    /// (boutons à gauche, stick à droite, <see cref="TouchLayout"/>). Mise à jour sans allocation : les couleurs ne changent
     /// qu'au changement d'état.
     /// Retour au toucher (<see cref="TouchFeedback"/>) : un bouton enfoncé rétrécit et son liseré s'éclaircit, avec un tic de
     /// vibration ; une technique ou un ultime indisponible répond par une petite secousse et un son sourd.
@@ -75,13 +76,19 @@ namespace ShonenClash.Game.Ui
         readonly System.Collections.Generic.List<Pad> _pads = new System.Collections.Generic.List<Pad>(7);
         readonly Pad[] _techPads = new Pad[3];
         Pad _ultiPad;
+        bool _left;                    // disposition pour gaucher : boutons à gauche, stick à droite
 
-        public static TouchControls Build(RectTransform parent, FighterController fighter, float scale)
+        /// <summary>Coin d'écran de la grappe de boutons et position d'un bouton depuis ce coin (référence : droitier).</summary>
+        Vector2 Corner => new Vector2(TouchLayout.ButtonAnchorX(_left), 0f);
+        Vector2 At(float x, float y, float s) => new Vector2(TouchLayout.ButtonX(x, _left), y) * s;
+
+        public static TouchControls Build(RectTransform parent, FighterController fighter, float scale, bool buttonsOnLeft = false)
         {
             var root = HudKit.Stretch(parent, "Touch");
             var tc = root.gameObject.AddComponent<TouchControls>();
             tc._fighter = fighter;
             tc._energy = fighter != null ? fighter.UiColor : Color.white;
+            tc._left = buttonsOnLeft;
             tc.Create(root, Mathf.Clamp(scale, 0.6f, 1.4f));   // au-delà de 1,4 le bouton T1 monterait sur le bloc de PV
             return tc;
         }
@@ -96,10 +103,10 @@ namespace ShonenClash.Game.Ui
 
         void Create(RectTransform root, float s)
         {
-            // --- Stick flottant : zone gauche de l'écran ---------------------------
+            // --- Stick flottant : zone gauche de l'écran (droite en disposition pour gaucher) ---
             var zone = HudKit.Rect(root, "StickZone", Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
-            zone.anchorMin = Vector2.zero;
-            zone.anchorMax = new Vector2(0.42f, 0.78f);
+            zone.anchorMin = new Vector2(TouchLayout.StickZoneMinX(_left), 0f);
+            zone.anchorMax = new Vector2(TouchLayout.StickZoneMaxX(_left), TouchLayout.StickZoneHeight);
             zone.offsetMin = Vector2.zero;
             zone.offsetMax = Vector2.zero;
             var hit = zone.gameObject.AddComponent<Image>();
@@ -108,8 +115,8 @@ namespace ShonenClash.Game.Ui
             hit.color = new Color(1f, 1f, 1f, 0f);
             hit.raycastTarget = true;
 
-            Vector2 rest = new Vector2(250f, 230f) * s;
-            Image baseImg = HudKit.Image(zone, "StickBase", new Color(1f, 1f, 1f, 0.22f), Vector2.zero, rest, new Vector2(260f, 260f) * s, HudKit.Ring, new Vector2(0.5f, 0.5f));
+            Vector2 rest = new Vector2(TouchLayout.StickRestX(250f, _left), 230f) * s;
+            Image baseImg = HudKit.Image(zone, "StickBase", new Color(1f, 1f, 1f, 0.22f), new Vector2(TouchLayout.StickAnchorX(_left), 0f), rest, new Vector2(260f, 260f) * s, HudKit.Ring, new Vector2(0.5f, 0.5f));
             Image fill = HudKit.Image(baseImg.transform, "StickFill", new Color(1f, 1f, 1f, 0.08f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(250f, 250f) * s, HudKit.Circle);
             Image knob = HudKit.Image(baseImg.transform, "StickKnob", new Color(1f, 1f, 1f, 0.6f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120f, 120f) * s, HudKit.Circle);
             _ = fill;
@@ -121,18 +128,18 @@ namespace ShonenClash.Game.Ui
             stick.SetRest(rest);
             stick.controlPath = PlayerIntentSource.StickPath;
 
-            // --- Boutons (coin bas droite), positions = centre relatif au coin -----
-            Vector2 br = new Vector2(1f, 0f);
-            _atk = MakeButton(root, "ATK", "ATK", PlayerIntentSource.AttackPath, new Vector2(-330f, 320f) * s, 230f * s, AtkColor, 46);
+            // --- Boutons (coin bas droit, ou bas gauche pour gaucher), positions = centre relatif au coin -----
+            Vector2 br = Corner;
+            _atk = MakeButton(root, "ATK", "ATK", PlayerIntentSource.AttackPath, At(-330f, 320f, s), 230f * s, AtkColor, 46);
             _atkGlow = MakeGlow(_atk.transform, 230f * s);
-            MakeButton(root, "DASH", "DASH", PlayerIntentSource.DashPath, new Vector2(-300f, 110f) * s, 160f * s, DashColor, 34);
-            MakeButton(root, "GARDE", "GARDE", PlayerIntentSource.GuardPath, new Vector2(-490f, 110f) * s, 160f * s, GuardColor, 32);
-            _tech[0] = MakeTech(root, 0, PlayerIntentSource.Technique1Path, new Vector2(-380f, 540f) * s, 140f * s);
-            _tech[1] = MakeTech(root, 1, PlayerIntentSource.Technique2Path, new Vector2(-170f, 480f) * s, 140f * s);
-            _tech[2] = MakeTech(root, 2, PlayerIntentSource.Technique3Path, new Vector2(-110f, 300f) * s, 140f * s);
+            MakeButton(root, "DASH", "DASH", PlayerIntentSource.DashPath, At(-300f, 110f, s), 160f * s, DashColor, 34);
+            MakeButton(root, "GARDE", "GARDE", PlayerIntentSource.GuardPath, At(-490f, 110f, s), 160f * s, GuardColor, 32);
+            _tech[0] = MakeTech(root, 0, PlayerIntentSource.Technique1Path, At(-380f, 540f, s), 140f * s);
+            _tech[1] = MakeTech(root, 1, PlayerIntentSource.Technique2Path, At(-170f, 480f, s), 140f * s);
+            _tech[2] = MakeTech(root, 2, PlayerIntentSource.Technique3Path, At(-110f, 300f, s), 140f * s);
 
             float ulti = 150f * s;
-            _ultiBg = HudKit.Image(root, "ULTI", UltiIdle, br, new Vector2(-110f, 110f) * s, new Vector2(ulti, ulti), HudKit.Circle, new Vector2(0.5f, 0.5f));
+            _ultiBg = HudKit.Image(root, "ULTI", UltiIdle, br, At(-110f, 110f, s), new Vector2(ulti, ulti), HudKit.Circle, new Vector2(0.5f, 0.5f));
             _ultiBg.raycastTarget = true;
             _ultiFill = HudKit.Image(_ultiBg.transform, "Gauge", UltiReady, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(ulti, ulti), HudKit.Ring);
             _ultiFill.type = Image.Type.Filled;
@@ -166,7 +173,7 @@ namespace ShonenClash.Game.Ui
 
         Image MakeButton(RectTransform root, string name, string label, string path, Vector2 center, float size, Color color, int font)
         {
-            Image img = HudKit.Image(root, name, color, new Vector2(1f, 0f), center, new Vector2(size, size), HudKit.Circle, new Vector2(0.5f, 0.5f));
+            Image img = HudKit.Image(root, name, color, Corner, center, new Vector2(size, size), HudKit.Circle, new Vector2(0.5f, 0.5f));
             img.raycastTarget = true;
             Image rim = HudKit.Image(img.transform, "Rim", new Color(1f, 1f, 1f, 0.35f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), HudKit.Ring);
             float s = size / 160f;
@@ -180,7 +187,7 @@ namespace ShonenClash.Game.Ui
         TechButton MakeTech(RectTransform root, int slot, string path, Vector2 center, float size)
         {
             var t = new TechButton();
-            t.Image = HudKit.Image(root, "T" + (slot + 1), Disabled, new Vector2(1f, 0f), center, new Vector2(size, size), HudKit.Circle, new Vector2(0.5f, 0.5f));
+            t.Image = HudKit.Image(root, "T" + (slot + 1), Disabled, Corner, center, new Vector2(size, size), HudKit.Circle, new Vector2(0.5f, 0.5f));
             t.Image.raycastTarget = true;
             Image rim = HudKit.Image(t.Image.transform, "Rim", new Color(1f, 1f, 1f, 0.3f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), HudKit.Ring);
             float k = size / 140f;
