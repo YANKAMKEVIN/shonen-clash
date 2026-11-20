@@ -797,6 +797,7 @@ namespace ShonenClash.Game
 
         void ResumeFromPause()
         {
+            CloseCommands();
             if (_pausePanel != null) _pausePanel.SetActive(false);
             if (_match != null) _match.Pause(false);
         }
@@ -818,6 +819,8 @@ namespace ShonenClash.Game
         void HandlePauseTrigger(PauseTrigger trigger)
         {
             if (_match == null || _pauseButton == null) return;
+            // L'aide-mémoire est au-dessus de la pause : Retour le ferme d'abord.
+            if (trigger == PauseTrigger.BackKey && CommandsOpen) { CloseCommands(); return; }
             bool networked = !_match.SimulationEnabled || GameSession.Mode == GameMode.LocalPvpHost || GameSession.Mode == GameMode.LocalPvpClient;
             FighterController local = _match.LocalFighter;
             bool human = local != null && local.Source is PlayerIntentSource;
@@ -848,11 +851,76 @@ namespace ShonenClash.Game
             // demandent confirmation (un pouce qui glisse ne coûte pas le combat).
             HudKit.Button(p, "Resume", "REPRENDRE", 48, new Vector2(0.5f, 0.5f), new Vector2(0f, 70f), new Vector2(620f, 136f),
                 new Color(0.95f, 0.35f, 0.15f, 0.95f), ResumeFromPause);
-            HudKit.Button(p, "Replay", "REJOUER", 36, new Vector2(0.5f, 0.5f), new Vector2(-165f, -210f), new Vector2(300f, 104f),
+            HudKit.Button(p, "Commands", "COMMANDES", 38, new Vector2(0.5f, 0.5f), new Vector2(0f, -72f), new Vector2(620f, 100f),
+                new Color(0.16f, 0.5f, 0.62f, 0.95f), ShowCommands);
+            HudKit.Button(p, "Replay", "REJOUER", 36, new Vector2(0.5f, 0.5f), new Vector2(-165f, -236f), new Vector2(300f, 104f),
                 new Color(0.2f, 0.3f, 0.5f, 0.95f), () => AskQuit(QuitAction.Restart));
-            HudKit.Button(p, "Menu", "MENU", 36, new Vector2(0.5f, 0.5f), new Vector2(165f, -210f), new Vector2(300f, 104f),
+            HudKit.Button(p, "Menu", "MENU", 36, new Vector2(0.5f, 0.5f), new Vector2(165f, -236f), new Vector2(300f, 104f),
                 new Color(0.25f, 0.25f, 0.3f, 0.95f), () => AskQuit(QuitAction.Menu));
             _pausePanel.transform.SetAsLastSibling();
+        }
+
+        // ------------------------------------------------------------------ aide-mémoire des commandes
+
+        GameObject _commandsPanel;
+
+        /// <summary>Vrai tant que l'aide-mémoire ouvert par <see cref="ShowCommands"/> est affiché.</summary>
+        public bool CommandsOpen => _commandsPanel != null;
+
+        /// <summary>Ouvre l'aide-mémoire des commandes du joueur local par-dessus la pause du HUD.</summary>
+        public void ShowCommands()
+        {
+            CloseCommands();
+            _commandsPanel = BuildCommandsPanel(_root, _match != null ? _match.LocalFighter : null, CloseCommands);
+        }
+
+        public void CloseCommands()
+        {
+            if (_commandsPanel != null) Destroy(_commandsPanel);
+            _commandsPanel = null;
+        }
+
+        /// <summary>
+        /// Aide-mémoire (<see cref="CommandSheet"/>) : gestes communs puis les trois techniques équipées de
+        /// <paramref name="fighter"/> avec leur coût. Construit sous <paramref name="parent"/> (plein écran) : la pause d'un mode
+        /// l'affiche dans sa propre superposition. Reconstruit à chaque ouverture (les techniques changent avec les formes).
+        /// </summary>
+        public static GameObject BuildCommandsPanel(RectTransform parent, FighterController fighter, UnityEngine.Events.UnityAction onClose)
+        {
+            Image dim = HudKit.StretchImage(parent, "Commands", new Color(0.02f, 0.02f, 0.06f, 0.92f));
+            dim.raycastTarget = true;
+            Transform p = dim.transform;
+            var center = new Vector2(0.5f, 0.5f);
+            Text title = HudKit.Text(p, "Title", "COMMANDES", 76, TextAnchor.MiddleCenter, center, new Vector2(0f, 430f), new Vector2(1200f, 100f), null, true);
+            title.fontStyle = FontStyle.BoldAndItalic;
+
+            float substitute = fighter != null && fighter.Model != null ? fighter.Model.Stats.SubstituteEnergyCost : new FighterStats().SubstituteEnergyCost;
+            CommandEntry[] gestures = CommandSheet.Gestures(substitute);
+            const float step = 58f;
+            float y = 318f;
+            for (int i = 0; i < gestures.Length; i++, y -= step) AddCommandRow(p, i, gestures[i], y, Color.white);
+
+            Color energy = fighter != null ? Color.Lerp(fighter.UiColor, Color.white, 0.35f) : new Color(0.6f, 0.9f, 1f);
+            HudKit.Text(p, "TechHeader", "TECHNIQUES ÉQUIPÉES", 26, TextAnchor.MiddleLeft, center, new Vector2(150f, y), new Vector2(880f, 50f), new Color(1f, 1f, 1f, 0.55f), true);
+            y -= step;
+            for (int slot = 0; slot < 3; slot++, y -= step)
+            {
+                TechniqueDef def = fighter != null ? fighter.GetTechnique(slot) : null;
+                float cost = fighter != null ? fighter.TechniqueCost(slot) : 0f;
+                AddCommandRow(p, 10 + slot, CommandSheet.Technique(slot, def, cost), y, energy);
+            }
+
+            HudKit.Button(p, "Close", "FERMER", 40, center, new Vector2(0f, -436f), new Vector2(460f, 100f), new Color(0.95f, 0.35f, 0.15f, 0.95f), onClose);
+            dim.transform.SetAsLastSibling();
+            return dim.gameObject;
+        }
+
+        /// <summary>Une ligne de l'aide-mémoire : geste à droite d'une colonne dorée, effet à sa suite.</summary>
+        static void AddCommandRow(Transform parent, int index, CommandEntry entry, float y, Color effectColor)
+        {
+            var center = new Vector2(0.5f, 0.5f);
+            HudKit.Text(parent, "Input" + index, entry.Input, 30, TextAnchor.MiddleRight, center, new Vector2(-520f, y), new Vector2(420f, 50f), new Color(1f, 0.82f, 0.25f), true);
+            HudKit.Text(parent, "Effect" + index, entry.Effect, 30, TextAnchor.MiddleLeft, center, new Vector2(150f, y), new Vector2(880f, 50f), effectColor, false);
         }
 
         /// <summary>Confirmation avant de rejouer ou de quitter depuis la pause : rappelle le score de manches perdu.</summary>
