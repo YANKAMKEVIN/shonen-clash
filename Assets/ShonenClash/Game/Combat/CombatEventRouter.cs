@@ -1,4 +1,5 @@
 using ShonenClash.Core;
+using ShonenClash.Core.Ux;
 using ShonenClash.Game.Art;
 using ShonenClash.Game.Audio;
 using UnityEngine;
@@ -79,8 +80,9 @@ namespace ShonenClash.Game.Combat
                         AudioDirector.Sfx(last ? SfxId.LightHit3 : (_lightAlternate++ & 1) == 0 ? SfxId.LightHit1 : SfxId.LightHit2);
                     }
                     if (e.Type == MatchEventType.Killed) AudioDirector.Sfx(SfxId.Ko, 1f, 0f);
-                    if (IsLocal(e.Target)) Haptics.Pulse(e.Type == MatchEventType.Killed ? 80 : heavy ? 45 : 30);
-                    else if (IsLocal(e.Fighter)) Haptics.Pulse(heavy ? 30 : 18);
+                    // Un coup reçu vibre plus fort qu'un coup donné, un coup lourd plus fort qu'un léger (HapticPatterns).
+                    if (IsLocal(e.Target)) Haptics.Play(e.Type == MatchEventType.Killed ? HapticEvent.KoTaken : heavy ? HapticEvent.HeavyHitTaken : HapticEvent.LightHitTaken);
+                    else if (IsLocal(e.Fighter)) Haptics.Play(heavy ? HapticEvent.HeavyHitDealt : HapticEvent.LightHitDealt);
                     break;
                 }
 
@@ -121,7 +123,7 @@ namespace ShonenClash.Game.Combat
                     if (feelVfx != null) feelVfx.Shards(at, GuardIce, FeelSettings.GuardBreakShards, 7f, 0.32f);
                     AudioDirector.Sfx(SfxId.GuardBreak);
                     if (hud != null) hud.ShowCallout(e.Target, "GARDE BRISÉE");
-                    if (IsLocal(e.Target) || IsLocal(e.Fighter)) Haptics.Pulse(60);
+                    if (IsLocal(e.Target) || IsLocal(e.Fighter)) Haptics.Play(HapticEvent.GuardBroken);
                     break;
 
                 case MatchEventType.Knockdown:
@@ -198,7 +200,7 @@ namespace ShonenClash.Game.Combat
                         vfx.Shockwave(target.transform.position, energy, 5f, 0.6f);
                     }
                     AudioDirector.Sfx(SfxId.UltimateHit, 1f, 0f);
-                    if (IsLocal(e.Target) || IsLocal(e.Fighter)) Haptics.Pulse(120);
+                    if (IsLocal(e.Target) || IsLocal(e.Fighter)) Haptics.Play(HapticEvent.UltimateHit);
                     break;
 
                 case MatchEventType.Substitution:
@@ -226,7 +228,7 @@ namespace ShonenClash.Game.Combat
                     }
                     AudioDirector.Sfx(SfxId.EnergyCharge, 0.85f);
                     if (hud != null) hud.ShowCallout(e.Fighter, "AURA DE KI");
-                    if (IsLocal(e.Fighter)) Haptics.Pulse(25);
+                    if (IsLocal(e.Fighter)) Haptics.Play(HapticEvent.AuraBuff);
                     break;
 
                 case MatchEventType.BuffEnded:
@@ -255,7 +257,7 @@ namespace ShonenClash.Game.Combat
                     AudioDirector.Sfx(SfxId.EnergyCharge, 0.8f);
                     if (hud != null) hud.ShowCallout(e.Fighter, "FORME LIBÉRÉE");
                     if (Feel != null) Feel.Shake(0.3f);
-                    if (IsLocal(e.Fighter)) Haptics.Pulse(50);
+                    if (IsLocal(e.Fighter)) Haptics.Play(HapticEvent.FormReleased);
                     break;
                 }
 

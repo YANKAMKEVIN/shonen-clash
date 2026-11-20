@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace ShonenClash.Game.Flow
 {
     /// <summary>
-    /// Écran Options : vibration, taille des boutons et disposition pour gaucher (avec aperçu), volume des effets, musique,
+    /// Écran Options : vibration (avec un bouton TESTER qui fait sentir trois intensités), taille des boutons et disposition pour gaucher (avec aperçu), volume des effets, musique,
     /// difficulté de l'histoire, fps, réinitialisation.
     /// Les valeurs sont écrites dans <c>PlayerProfile.Options</c> (sauvegardées par <see cref="MenuBootstrap.SaveProfile"/>)
     /// et recopiées dans <see cref="GameSession"/> / <see cref="AudioDirector"/> par <see cref="MenuBootstrap.ApplyOptions"/>.
@@ -19,6 +19,7 @@ namespace ShonenClash.Game.Flow
         static UiToggle _vibration, _fps, _leftHanded;
         static UiSlider _buttonSize, _volume, _music;
         static UiChoice _storyDifficulty;
+        static UiButton _vibrationTest;
         static RectTransform _previewDisc;
         static Text _previewText, _previewCaption;
 
@@ -37,13 +38,21 @@ namespace ShonenClash.Game.Flow
 
             PlayerOptions o = MenuBootstrap.Profile.Options;
 
-            _vibration = UiKit.Toggle(list.AddItem("Vibration", 96f), "Toggle", "VIBRATION", o.VibrationEnabled, v =>
+            // Vibration : l'interrupteur à gauche, TESTER à droite (trois impulsions croissantes, voir Haptics.Test).
+            RectTransform vibrationRow = list.AddItem("Vibration", 96f);
+            _vibration = UiKit.Toggle(vibrationRow, "Toggle", "VIBRATION", o.VibrationEnabled, v =>
             {
                 MenuBootstrap.Profile.Options.VibrationEnabled = v;
                 MenuBootstrap.ApplyOptions();
                 MenuBootstrap.SaveProfile();
+                if (_vibrationTest != null) _vibrationTest.SetInteractable(v);
             });
             StretchFull(_vibration.Rect);
+            _vibration.Rect.anchorMax = new Vector2(0.78f, 1f);
+            _vibrationTest = UiKit.Button(vibrationRow, "Test", "TESTER", UiKit.Neutral, ShonenClash.Game.Combat.Haptics.Test, 32);
+            _vibrationTest.Rect.anchorMin = new Vector2(0.78f, 0f); _vibrationTest.Rect.anchorMax = Vector2.one;
+            _vibrationTest.Rect.offsetMin = new Vector2(12f, 0f); _vibrationTest.Rect.offsetMax = Vector2.zero;
+            _vibrationTest.SetInteractable(o.VibrationEnabled);
 
             _buttonSize = UiKit.Slider(list.AddItem("ButtonSize", 96f), "Slider", "TAILLE DES BOUTONS", 16f, 26f, Mathf.Round(o.ButtonScale * 20f), true,
                 v => "x" + (v / 20f).ToString("0.00", CultureInfo.InvariantCulture),
@@ -166,6 +175,7 @@ namespace ShonenClash.Game.Flow
             if (_vibration == null) return;
             PlayerOptions o = MenuBootstrap.Profile.Options;
             _vibration.SetValue(o.VibrationEnabled);
+            if (_vibrationTest != null) _vibrationTest.SetInteractable(o.VibrationEnabled);
             _buttonSize.SetValue(Mathf.Round(o.ButtonScale * 20f), false);
             if (_leftHanded != null) _leftHanded.SetValue(o.ButtonsOnLeft);
             _volume.SetValue(Mathf.Round(o.SfxVolume * 100f), false);

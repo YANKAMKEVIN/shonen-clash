@@ -227,7 +227,7 @@ namespace ShonenClash.Game.Combat
                             CombatPalette.CoreOf(att.EnergyColor), 1.8f);
                     }
                     AudioDirector.Sfx(SfxId.HeavyHit, 1f, 0f);
-                    if (_match != null && _match.IsLocalSlot(vic.Slot)) Haptics.Pulse(90);
+                    if (_match != null && _match.IsLocalSlot(vic.Slot)) Haptics.Play(ShonenClash.Core.Ux.HapticEvent.UltimateImpact);
                     // Impact : gel bref puis secousse (rendu seulement, la cinématique suit le temps du noyau).
                     if (FeelDirector.Instance != null)
                     {
