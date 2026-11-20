@@ -12,10 +12,16 @@ namespace ShonenClash.Game.Flow
     /// Écran d'accueil : titre, boutons des modes (dont Arcade et Entraînement côte à côte), carte du profil, version et mention « fan game ».
     /// Guidage (<see cref="HomeGuide"/>) : tant qu'aucun combat n'a été joué, HISTOIRE (qui commence par le tutoriel) passe en
     /// tête avec l'étiquette « COMMENCER ICI » ; ensuite l'étiquette rappelle le chapitre en cours.
+    /// Carte du profil (<see cref="ProfileCard"/>) : niveau dans un médaillon, barre d'XP qui se remplit en animation au
+    /// retour d'un combat, taux de victoire en petit.
     /// </summary>
     public static class HomePanel
     {
-        static Text _profileText;
+        static Text _levelText, _xpText, _recordText;
+        static XpBarFill _xpFill;
+        // Dernier état affiché de la barre : survit aux rechargements de la scène Menu (départ de l'animation au retour d'un combat).
+        static int _shownLevel = -1;
+        static float _shownRatio;
         static UiButton _quick, _versus, _story, _arcade, _training, _pvp, _options;
         static Image _storyTag;
         static Text _storyTagText;
@@ -35,9 +41,7 @@ namespace ShonenClash.Game.Flow
             // Carte du profil, bas gauche.
             Image card = UiKit.Panel9(root, "ProfileCard", UiKit.Panel, true, UiKit.Cyan);
             SetAnchors(card.rectTransform, 0.03f, 0.10f, 0.42f, 0.32f);
-            _profileText = UiKit.Label(card.transform, "ProfileText", string.Empty, 34, TextAnchor.MiddleLeft, UiKit.TextMain, FontStyle.Bold);
-            _profileText.rectTransform.offsetMin = new Vector2(30f, 10f); _profileText.rectTransform.offsetMax = new Vector2(-20f, -10f);
-            _profileText.lineSpacing = 1.15f;
+            BuildProfileCard(card.transform);
 
             // Colonne de boutons, à droite.
             RectTransform col = UiKit.Anchored(root, "Buttons", new Vector2(0.58f, 0.08f), new Vector2(0.97f, 0.94f));
@@ -67,6 +71,38 @@ namespace ShonenClash.Game.Flow
 
             Refresh();
             return root.gameObject;
+        }
+
+        /// <summary>Médaillon du niveau à gauche ; à droite le nom, le texte d'XP, la barre et le bilan des combats.</summary>
+        static void BuildProfileCard(Transform card)
+        {
+            Image ring = UiKit.Disc(card, "LevelRing", UiKit.Gold, 156f);
+            ring.rectTransform.anchorMin = new Vector2(0f, 0.5f); ring.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            ring.rectTransform.pivot = new Vector2(0f, 0.5f); ring.rectTransform.anchoredPosition = new Vector2(24f, 0f);
+            Image disc = UiKit.Disc(ring.transform, "Level", new Color(0.10f, 0.11f, 0.22f, 1f), 144f);
+            disc.rectTransform.anchorMin = new Vector2(0.5f, 0.5f); disc.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            Text cap = UiKit.Label(disc.transform, "Caption", "NIVEAU", 20, TextAnchor.UpperCenter, UiKit.TextDim, FontStyle.Bold);
+            cap.rectTransform.offsetMax = new Vector2(0f, -22f);
+            _levelText = UiKit.Title(disc.transform, "Value", "1", 74, UiKit.Gold, TextAnchor.MiddleCenter);
+            _levelText.rectTransform.offsetMin = new Vector2(0f, -14f); _levelText.rectTransform.offsetMax = new Vector2(0f, -14f);
+
+            const float left = 204f, right = 24f;
+            RectTransform top = UiKit.Anchored(card, "Top", new Vector2(0f, 0.60f), new Vector2(1f, 0.94f), left, 0f, right, 0f);
+            UiKit.Label(top, "Name", "HÉROS", 36, TextAnchor.MiddleLeft, UiKit.TextMain, FontStyle.Bold);
+            _xpText = UiKit.Label(top, "Xp", string.Empty, 28, TextAnchor.MiddleRight, UiKit.Gold, FontStyle.Bold);
+
+            // Barre d'XP : piste sombre, remplissage dont la largeur suit l'ancre droite (les coins taillés restent nets).
+            RectTransform track = UiKit.Anchored(card, "XpBar", new Vector2(0f, 0.42f), new Vector2(1f, 0.58f), left, 0f, right, 0f);
+            var trackImg = track.gameObject.AddComponent<Image>();
+            trackImg.sprite = UiKit.CutFill; trackImg.type = Image.Type.Sliced; trackImg.color = new Color(0.02f, 0.03f, 0.08f, 0.9f); trackImg.raycastTarget = false;
+            RectTransform fill = UiKit.NewRect(track, "Fill");
+            fill.anchorMin = Vector2.zero; fill.anchorMax = new Vector2(0f, 1f); fill.offsetMin = Vector2.zero; fill.offsetMax = Vector2.zero;
+            var fillImg = fill.gameObject.AddComponent<Image>();
+            fillImg.sprite = UiKit.CutFill; fillImg.type = Image.Type.Sliced; fillImg.color = UiKit.Cyan; fillImg.raycastTarget = false;
+            _xpFill = fill.gameObject.AddComponent<XpBarFill>();
+
+            RectTransform bottom = UiKit.Anchored(card, "Bottom", new Vector2(0f, 0.08f), new Vector2(1f, 0.38f), left, 0f, right, 0f);
+            _recordText = UiKit.Label(bottom, "Record", string.Empty, 26, TextAnchor.MiddleLeft, UiKit.TextDim);
         }
 
         /// <summary>
@@ -108,10 +144,16 @@ namespace ShonenClash.Game.Flow
         /// <summary>Met à jour la carte du profil (appelé à chaque retour sur l'accueil).</summary>
         public static void Refresh()
         {
-            if (_profileText == null) return;
+            if (_levelText == null) return;
             PlayerProfile p = MenuBootstrap.Profile;
-            string xp = p.Level >= XpCurve.MaxLevel ? "niveau maximal" : "XP " + p.CurrentXp + " / " + p.XpToNextLevel;
-            _profileText.text = "HÉROS  -  NIVEAU " + p.Level + "\n" + xp + "\nCombats : " + p.Stats.BattlesPlayed + "   Victoires : " + p.Stats.BattlesWon;
+            _levelText.text = p.Level.ToString();
+            _xpText.text = ProfileCard.XpText(p.Level, p.CurrentXp, p.XpToNextLevel);
+            _recordText.text = ProfileCard.RecordText(p.Stats.BattlesPlayed, p.Stats.BattlesWon);
+            // La barre repart du dernier remplissage affiché (ou de zéro après un niveau gagné) et se remplit jusqu'au nouveau.
+            float ratio = ProfileCard.XpRatio(p);
+            _xpFill.Play(ProfileCard.StartRatio(_shownLevel, _shownRatio, p.Level, ratio), ratio);
+            _shownLevel = p.Level;
+            _shownRatio = ratio;
 
             // Guidage : relu à chaque retour (premier combat joué, chapitre terminé, progression réinitialisée).
             HomeGuideInfo guide = HomeGuide.For(p);
@@ -146,6 +188,40 @@ namespace ShonenClash.Game.Flow
             GameSession.LastOutcome = default;
             GameSession.IsConfigured = true;
             SceneFlow.Load(GameSession.ArenaScene);
+        }
+    }
+
+    /// <summary>Remplissage animé de la barre d'XP de l'accueil : largeur donnée par l'ancre droite, courbe de <see cref="ProfileCard"/>.</summary>
+    public sealed class XpBarFill : MonoBehaviour
+    {
+        RectTransform _rt;
+        Graphic _graphic;
+        float _from, _to, _elapsed;
+
+        /// <summary>Anime de <paramref name="from"/> à <paramref name="to"/> (0 à 1) ; valeurs égales = affichage direct.</summary>
+        public void Play(float from, float to)
+        {
+            _from = Mathf.Clamp01(from);
+            _to = Mathf.Clamp01(to);
+            _elapsed = Mathf.Approximately(_from, _to) ? ProfileCard.FillSeconds : 0f;
+            Apply();
+            enabled = _elapsed < ProfileCard.FillSeconds;
+        }
+
+        void Update()
+        {
+            _elapsed += Time.unscaledDeltaTime;
+            Apply();
+            if (_elapsed >= ProfileCard.FillSeconds) enabled = false;
+        }
+
+        void Apply()
+        {
+            if (_rt == null) { _rt = (RectTransform)transform; _graphic = GetComponent<Graphic>(); }
+            float r = ProfileCard.AnimatedRatio(_from, _to, _elapsed);
+            _rt.anchorMax = new Vector2(r, 1f);
+            // Sous quelques pourcents, les coins taillés se chevaucheraient : la barre reste vide.
+            if (_graphic != null) _graphic.enabled = r > 0.03f;
         }
     }
 }
