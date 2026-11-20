@@ -101,6 +101,18 @@ namespace ShonenClash.Game
         GameObject _pausePanel, _resultPanel;
         Button _pauseButton;
 
+        // Écran de résultat mis en scène (ResultTimeline).
+        Text _resTitle, _resComboText, _resStatsText, _resStamp;
+        readonly Text[] _resLines = new Text[4];
+        readonly Vector2[] _resLineHome = new Vector2[4];
+        int _resLineCount, _resComboLine, _resStatsLine = -1;
+        int _resCombo, _resHits, _resTaken, _resGuards;
+        int _resComboShown = -1;
+        long _resStatsShown = -1;
+        Button _resReplay, _resMenu;
+        float _resTime;
+        bool _resRunning, _resStaged, _resStamped;
+
         // PV critiques du joueur local : voile rouge sur les bords de l'écran et battement de cœur (LowHealth).
         Image _lowHpVeil;
         bool _lowHp;
@@ -553,6 +565,7 @@ namespace ShonenClash.Game
             UpdateCallouts(dt);
             UpdateFlash(dt);
             UpdateCinematic(dt);
+            UpdateResult(dt);
         }
 
         void UpdateTimer(float timeLeft, bool live, bool suddenDeath)
@@ -866,7 +879,12 @@ namespace ShonenClash.Game
 
         // ------------------------------------------------------------------ résultat
 
-        /// <summary>Écran de résultat du set : vainqueur, manches, rang de combo, REJOUER / MENU.</summary>
+        /// <summary>
+        /// Écran de résultat du set, mis en scène (<see cref="ResultTimeline"/>) : le titre tombe, les lignes (vainqueur, manches,
+        /// combo, statistiques) se déroulent une à une avec leurs compteurs, le rang de combo est tamponné, puis REJOUER / MENU
+        /// s'activent. Voile chaud en victoire, froid en défaite. Sans ressenti ou en mouvements réduits : tout s'affiche d'un
+        /// coup, les boutons gardent leur délai.
+        /// </summary>
         public void ShowResult(MatchOutcomeSummary o)
         {
             if (_resultPanel != null) { _resultPanel.SetActive(true); return; }
@@ -874,48 +892,154 @@ namespace ShonenClash.Game
             _controlsVisible = false;
             if (_pausePanel != null) _pausePanel.SetActive(false);
 
-            Image dim = HudKit.StretchImage(_root, "Result", new Color(0f, 0f, 0f, 0.62f));
+            int local = _match != null ? _match.LocalSlot : 0;
+            int winner = MatchManager.WinnerOf(o);
+            bool won = winner >= 0 && winner == local;
+            Color veil = winner < 0 ? new Color(0f, 0f, 0f, 0.62f) : won ? new Color(0.17f, 0.07f, 0.01f, 0.68f) : new Color(0.02f, 0.06f, 0.15f, 0.72f);
+            Image dim = HudKit.StretchImage(_root, "Result", veil);
             dim.raycastTarget = true;
             _resultPanel = dim.gameObject;
             Transform p = dim.transform;
 
-            int local = _match != null ? _match.LocalSlot : 0;
-            int winner = MatchManager.WinnerOf(o);
             FighterController w = _match != null ? _match.Get(winner) : null;
-            string title = winner < 0 ? "ÉGALITÉ" : winner == local ? "VICTOIRE !" : "DÉFAITE";
-            Color titleColor = winner < 0 ? Color.white : winner == local ? new Color(1f, 0.85f, 0.25f) : new Color(0.75f, 0.8f, 0.95f);
-            HudKit.Text(p, "Title", title, 130, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 300f), new Vector2(1600f, 170f), titleColor, true);
+            string title = winner < 0 ? "ÉGALITÉ" : won ? "VICTOIRE !" : "DÉFAITE";
+            Color titleColor = winner < 0 ? Color.white : won ? new Color(1f, 0.85f, 0.25f) : new Color(0.75f, 0.8f, 0.95f);
+            _resTitle = HudKit.Text(p, "Title", title, 130, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 300f), new Vector2(1600f, 170f), titleColor, true);
+            _resTitle.fontStyle = FontStyle.BoldAndItalic;
+            AddOutline(_resTitle, 4f);
+
+            _resLineCount = 0;
             string sub = w != null ? w.DisplayName + " remporte le combat" : "Aucun vainqueur";
-            HudKit.Text(p, "Winner", sub, 46, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 190f), new Vector2(1600f, 60f), null, true);
+            AddResultLine(HudKit.Text(p, "Winner", sub, 46, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 190f), new Vector2(1600f, 60f), null, true));
 
             int roundsA = o.P1Rounds, roundsB = o.P2Rounds;
             string nameA = _match != null && _match.P1 != null ? _match.P1.DisplayName : "J1";
             string nameB = _match != null && _match.P2 != null ? _match.P2.DisplayName : "J2";
-            HudKit.Text(p, "Rounds", nameA + "   " + roundsA + "  -  " + roundsB + "   " + nameB, 54, TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 0.5f), new Vector2(0f, 100f), new Vector2(1600f, 70f), new Color(1f, 0.95f, 0.85f), true);
+            AddResultLine(HudKit.Text(p, "Rounds", nameA + "   " + roundsA + "  -  " + roundsB + "   " + nameB, 54, TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 100f), new Vector2(1600f, 70f), new Color(1f, 0.95f, 0.85f), true));
 
             FighterController me = _match != null ? _match.Get(local) : null;
             FighterModel mm = me != null ? me.Model : null;
-            string combo = mm != null && mm.BestComboHits >= 2
-                ? "Meilleur combo : " + mm.BestComboHits + " coups  —  rang " + FighterPanel.RankText(mm.BestComboRank)
-                : "Meilleur combo : —";
-            HudKit.Text(p, "Combo", combo, 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(1600f, 56f), null, true);
+            _resCombo = mm != null && mm.BestComboHits >= 2 ? mm.BestComboHits : 0;
+            _resHits = mm != null ? mm.HitsLanded : 0;
+            _resTaken = mm != null ? mm.HitsTaken : 0;
+            _resGuards = mm != null ? mm.PerfectGuards : 0;
+            _resComboShown = -1;
+            _resStatsShown = -1;
+
+            _resComboLine = _resLineCount;
+            _resComboText = HudKit.Text(p, "Combo", "Meilleur combo : —", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(1600f, 56f), null, true);
+            AddResultLine(_resComboText);
+            string rank = _resCombo > 0 ? FighterPanel.RankText(mm.BestComboRank) : string.Empty;
+            _resStamp = null;
+            if (rank.Length > 0)
+            {
+                // Rang tamponné à droite du combo, légèrement de travers.
+                _resStamp = HudKit.Text(p, "Rank", rank, 112, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(400f, 24f), new Vector2(160f, 130f),
+                    FighterPanel.RankColor(mm.BestComboRank), true);
+                _resStamp.fontStyle = FontStyle.BoldAndItalic;
+                _resStamp.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -9f);
+                AddOutline(_resStamp, 4f);
+            }
+            _resStatsText = null;
+            _resStatsLine = -1;
             if (mm != null)
             {
-                string stats = "Coups portés " + mm.HitsLanded + "   ·   reçus " + mm.HitsTaken + "   ·   gardes parfaites " + mm.PerfectGuards;
-                HudKit.Text(p, "Stats", stats, 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(1700f, 46f), new Color(1f, 1f, 1f, 0.8f), true);
+                _resStatsLine = _resLineCount;
+                _resStatsText = HudKit.Text(p, "Stats", string.Empty, 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(1700f, 46f), new Color(1f, 1f, 1f, 0.8f), true);
+                AddResultLine(_resStatsText);
             }
 
-            HudKit.Button(p, "Replay", "REJOUER", 46, new Vector2(0.5f, 0.5f), new Vector2(-300f, -200f), new Vector2(480f, 130f),
+            _resReplay = HudKit.Button(p, "Replay", "REJOUER", 46, new Vector2(0.5f, 0.5f), new Vector2(-300f, -200f), new Vector2(480f, 130f),
                 new Color(0.95f, 0.35f, 0.15f, 0.95f), () => { if (_match != null) _match.Restart(); });
-            HudKit.Button(p, "Menu", "MENU", 46, new Vector2(0.5f, 0.5f), new Vector2(300f, -200f), new Vector2(480f, 130f),
+            _resMenu = HudKit.Button(p, "Menu", "MENU", 46, new Vector2(0.5f, 0.5f), new Vector2(300f, -200f), new Vector2(480f, 130f),
                 new Color(0.25f, 0.3f, 0.4f, 0.95f), () =>
                 {
                     if (_match == null) return;
                     GameSession.LastOutcome = _match.IsFinished ? _match.Outcome : _match.BuildOutcome();
                     _match.GoToMenu();
                 });
+            // Inactifs tant que la mise en scène n'est pas finie : un appui en cours ne tombe pas sur REJOUER.
+            _resReplay.interactable = false;
+            _resMenu.interactable = false;
             _resultPanel.transform.SetAsLastSibling();
+
+            _resStaged = FeelSettings.MotionAllowed;
+            _resTime = 0f;
+            _resRunning = true;
+            _resStamped = false;
+            ApplyResult();
+        }
+
+        void AddResultLine(Text line)
+        {
+            if (_resLineCount >= _resLines.Length) return;
+            _resLines[_resLineCount] = line;
+            _resLineHome[_resLineCount] = line.rectTransform.anchoredPosition;
+            _resLineCount++;
+        }
+
+        void UpdateResult(float dt)
+        {
+            if (!_resRunning || _resultPanel == null || !_resultPanel.activeSelf) return;
+            _resTime += dt;
+            ApplyResult();
+        }
+
+        /// <summary>Applique la mise en scène à l'instant <c>_resTime</c> ; s'arrête d'elle-même une fois les boutons actifs.</summary>
+        void ApplyResult()
+        {
+            float t = _resStaged ? _resTime : ResultTimeline.RevealEnd(_resLineCount);
+            float ts = ResultTimeline.TitleScale(t);
+            _resTitle.rectTransform.localScale = new Vector3(ts, ts, 1f);
+
+            for (int i = 0; i < _resLineCount; i++)
+            {
+                Text line = _resLines[i];
+                line.canvasRenderer.SetAlpha(ResultTimeline.LineAlpha(i, t));
+                line.rectTransform.anchoredPosition = new Vector2(_resLineHome[i].x + ResultTimeline.LineOffset(i, t), _resLineHome[i].y);
+            }
+
+            // Compteurs : le texte n'est réécrit que lorsque la valeur affichée change.
+            int combo = ResultTimeline.Count(_resCombo, t - ResultTimeline.LineStart(_resComboLine));
+            if (combo != _resComboShown)
+            {
+                _resComboShown = combo;
+                _resComboText.text = _resCombo > 0 ? "Meilleur combo : " + combo + " coups" : "Meilleur combo : —";
+            }
+            if (_resStatsText != null)
+            {
+                float since = t - ResultTimeline.LineStart(_resStatsLine);
+                int hits = ResultTimeline.Count(_resHits, since), taken = ResultTimeline.Count(_resTaken, since), guards = ResultTimeline.Count(_resGuards, since);
+                long key = ((long)hits << 40) | ((long)taken << 20) | (long)guards;
+                if (key != _resStatsShown)
+                {
+                    _resStatsShown = key;
+                    _resStatsText.text = "Coups portés " + hits + "   ·   reçus " + taken + "   ·   gardes parfaites " + guards;
+                }
+            }
+
+            if (_resStamp != null)
+            {
+                float ss = ResultTimeline.StampScale(_resComboLine, t);
+                _resStamp.canvasRenderer.SetAlpha(ss > 0f ? 1f : 0f);
+                if (ss > 0f)
+                {
+                    _resStamp.rectTransform.localScale = new Vector3(ss, ss, 1f);
+                    if (!_resStamped)
+                    {
+                        _resStamped = true;
+                        if (_resStaged) AudioDirector.Sfx(SfxId.LightHit3, 0.6f, 0f);
+                    }
+                }
+            }
+
+            if (ResultTimeline.ButtonsEnabled(_resTime, _resLineCount, _resStaged))
+            {
+                _resReplay.interactable = true;
+                _resMenu.interactable = true;
+                _resRunning = false;
+            }
         }
     }
 }
