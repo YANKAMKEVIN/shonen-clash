@@ -1,10 +1,12 @@
 using ShonenClash.Core;
+using ShonenClash.Core.Ux;
 using ShonenClash.Game.Audio;
 using ShonenClash.Game.Combat;
 using ShonenClash.Game.Flow;
 using ShonenClash.Game.Ui;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
@@ -23,11 +25,16 @@ namespace ShonenClash.Game
     /// API pour les autres modules : <see cref="ShowBanner"/>, <see cref="ShowHint"/>, <see cref="HideHint"/>,
     /// <see cref="SetControlsVisible"/>, <see cref="ShowCallout"/>, <see cref="Flash"/>, <see cref="ShowUltimateBanner"/>.
     /// Tout le HUD tourne en temps réel (insensible au ralenti et à la pause).
+    ///
+    /// Pause : bouton sous le chrono (objet « Top/Pause », que les modes et le PvP détournent), mais aussi mise en arrière-plan
+    /// de l'application et touche Retour d'Android, selon <see cref="PauseRules"/> (jamais en réseau ni en autotest).
     /// </summary>
     public sealed class HudController : MonoBehaviour
     {
         /// <summary>Taille des boutons tactiles (option du menu), 1 = taille du GDD. Lue à la création du HUD.</summary>
         public static float ButtonScale = 1f;
+        /// <summary>Disposition pour gaucher (option du menu) : boutons à gauche, stick à droite. Lue à la création du HUD.</summary>
+        public static bool ButtonsOnLeft;
         /// <summary>Affiche le compteur d'images par seconde.</summary>
         public static bool ShowFps = true;
         /// <summary>
@@ -53,6 +60,7 @@ namespace ShonenClash.Game
         Text _timer, _fps;
         int _timerShown = -1;
         bool _timerRed;
+        float _timerBeat = -1f;        // temps écoulé depuis le dernier rebond du chrono (< 0 : au repos)
         int _fpsShown = -1;
         float _fpsRefresh;
 
@@ -94,6 +102,25 @@ namespace ShonenClash.Game
         float _controlsAlpha = 1f;
 
         GameObject _pausePanel, _resultPanel;
+        Button _pauseButton;
+
+        // Écran de résultat mis en scène (ResultTimeline).
+        Text _resTitle, _resComboText, _resStatsText, _resStamp;
+        readonly Text[] _resLines = new Text[4];
+        readonly Vector2[] _resLineHome = new Vector2[4];
+        int _resLineCount, _resComboLine, _resStatsLine = -1;
+        int _resCombo, _resHits, _resTaken, _resGuards;
+        int _resComboShown = -1;
+        long _resStatsShown = -1;
+        Button _resReplay, _resMenu;
+        float _resTime;
+        bool _resRunning, _resStaged, _resStamped;
+
+        // PV critiques du joueur local : voile rouge sur les bords de l'écran et battement de cœur (LowHealth).
+        Image _lowHpVeil;
+        bool _lowHp;
+        float _lowHpPhase;
+        float _lowHpAlpha = -1f;
 
         // Score et chrono reçus de l'hôte (client PvP, simulation locale coupée).
         bool _externalScore;
@@ -149,6 +176,11 @@ namespace ShonenClash.Game
             gameObject.AddComponent<GraphicRaycaster>();
             _root = (RectTransform)transform;
 
+            // Voile des PV critiques : tout au fond du HUD (sous les contrôles et les barres), éteint tant qu'il ne sert pas.
+            _lowHpVeil = HudKit.StretchImage(_root, "LowHpVeil", new Color(0.92f, 0.04f, 0.05f, 1f));
+            _lowHpVeil.sprite = HudKit.Vignette;
+            _lowHpVeil.gameObject.SetActive(false);
+
             // Contrôles tactiles en premier (dessous), dans un canvas imbriqué : leurs rares changements
             // ne reconstruisent pas les barres.
             if (showTouchControls && _match != null)
@@ -158,7 +190,7 @@ namespace ShonenClash.Game
                 touchHolder.gameObject.AddComponent<Canvas>();
                 touchHolder.gameObject.AddComponent<GraphicRaycaster>();
                 _touchGroup = touchHolder.gameObject.AddComponent<CanvasGroup>();
-                _touch = TouchControls.Build(touchHolder, _match.LocalFighter, ButtonScale);
+                _touch = TouchControls.Build(touchHolder, _match.LocalFighter, ButtonScale, ButtonsOnLeft);
             }
 
             // Bannières sous le bloc du haut : le bouton pause et les barres ne sont jamais masqués par une bannière.
@@ -177,10 +209,15 @@ namespace ShonenClash.Game
                 _panelB = new FighterPanel(_top, _match.P2, !_mirrored, roundsToWin);
             }
             _timer = HudKit.Text(_top, "Timer", "90", 72, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(300f, 90f), null, true);
-            _fps = HudKit.Text(_top, "Fps", "", 22, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(300f, 28f), new Color(1f, 1f, 1f, 0.55f));
-            Button pause = HudKit.Button(_top, "Pause", "II", 34, new Vector2(0.5f, 1f), new Vector2(0f, -132f), new Vector2(72f, 72f),
+            HudKit.Display(_timer, FontStyle.Bold);
+            // Compteur de fps à droite du bouton pause (le bouton occupe désormais toute la place sous le chrono).
+            _fps = HudKit.Text(_top, "Fps", "", 22, TextAnchor.UpperLeft, new Vector2(0.5f, 1f), new Vector2(142f, -152f), new Vector2(160f, 28f), new Color(1f, 1f, 1f, 0.55f));
+            // Bouton pause : 96 px (taille tactile minimale du menu, UiKit.MinTouch), deux barres dessinées.
+            _pauseButton = HudKit.Button(_top, "Pause", string.Empty, 34, new Vector2(0.5f, 1f), new Vector2(0f, -112f), new Vector2(96f, 96f),
                 new Color(0f, 0f, 0f, 0.4f), OnPausePressed, HudKit.Circle);
-            _ = pause;
+            for (int i = 0; i < 2; i++)
+                HudKit.Image(_pauseButton.transform, "Bar" + i, new Color(1f, 1f, 1f, 0.92f), new Vector2(0.5f, 0.5f),
+                    new Vector2(i == 0 ? -11f : 11f, 0f), new Vector2(12f, 38f));
 
             // Messages courts sous le bloc de chaque combattant (côté réglé par PlaceCallouts selon le miroir).
             for (int i = 0; i < 2; i++)
@@ -227,7 +264,7 @@ namespace ShonenClash.Game
             _bannerFlash = HudKit.CutImage(_bannerGroup, "Flash", Color.white, Vector2.zero, new Vector2(1600f, 190f));
             _bannerFlash.canvasRenderer.SetAlpha(0f);
             _bannerText = HudKit.Text(_banner, "Text", "", 110, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1600f, 190f), null, true);
-            _bannerText.fontStyle = FontStyle.BoldAndItalic;
+            HudKit.Display(_bannerText);
             _bannerText.alignByGeometry = true;
             AddOutline(_bannerText, 4f);
             _banner.gameObject.SetActive(false);
@@ -249,7 +286,7 @@ namespace ShonenClash.Game
             _ultiStripes = HudKit.Tiled(_ultiGroup, "Stripes", HudKit.Stripes, new Color(1f, 1f, 1f, 0.09f), Vector2.zero, new Vector2(1800f, 140f), new Vector2(1800f / 56f, 140f / 56f));
             _ultiFrame = HudKit.CutImage(_ultiGroup, "Frame", Color.white, Vector2.zero, new Vector2(1860f, 180f), true);
             _ultiName = HudKit.Text(_ultiGroup, "Name", "", 96, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -14f), new Vector2(1800f, 120f), null, true);
-            _ultiName.fontStyle = FontStyle.BoldAndItalic;
+            HudKit.Display(_ultiName);
             AddOutline(_ultiName, 4f);
             _ultiOwner = HudKit.Text(_ultiGroup, "Owner", "", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(1200f, 44f), new Color(1f, 1f, 1f, 0.92f), true);
             _ultiOwner.fontStyle = FontStyle.BoldAndItalic;
@@ -272,6 +309,12 @@ namespace ShonenClash.Game
             else if (text.StartsWith("MORT SUBITE", System.StringComparison.Ordinal)) accent = new Color(0.9f, 0.1f, 0.25f);
             else if (text.StartsWith("PHASE", System.StringComparison.Ordinal)) accent = new Color(0.72f, 0.3f, 1f);
             else if (text.StartsWith("MANCHE", System.StringComparison.Ordinal)) accent = new Color(1f, 0.8f, 0.22f);
+            else if (text == TimerPulse.AnnounceText)
+            {
+                // Annonce en plein échange : rouge du chrono, simple « pop » sans secousse.
+                slam = false;
+                accent = new Color(1f, 0.35f, 0.3f);
+            }
             else
             {
                 slam = false;
@@ -524,12 +567,15 @@ namespace ShonenClash.Game
                 if (_externalScore) UpdateTimer(_extTimeLeft, _extLive, _extSuddenDeath);
                 else UpdateTimer(m.TimeLeft, m.IsLive, m.Phase == MatchPhase.SuddenDeath);
             }
+            UpdateLowHealth(dt);
             ApplySafeArea();
+            UpdateBackKey();
             UpdateFps(dt);
             UpdateBanner(dt);
             UpdateCallouts(dt);
             UpdateFlash(dt);
             UpdateCinematic(dt);
+            UpdateResult(dt);
         }
 
         void UpdateTimer(float timeLeft, bool live, bool suddenDeath)
@@ -537,15 +583,64 @@ namespace ShonenClash.Game
             int secs = Mathf.CeilToInt(Mathf.Max(0f, timeLeft));
             if (secs != _timerShown)
             {
-                if (live && secs <= 10 && secs < _timerShown && secs > 0) AudioDirector.Sfx(SfxId.TimerTick, 0.5f, 0f);
+                // Dix dernières secondes : tic sonore et rebond du chiffre à chaque seconde, bandeau au passage des 10 s.
+                if (TimerPulse.ShouldBeat(_timerShown, secs, live))
+                {
+                    AudioDirector.Sfx(SfxId.TimerTick, 0.5f, 0f);
+                    if (FeelSettings.MotionAllowed) _timerBeat = 0f;
+                }
+                if (TimerPulse.ShouldAnnounce(_timerShown, secs, live)) ShowBanner(TimerPulse.AnnounceText, TimerPulse.AnnounceSeconds);
                 _timerShown = secs;
                 _timer.text = HudKit.Number(secs);
+            }
+            if (_timerBeat >= 0f)
+            {
+                _timerBeat += Time.unscaledDeltaTime;
+                float scale = TimerPulse.Scale(_timerBeat);
+                _timer.rectTransform.localScale = new Vector3(scale, scale, 1f);
+                if (_timerBeat >= TimerPulse.BounceSeconds) _timerBeat = -1f;
             }
             bool red = suddenDeath || (live && secs <= 10);
             if (red != _timerRed)
             {
                 _timerRed = red;
                 _timer.color = red ? new Color(1f, 0.35f, 0.3f) : Color.white;
+            }
+        }
+
+        /// <summary>
+        /// PV critiques du joueur local : voile rouge sur les bords, qui s'épaissit quand la vie baisse et bat avec le cœur
+        /// (fixe en mouvements réduits), et battement sonore discret. Coupé en pause, en cinématique et une fois le set terminé.
+        /// </summary>
+        void UpdateLowHealth(float dt)
+        {
+            FighterController me = _match != null ? _match.LocalFighter : null;
+            float hp = me != null ? me.HpRatio : 1f;
+            bool critical = me != null && !_match.IsFinished && !_cinematic && LowHealth.IsCritical(_lowHp, hp);
+            if (critical != _lowHp)
+            {
+                _lowHp = critical;
+                _lowHpPhase = 0f;
+                _lowHpAlpha = -1f;
+                _lowHpVeil.gameObject.SetActive(critical);
+                if (critical) AudioDirector.Sfx(SfxId.Heartbeat, 0.5f, 0f);
+            }
+            if (!critical) return;
+
+            if (!_match.IsPaused)
+            {
+                _lowHpPhase += dt / LowHealth.BeatPeriod(hp);
+                if (_lowHpPhase >= 1f)
+                {
+                    _lowHpPhase -= Mathf.Floor(_lowHpPhase);
+                    AudioDirector.Sfx(SfxId.Heartbeat, 0.5f, 0f);
+                }
+            }
+            float alpha = LowHealth.VeilAlpha(hp, FeelSettings.MotionAllowed ? LowHealth.BeatShape(_lowHpPhase) : 0f);
+            if (Mathf.Abs(alpha - _lowHpAlpha) > 0.004f)
+            {
+                _lowHpAlpha = alpha;
+                _lowHpVeil.canvasRenderer.SetAlpha(alpha);
             }
         }
 
@@ -723,25 +818,164 @@ namespace ShonenClash.Game
             _pausePanel.SetActive(true);
         }
 
+        void ResumeFromPause()
+        {
+            CloseCommands();
+            if (_pausePanel != null) _pausePanel.SetActive(false);
+            if (_match != null) _match.Pause(false);
+        }
+
+        // Un appel, une notification ou le bouton Accueil ne doivent pas coûter le combat. Hors mobile, perdre le focus de la
+        // fenêtre ne met pas en pause (travail dans l'éditeur, autotest lancé en arrière-plan).
+        void OnApplicationPause(bool paused) { if (paused) HandlePauseTrigger(PauseTrigger.Background); }
+        void OnApplicationFocus(bool focused) { if (!focused && Application.isMobilePlatform) HandlePauseTrigger(PauseTrigger.Background); }
+
+        /// <summary>Touche Retour d'Android (Échap) : ouvre la pause, ferme la confirmation du dessus, ou reprend le combat.</summary>
+        void UpdateBackKey()
+        {
+            // Les modes Arcade, Survie et Entraînement gèrent eux-mêmes cette touche avec leur propre pause (ModeBridge).
+            if (Modes.ModeBridge.Current != null) return;
+            Keyboard kb = Keyboard.current;
+            if (kb != null && kb.escapeKey.wasPressedThisFrame) HandlePauseTrigger(PauseTrigger.BackKey);
+        }
+
+        void HandlePauseTrigger(PauseTrigger trigger)
+        {
+            if (_match == null || _pauseButton == null) return;
+            // L'aide-mémoire est au-dessus de la pause : Retour le ferme d'abord.
+            if (trigger == PauseTrigger.BackKey && CommandsOpen) { CloseCommands(); return; }
+            bool networked = !_match.SimulationEnabled || GameSession.Mode == GameMode.LocalPvpHost || GameSession.Mode == GameMode.LocalPvpClient;
+            FighterController local = _match.LocalFighter;
+            bool human = local != null && local.Source is PlayerIntentSource;
+            switch (PauseRules.Decide(trigger, networked, human, _match.IsFinished, _match.IsPaused, UiModal.HasOpen))
+            {
+                case PauseAction.Open:
+                    // Par le bouton lui-même : la pause propre à un mode (bouton détourné) s'ouvre comme sur un appui.
+                    _pauseButton.onClick.Invoke();
+                    break;
+                case PauseAction.Resume:
+                    // Seulement la pause du HUD : celle d'un mode se ferme par ses propres boutons.
+                    if (_pausePanel != null && _pausePanel.activeSelf) ResumeFromPause();
+                    break;
+                case PauseAction.CloseModal:
+                    UiModal.CloseTop();
+                    break;
+            }
+        }
+
         void BuildPausePanel()
         {
             Image dim = HudKit.StretchImage(_root, "Pause", new Color(0f, 0f, 0f, 0.65f));
             dim.raycastTarget = true;
             _pausePanel = dim.gameObject;
             Transform p = dim.transform;
-            HudKit.Text(p, "Title", "PAUSE", 110, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 230f), new Vector2(1200f, 150f), null, true);
-            HudKit.Button(p, "Resume", "REPRENDRE", 44, new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(520f, 120f),
-                new Color(0.95f, 0.35f, 0.15f, 0.95f), () => { _pausePanel.SetActive(false); _match.Pause(false); });
-            HudKit.Button(p, "Replay", "REJOUER", 44, new Vector2(0.5f, 0.5f), new Vector2(0f, -90f), new Vector2(520f, 120f),
-                new Color(0.2f, 0.45f, 0.9f, 0.95f), () => _match.Restart());
-            HudKit.Button(p, "Menu", "MENU", 44, new Vector2(0.5f, 0.5f), new Vector2(0f, -240f), new Vector2(520f, 120f),
-                new Color(0.25f, 0.25f, 0.3f, 0.95f), () => _match.GoToMenu());
+            HudKit.Display(HudKit.Text(p, "Title", "PAUSE", 110, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 230f), new Vector2(1200f, 150f), null, true), FontStyle.Bold);
+            // REPRENDRE, grand et seul ; les deux actions qui abandonnent le combat sont plus petites, à l'écart, et
+            // demandent confirmation (un pouce qui glisse ne coûte pas le combat).
+            HudKit.Button(p, "Resume", "REPRENDRE", 48, new Vector2(0.5f, 0.5f), new Vector2(0f, 70f), new Vector2(620f, 136f),
+                new Color(0.95f, 0.35f, 0.15f, 0.95f), ResumeFromPause);
+            HudKit.Button(p, "Commands", "COMMANDES", 38, new Vector2(0.5f, 0.5f), new Vector2(0f, -72f), new Vector2(620f, 100f),
+                new Color(0.16f, 0.5f, 0.62f, 0.95f), ShowCommands);
+            HudKit.Button(p, "Replay", "REJOUER", 36, new Vector2(0.5f, 0.5f), new Vector2(-165f, -236f), new Vector2(300f, 104f),
+                new Color(0.2f, 0.3f, 0.5f, 0.95f), () => AskQuit(QuitAction.Restart));
+            HudKit.Button(p, "Menu", "MENU", 36, new Vector2(0.5f, 0.5f), new Vector2(165f, -236f), new Vector2(300f, 104f),
+                new Color(0.25f, 0.25f, 0.3f, 0.95f), () => AskQuit(QuitAction.Menu));
             _pausePanel.transform.SetAsLastSibling();
+        }
+
+        // ------------------------------------------------------------------ aide-mémoire des commandes
+
+        GameObject _commandsPanel;
+
+        /// <summary>Vrai tant que l'aide-mémoire ouvert par <see cref="ShowCommands"/> est affiché.</summary>
+        public bool CommandsOpen => _commandsPanel != null;
+
+        /// <summary>Ouvre l'aide-mémoire des commandes du joueur local par-dessus la pause du HUD.</summary>
+        public void ShowCommands()
+        {
+            CloseCommands();
+            _commandsPanel = BuildCommandsPanel(_root, _match != null ? _match.LocalFighter : null, CloseCommands);
+        }
+
+        public void CloseCommands()
+        {
+            if (_commandsPanel != null) Destroy(_commandsPanel);
+            _commandsPanel = null;
+        }
+
+        /// <summary>
+        /// Aide-mémoire (<see cref="CommandSheet"/>) : gestes communs puis les trois techniques équipées de
+        /// <paramref name="fighter"/> avec leur coût. Construit sous <paramref name="parent"/> (plein écran) : la pause d'un mode
+        /// l'affiche dans sa propre superposition. Reconstruit à chaque ouverture (les techniques changent avec les formes).
+        /// </summary>
+        public static GameObject BuildCommandsPanel(RectTransform parent, FighterController fighter, UnityEngine.Events.UnityAction onClose)
+        {
+            Image dim = HudKit.StretchImage(parent, "Commands", new Color(0.02f, 0.02f, 0.06f, 0.92f));
+            dim.raycastTarget = true;
+            Transform p = dim.transform;
+            var center = new Vector2(0.5f, 0.5f);
+            Text title = HudKit.Text(p, "Title", "COMMANDES", 76, TextAnchor.MiddleCenter, center, new Vector2(0f, 430f), new Vector2(1200f, 100f), null, true);
+            HudKit.Display(title);
+
+            float substitute = fighter != null && fighter.Model != null ? fighter.Model.Stats.SubstituteEnergyCost : new FighterStats().SubstituteEnergyCost;
+            CommandEntry[] gestures = CommandSheet.Gestures(substitute);
+            const float step = 58f;
+            float y = 318f;
+            for (int i = 0; i < gestures.Length; i++, y -= step) AddCommandRow(p, i, gestures[i], y, Color.white);
+
+            Color energy = fighter != null ? Color.Lerp(fighter.UiColor, Color.white, 0.35f) : new Color(0.6f, 0.9f, 1f);
+            HudKit.Text(p, "TechHeader", "TECHNIQUES ÉQUIPÉES", 26, TextAnchor.MiddleLeft, center, new Vector2(150f, y), new Vector2(880f, 50f), new Color(1f, 1f, 1f, 0.55f), true);
+            y -= step;
+            for (int slot = 0; slot < 3; slot++, y -= step)
+            {
+                TechniqueDef def = fighter != null ? fighter.GetTechnique(slot) : null;
+                float cost = fighter != null ? fighter.TechniqueCost(slot) : 0f;
+                AddCommandRow(p, 10 + slot, CommandSheet.Technique(slot, def, cost), y, energy);
+            }
+
+            HudKit.Button(p, "Close", "FERMER", 40, center, new Vector2(0f, -436f), new Vector2(460f, 100f), new Color(0.95f, 0.35f, 0.15f, 0.95f), onClose);
+            dim.transform.SetAsLastSibling();
+            return dim.gameObject;
+        }
+
+        /// <summary>Une ligne de l'aide-mémoire : geste à droite d'une colonne dorée, effet à sa suite.</summary>
+        static void AddCommandRow(Transform parent, int index, CommandEntry entry, float y, Color effectColor)
+        {
+            var center = new Vector2(0.5f, 0.5f);
+            HudKit.Text(parent, "Input" + index, entry.Input, 30, TextAnchor.MiddleRight, center, new Vector2(-520f, y), new Vector2(420f, 50f), new Color(1f, 0.82f, 0.25f), true);
+            HudKit.Text(parent, "Effect" + index, entry.Effect, 30, TextAnchor.MiddleLeft, center, new Vector2(150f, y), new Vector2(880f, 50f), effectColor, false);
+        }
+
+        /// <summary>Confirmation avant de rejouer ou de quitter depuis la pause : rappelle le score de manches perdu.</summary>
+        void AskQuit(QuitAction action)
+        {
+            if (_match == null) return;
+            int won = 0, lost = 0;
+            if (_match.Set != null)
+            {
+                bool second = _match.LocalSlot == 1;
+                won = second ? _match.Set.WinsB : _match.Set.WinsA;
+                lost = second ? _match.Set.WinsA : _match.Set.WinsB;
+            }
+            ConfirmText text = QuitConfirm.ForFight(action, won, lost);
+            UiModal.Show(_root, text.Title, text.Body, UiKit.Gold,
+                new UiModalButton("ANNULER", UiKit.Neutral, null),
+                new UiModalButton(text.ConfirmLabel, UiKit.Danger, () =>
+                {
+                    if (_match == null) return;
+                    if (action == QuitAction.Restart) _match.Restart();
+                    else _match.GoToMenu();
+                }));
         }
 
         // ------------------------------------------------------------------ résultat
 
-        /// <summary>Écran de résultat du set : vainqueur, manches, rang de combo, REJOUER / MENU.</summary>
+        /// <summary>
+        /// Écran de résultat du set, mis en scène (<see cref="ResultTimeline"/>) : le titre tombe, les lignes (vainqueur, manches,
+        /// combo, statistiques) se déroulent une à une avec leurs compteurs, le rang de combo est tamponné, puis REJOUER / MENU
+        /// s'activent. Voile chaud en victoire, froid en défaite. Sans ressenti ou en mouvements réduits : tout s'affiche d'un
+        /// coup, les boutons gardent leur délai.
+        /// </summary>
         public void ShowResult(MatchOutcomeSummary o)
         {
             if (_resultPanel != null) { _resultPanel.SetActive(true); return; }
@@ -749,48 +983,154 @@ namespace ShonenClash.Game
             _controlsVisible = false;
             if (_pausePanel != null) _pausePanel.SetActive(false);
 
-            Image dim = HudKit.StretchImage(_root, "Result", new Color(0f, 0f, 0f, 0.62f));
+            int local = _match != null ? _match.LocalSlot : 0;
+            int winner = MatchManager.WinnerOf(o);
+            bool won = winner >= 0 && winner == local;
+            Color veil = winner < 0 ? new Color(0f, 0f, 0f, 0.62f) : won ? new Color(0.17f, 0.07f, 0.01f, 0.68f) : new Color(0.02f, 0.06f, 0.15f, 0.72f);
+            Image dim = HudKit.StretchImage(_root, "Result", veil);
             dim.raycastTarget = true;
             _resultPanel = dim.gameObject;
             Transform p = dim.transform;
 
-            int local = _match != null ? _match.LocalSlot : 0;
-            int winner = MatchManager.WinnerOf(o);
             FighterController w = _match != null ? _match.Get(winner) : null;
-            string title = winner < 0 ? "ÉGALITÉ" : winner == local ? "VICTOIRE !" : "DÉFAITE";
-            Color titleColor = winner < 0 ? Color.white : winner == local ? new Color(1f, 0.85f, 0.25f) : new Color(0.75f, 0.8f, 0.95f);
-            HudKit.Text(p, "Title", title, 130, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 300f), new Vector2(1600f, 170f), titleColor, true);
+            string title = winner < 0 ? "ÉGALITÉ" : won ? "VICTOIRE !" : "DÉFAITE";
+            Color titleColor = winner < 0 ? Color.white : won ? new Color(1f, 0.85f, 0.25f) : new Color(0.75f, 0.8f, 0.95f);
+            _resTitle = HudKit.Text(p, "Title", title, 130, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 300f), new Vector2(1600f, 170f), titleColor, true);
+            HudKit.Display(_resTitle);
+            AddOutline(_resTitle, 4f);
+
+            _resLineCount = 0;
             string sub = w != null ? w.DisplayName + " remporte le combat" : "Aucun vainqueur";
-            HudKit.Text(p, "Winner", sub, 46, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 190f), new Vector2(1600f, 60f), null, true);
+            AddResultLine(HudKit.Text(p, "Winner", sub, 46, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 190f), new Vector2(1600f, 60f), null, true));
 
             int roundsA = o.P1Rounds, roundsB = o.P2Rounds;
             string nameA = _match != null && _match.P1 != null ? _match.P1.DisplayName : "J1";
             string nameB = _match != null && _match.P2 != null ? _match.P2.DisplayName : "J2";
-            HudKit.Text(p, "Rounds", nameA + "   " + roundsA + "  -  " + roundsB + "   " + nameB, 54, TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 0.5f), new Vector2(0f, 100f), new Vector2(1600f, 70f), new Color(1f, 0.95f, 0.85f), true);
+            AddResultLine(HudKit.Text(p, "Rounds", nameA + "   " + roundsA + "  -  " + roundsB + "   " + nameB, 54, TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 100f), new Vector2(1600f, 70f), new Color(1f, 0.95f, 0.85f), true));
 
             FighterController me = _match != null ? _match.Get(local) : null;
             FighterModel mm = me != null ? me.Model : null;
-            string combo = mm != null && mm.BestComboHits >= 2
-                ? "Meilleur combo : " + mm.BestComboHits + " coups  —  rang " + FighterPanel.RankText(mm.BestComboRank)
-                : "Meilleur combo : —";
-            HudKit.Text(p, "Combo", combo, 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(1600f, 56f), null, true);
+            _resCombo = mm != null && mm.BestComboHits >= 2 ? mm.BestComboHits : 0;
+            _resHits = mm != null ? mm.HitsLanded : 0;
+            _resTaken = mm != null ? mm.HitsTaken : 0;
+            _resGuards = mm != null ? mm.PerfectGuards : 0;
+            _resComboShown = -1;
+            _resStatsShown = -1;
+
+            _resComboLine = _resLineCount;
+            _resComboText = HudKit.Text(p, "Combo", "Meilleur combo : —", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(1600f, 56f), null, true);
+            AddResultLine(_resComboText);
+            string rank = _resCombo > 0 ? FighterPanel.RankText(mm.BestComboRank) : string.Empty;
+            _resStamp = null;
+            if (rank.Length > 0)
+            {
+                // Rang tamponné à droite du combo, légèrement de travers.
+                _resStamp = HudKit.Text(p, "Rank", rank, 112, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(400f, 24f), new Vector2(160f, 130f),
+                    FighterPanel.RankColor(mm.BestComboRank), true);
+                HudKit.Display(_resStamp);
+                _resStamp.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -9f);
+                AddOutline(_resStamp, 4f);
+            }
+            _resStatsText = null;
+            _resStatsLine = -1;
             if (mm != null)
             {
-                string stats = "Coups portés " + mm.HitsLanded + "   ·   reçus " + mm.HitsTaken + "   ·   gardes parfaites " + mm.PerfectGuards;
-                HudKit.Text(p, "Stats", stats, 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(1700f, 46f), new Color(1f, 1f, 1f, 0.8f), true);
+                _resStatsLine = _resLineCount;
+                _resStatsText = HudKit.Text(p, "Stats", string.Empty, 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(1700f, 46f), new Color(1f, 1f, 1f, 0.8f), true);
+                AddResultLine(_resStatsText);
             }
 
-            HudKit.Button(p, "Replay", "REJOUER", 46, new Vector2(0.5f, 0.5f), new Vector2(-300f, -200f), new Vector2(480f, 130f),
+            _resReplay = HudKit.Button(p, "Replay", "REJOUER", 46, new Vector2(0.5f, 0.5f), new Vector2(-300f, -200f), new Vector2(480f, 130f),
                 new Color(0.95f, 0.35f, 0.15f, 0.95f), () => { if (_match != null) _match.Restart(); });
-            HudKit.Button(p, "Menu", "MENU", 46, new Vector2(0.5f, 0.5f), new Vector2(300f, -200f), new Vector2(480f, 130f),
+            _resMenu = HudKit.Button(p, "Menu", "MENU", 46, new Vector2(0.5f, 0.5f), new Vector2(300f, -200f), new Vector2(480f, 130f),
                 new Color(0.25f, 0.3f, 0.4f, 0.95f), () =>
                 {
                     if (_match == null) return;
                     GameSession.LastOutcome = _match.IsFinished ? _match.Outcome : _match.BuildOutcome();
                     _match.GoToMenu();
                 });
+            // Inactifs tant que la mise en scène n'est pas finie : un appui en cours ne tombe pas sur REJOUER.
+            _resReplay.interactable = false;
+            _resMenu.interactable = false;
             _resultPanel.transform.SetAsLastSibling();
+
+            _resStaged = FeelSettings.MotionAllowed;
+            _resTime = 0f;
+            _resRunning = true;
+            _resStamped = false;
+            ApplyResult();
+        }
+
+        void AddResultLine(Text line)
+        {
+            if (_resLineCount >= _resLines.Length) return;
+            _resLines[_resLineCount] = line;
+            _resLineHome[_resLineCount] = line.rectTransform.anchoredPosition;
+            _resLineCount++;
+        }
+
+        void UpdateResult(float dt)
+        {
+            if (!_resRunning || _resultPanel == null || !_resultPanel.activeSelf) return;
+            _resTime += dt;
+            ApplyResult();
+        }
+
+        /// <summary>Applique la mise en scène à l'instant <c>_resTime</c> ; s'arrête d'elle-même une fois les boutons actifs.</summary>
+        void ApplyResult()
+        {
+            float t = _resStaged ? _resTime : ResultTimeline.RevealEnd(_resLineCount);
+            float ts = ResultTimeline.TitleScale(t);
+            _resTitle.rectTransform.localScale = new Vector3(ts, ts, 1f);
+
+            for (int i = 0; i < _resLineCount; i++)
+            {
+                Text line = _resLines[i];
+                line.canvasRenderer.SetAlpha(ResultTimeline.LineAlpha(i, t));
+                line.rectTransform.anchoredPosition = new Vector2(_resLineHome[i].x + ResultTimeline.LineOffset(i, t), _resLineHome[i].y);
+            }
+
+            // Compteurs : le texte n'est réécrit que lorsque la valeur affichée change.
+            int combo = ResultTimeline.Count(_resCombo, t - ResultTimeline.LineStart(_resComboLine));
+            if (combo != _resComboShown)
+            {
+                _resComboShown = combo;
+                _resComboText.text = _resCombo > 0 ? "Meilleur combo : " + combo + " coups" : "Meilleur combo : —";
+            }
+            if (_resStatsText != null)
+            {
+                float since = t - ResultTimeline.LineStart(_resStatsLine);
+                int hits = ResultTimeline.Count(_resHits, since), taken = ResultTimeline.Count(_resTaken, since), guards = ResultTimeline.Count(_resGuards, since);
+                long key = ((long)hits << 40) | ((long)taken << 20) | (long)guards;
+                if (key != _resStatsShown)
+                {
+                    _resStatsShown = key;
+                    _resStatsText.text = "Coups portés " + hits + "   ·   reçus " + taken + "   ·   gardes parfaites " + guards;
+                }
+            }
+
+            if (_resStamp != null)
+            {
+                float ss = ResultTimeline.StampScale(_resComboLine, t);
+                _resStamp.canvasRenderer.SetAlpha(ss > 0f ? 1f : 0f);
+                if (ss > 0f)
+                {
+                    _resStamp.rectTransform.localScale = new Vector3(ss, ss, 1f);
+                    if (!_resStamped)
+                    {
+                        _resStamped = true;
+                        if (_resStaged) AudioDirector.Sfx(SfxId.LightHit3, 0.6f, 0f);
+                    }
+                }
+            }
+
+            if (ResultTimeline.ButtonsEnabled(_resTime, _resLineCount, _resStaged))
+            {
+                _resReplay.interactable = true;
+                _resMenu.interactable = true;
+                _resRunning = false;
+            }
         }
     }
 }

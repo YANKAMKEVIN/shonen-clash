@@ -34,7 +34,35 @@ namespace ShonenClash.Game.Flow
         public static void ShowPanel(string id) { ShowPanelHandler?.Invoke(id); }
         public static void Back() { BackHandler?.Invoke(); }
 
+        /// <summary>Police d'affichage (titres, bandeaux, chrono) : chemin sous un dossier Resources, sans extension.</summary>
+        public const string DisplayFontResource = "Fonts/Bangers-Regular";
+
+        static Font _display;
+        static bool _displayTried;
+
+        /// <summary>
+        /// Police d'affichage à gros traits pour les titres, les bandeaux et les chiffres du chrono (Bangers, licence OFL,
+        /// voir docs/tech/assets.md). Si la ressource manque, renvoie <see cref="DefaultFont"/> : le texte s'affiche toujours.
+        /// </summary>
+        public static Font DisplayFont
+        {
+            get
+            {
+                if (!_displayTried)
+                {
+                    _displayTried = true;
+                    _display = Resources.Load<Font>(DisplayFontResource);
+                    if (_display == null) Debug.LogWarning("[ShonenClash] Police d'affichage introuvable (" + DisplayFontResource + ") : police par défaut.");
+                }
+                return _display != null ? _display : DefaultFont;
+            }
+        }
+
+        /// <summary>Vrai si la police d'affichage est chargée (sinon les titres gardent le gras italique de la police par défaut).</summary>
+        public static bool HasDisplayFont => DisplayFont != null && _display != null;
+
         static Font _font;
+        /// <summary>Police sobre des textes courants (police intégrée d'Unity).</summary>
         public static Font DefaultFont
         {
             get

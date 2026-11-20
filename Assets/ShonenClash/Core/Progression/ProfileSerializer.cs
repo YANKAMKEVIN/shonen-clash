@@ -69,6 +69,7 @@ namespace ShonenClash.Core.Progression
             w.BeginObject();
             w.Name("vibration"); w.Value(profile.Options.VibrationEnabled);
             w.Name("buttonScale"); w.Value(profile.Options.ButtonScale);
+            w.Name("buttonsOnLeft"); w.Value(profile.Options.ButtonsOnLeft);
             w.Name("sfxVolume"); w.Value(profile.Options.SfxVolume);
             w.Name("musicVolume"); w.Value(profile.Options.MusicVolume);
             w.Name("storyDifficulty"); w.Value(DifficultyName(profile.Options.StoryDifficulty));
@@ -163,6 +164,7 @@ namespace ShonenClash.Core.Progression
             {
                 result.Options.VibrationEnabled = ReadBool(options, "vibration", true);
                 result.Options.ButtonScale = ReadFloat(options, "buttonScale", PlayerOptions.DefaultButtonScale);
+                result.Options.ButtonsOnLeft = ReadBool(options, "buttonsOnLeft", false);
                 result.Options.SfxVolume = ReadFloat(options, "sfxVolume", PlayerOptions.DefaultSfxVolume);
                 result.Options.MusicVolume = ReadFloat(options, "musicVolume", PlayerOptions.DefaultMusicVolume);
                 result.Options.StoryDifficulty = ReadDifficulty(options, "storyDifficulty", StoryDifficulty.Normal);

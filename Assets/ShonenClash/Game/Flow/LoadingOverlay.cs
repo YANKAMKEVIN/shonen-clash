@@ -55,6 +55,8 @@ namespace ShonenClash.Game.Flow
     /// statiques, utilisables par tous les modules : <see cref="Show"/> avant de charger une scène, <see cref="Hide"/>
     /// une fois la nouvelle scène prête. <see cref="Hide"/> ne crée jamais l'écran (inoffensif s'il n'a pas servi).
     /// Pour charger une scène avec fondu, voir <see cref="SceneFlow"/>.
+    /// Avant un combat, <see cref="SetPoster"/> ajoute l'affiche : les deux noms aux couleurs d'énergie de part et d'autre
+    /// de l'étoile (« VS »), le nom de l'arène et une astuce de jeu ; <see cref="ClearPoster"/> revient à l'écran simple.
     /// </summary>
     public sealed class LoadingOverlay : MonoBehaviour
     {
@@ -67,6 +69,9 @@ namespace ShonenClash.Game.Flow
         RectTransform _star, _halo;
         Image _starImage, _haloImage;
         Text _label;
+        GameObject _posterGlows, _posterTexts;   // halos sous l'étoile, textes par-dessus
+        Text _posterLeft, _posterRight, _posterArena, _posterTip;
+        Image _posterGlowLeft, _posterGlowRight;
         float _alpha;
         float _target;
 
@@ -87,6 +92,35 @@ namespace ShonenClash.Game.Flow
             if (instant) o._alpha = 1f;
             o.Apply();
             o.enabled = true;
+        }
+
+        /// <summary>
+        /// Affiche du prochain combat (à appeler avant <see cref="Show"/>) : noms déjà en capitales, couleurs d'énergie,
+        /// nom de l'arène et astuce. Reste en place jusqu'à <see cref="ClearPoster"/>.
+        /// </summary>
+        public static void SetPoster(string leftName, Color leftColor, string rightName, Color rightColor, string arenaName, string tip)
+        {
+            LoadingOverlay o = Instance;
+            o._posterLeft.text = leftName;
+            o._posterLeft.color = leftColor;
+            o._posterLeft.fontSize = ShonenClash.Core.Ux.FightPoster.NameFontSize(leftName);
+            o._posterRight.text = rightName;
+            o._posterRight.color = rightColor;
+            o._posterRight.fontSize = ShonenClash.Core.Ux.FightPoster.NameFontSize(rightName);
+            o._posterGlowLeft.color = new Color(leftColor.r, leftColor.g, leftColor.b, 0.30f);
+            o._posterGlowRight.color = new Color(rightColor.r, rightColor.g, rightColor.b, 0.30f);
+            o._posterArena.text = string.IsNullOrEmpty(arenaName) ? string.Empty : "ARÈNE  ·  " + arenaName.ToUpperInvariant();
+            o._posterTip.text = string.IsNullOrEmpty(tip) ? string.Empty : "Astuce : " + tip;
+            o._posterGlows.SetActive(true);
+            o._posterTexts.SetActive(true);
+        }
+
+        /// <summary>Retire l'affiche (chargement d'une scène qui n'est pas un combat). Sans effet si l'écran n'existe pas.</summary>
+        public static void ClearPoster()
+        {
+            if (_instance == null || _instance._posterGlows == null) return;
+            _instance._posterGlows.SetActive(false);
+            _instance._posterTexts.SetActive(false);
         }
 
         /// <summary>Masque l'écran en fondu. Sans effet si l'écran n'a jamais été affiché.</summary>
@@ -132,6 +166,12 @@ namespace ShonenClash.Game.Flow
             var root = (RectTransform)transform;
             Image bg = UiKit.Fill(root, "Black", new Color(0.015f, 0.012f, 0.035f, 1f), raycast: true);
 
+            // Affiche du combat (masquée par défaut) : halos aux couleurs d'énergie sous l'étoile, textes au-dessus d'elle.
+            _posterGlows = UiKit.Stretch(root, "PosterGlows").gameObject;
+            _posterGlowLeft = PosterGlow(_posterGlows.transform, "GlowLeft", 0.24f);
+            _posterGlowRight = PosterGlow(_posterGlows.transform, "GlowRight", 0.76f);
+            _posterGlows.SetActive(false);
+
             // Halo violet derrière l'étoile, puis l'étoile elle-même.
             RectTransform halo = UiKit.Place(root, "Halo", new Vector2(0.5f, 0.54f), Vector2.zero, new Vector2(620f, 620f));
             _haloImage = halo.gameObject.AddComponent<Image>();
@@ -152,7 +192,40 @@ namespace ShonenClash.Game.Flow
             lr.anchorMin = new Vector2(0.2f, 0.18f); lr.anchorMax = new Vector2(0.8f, 0.28f);
             lr.offsetMin = Vector2.zero; lr.offsetMax = Vector2.zero;
 
+            // Textes de l'affiche, dans un second conteneur créé après l'étoile (donc dessiné par-dessus).
+            RectTransform texts = UiKit.Stretch(root, "PosterTexts");
+            _posterLeft = PosterText(texts, "Left", 0.03f, 0.43f, 0.41f, 0.65f, 120, TextAnchor.MiddleRight, true);
+            _posterRight = PosterText(texts, "Right", 0.59f, 0.43f, 0.97f, 0.65f, 120, TextAnchor.MiddleLeft, true);
+            Text vs = PosterText(texts, "Vs", 0.42f, 0.46f, 0.58f, 0.62f, 84, TextAnchor.MiddleCenter, true);
+            vs.text = "VS";
+            _posterArena = PosterText(texts, "Arena", 0.1f, 0.30f, 0.9f, 0.37f, 38, TextAnchor.MiddleCenter, false);
+            _posterArena.color = UiKit.Gold;
+            _posterArena.fontStyle = FontStyle.BoldAndItalic;
+            _posterTip = PosterText(texts, "Tip", 0.08f, 0.07f, 0.92f, 0.16f, 32, TextAnchor.MiddleCenter, false);
+            _posterTip.color = UiKit.TextMain;
+            _posterTexts = texts.gameObject;
+            _posterTexts.SetActive(false);
+
             Apply();
+        }
+
+        static Image PosterGlow(Transform parent, string name, float x)
+        {
+            RectTransform rt = UiKit.Place(parent, name, new Vector2(x, 0.54f), Vector2.zero, new Vector2(900f, 560f));
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = UiKit.Soft;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        static Text PosterText(Transform parent, string name, float xMin, float yMin, float xMax, float yMax, int size, TextAnchor align, bool title)
+        {
+            Text t = title ? UiKit.Title(parent, name, string.Empty, size, UiKit.TextMain, align) : UiKit.Label(parent, name, string.Empty, size, align, UiKit.TextMain);
+            RectTransform rt = t.rectTransform;
+            rt.anchorMin = new Vector2(xMin, yMin); rt.anchorMax = new Vector2(xMax, yMax);
+            rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
+            return t;
         }
 
         void Update()

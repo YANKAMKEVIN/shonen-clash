@@ -36,6 +36,22 @@ namespace ShonenClash.Game.Flow
 
         public static Font Font => MenuShell.DefaultFont;
 
+        /// <summary>
+        /// Passe un texte en police d'affichage (<see cref="MenuShell.DisplayFont"/>) : titres, bandeaux, gros chiffres.
+        /// La police a déjà son caractère : le style redevient normal. Si elle manque, le texte garde la police sobre avec
+        /// <paramref name="fallbackStyle"/> (l'ancien rendu).
+        /// </summary>
+        public static void Display(Text t, FontStyle fallbackStyle = FontStyle.BoldAndItalic)
+        {
+            if (t == null) return;
+            if (MenuShell.HasDisplayFont)
+            {
+                t.font = MenuShell.DisplayFont;
+                t.fontStyle = FontStyle.Normal;
+            }
+            else t.fontStyle = fallbackStyle;
+        }
+
         public static Color ToColor(RgbColor c) => new Color(c.R, c.G, c.B, 1f);
 
         // ------------------------------------------------------------------ sprites procéduraux
@@ -199,10 +215,11 @@ namespace ShonenClash.Game.Flow
             return t;
         }
 
-        /// <summary>Titre à l'impact : gras italique, contour sombre épais et ombre portée.</summary>
+        /// <summary>Titre à l'impact : police d'affichage (gras italique en repli), contour sombre épais et ombre portée.</summary>
         public static Text Title(Transform parent, string name, string text, int size, Color? color = null, TextAnchor align = TextAnchor.MiddleLeft)
         {
             Text t = Label(parent, name, text, size, align, color ?? TextMain, FontStyle.BoldAndItalic);
+            Display(t);
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             Shadow old = t.GetComponent<Shadow>();
             if (old != null) UnityEngine.Object.Destroy(old);

@@ -9,6 +9,8 @@ namespace ShonenClash.Game.Ui
     /// doigt au contact, le pommeau suit le glissé (rayon <see cref="Range"/>), et la valeur est envoyée au contrôle
     /// &lt;Gamepad&gt;/leftStick de la manette virtuelle de l'Input System (comme OnScreenStick).
     /// Au relâchement, la base revient à sa place de repos et la valeur retombe à zéro.
+    /// La base peut être ancrée à gauche (défaut) ou à droite de la zone (disposition pour gaucher) : la position de repos
+    /// se compte depuis cette ancre.
     /// </summary>
     public sealed class FloatingStick : OnScreenControl, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
@@ -28,7 +30,7 @@ namespace ShonenClash.Game.Ui
             set => _controlPath = value;
         }
 
-        /// <summary>Position de repos de la base (coordonnées locales de la zone, origine en bas à gauche).</summary>
+        /// <summary>Position de repos de la base, depuis son ancre dans la zone (coin bas gauche par défaut).</summary>
         public void SetRest(Vector2 rest)
         {
             _restPosition = rest;
@@ -40,9 +42,10 @@ namespace ShonenClash.Game.Ui
             if (_pointerId != int.MinValue || Zone == null || Base == null) return;
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(Zone, e.position, e.pressEventCamera, out Vector2 local)) return;
             _pointerId = e.pointerId;
-            // La zone a son pivot en bas à gauche : la position locale est directement la position ancrée de la base.
+            // La zone a son pivot en bas à gauche : la position locale se compte depuis ce coin ; la position ancrée de la
+            // base se compte depuis son ancre (coin bas gauche, ou bas droit en disposition pour gaucher).
             _origin = local;
-            Base.anchoredPosition = local;
+            Base.anchoredPosition = local - Vector2.Scale(Zone.rect.size, Base.anchorMin);
             if (Knob != null) Knob.anchoredPosition = Vector2.zero;
             SendValueToControl(Vector2.zero);
         }

@@ -1,4 +1,7 @@
 using System.Collections;
+using ShonenClash.Core.Ux;
+using ShonenClash.Game.Art;
+using ShonenClash.Game.Combat;
 using UnityEngine;
 
 namespace ShonenClash.Game.Flow
@@ -7,6 +10,8 @@ namespace ShonenClash.Game.Flow
     /// Point unique de chargement de scène avec fondu : <see cref="LoadingOverlay"/> en fondu, chargement asynchrone
     /// de la scène, puis fondu inverse. Utilisé par le menu pour aller vers l'arène ; les autres modules peuvent
     /// continuer d'appeler <c>SceneManager</c> directement (et, au besoin, <see cref="LoadingOverlay.Show"/> avant).
+    /// Vers l'arène, l'écran de chargement porte l'affiche du combat configuré dans <see cref="GameSession"/>
+    /// (<see cref="FightPoster"/>) : en combat rapide, l'adversaire et l'arène tirés au sort s'annoncent avant le « PRÊT ? ».
     /// </summary>
     public static class SceneFlow
     {
@@ -15,6 +20,21 @@ namespace ShonenClash.Game.Flow
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { IsLoading = false; }
+
+        static int _tipIndex = -1;
+
+        /// <summary>Prépare l'affiche du combat décrit par <see cref="GameSession"/> ; l'astuce avance d'une à chaque chargement.</summary>
+        static void PreparePoster()
+        {
+            if (_tipIndex < 0) _tipIndex = Random.Range(0, FightPoster.TipCount);   // première astuce au hasard à chaque lancement
+            else _tipIndex++;
+            PosterSide left = FightPoster.Side(GameSession.P1CharacterId, GameSession.P1DisplayName);
+            PosterSide right = FightPoster.Side(GameSession.P2CharacterId, GameSession.P2DisplayName);
+            ArenaTheme theme = ArenaTheme.ForId(GameSession.ArenaId);
+            LoadingOverlay.SetPoster(left.Name, Tint(left), right.Name, Tint(right), theme != null ? theme.DisplayName : null, FightPoster.Tip(_tipIndex));
+        }
+
+        static Color Tint(PosterSide side) => CombatPalette.UiTint(new Color(side.Color.R, side.Color.G, side.Color.B, 1f));
 
         /// <summary>Fondu vers l'écran de chargement, chargement asynchrone de <paramref name="sceneName"/>, fondu inverse.</summary>
         public static void Load(string sceneName)
@@ -26,6 +46,8 @@ namespace ShonenClash.Game.Flow
                 return;
             }
             IsLoading = true;
+            if (sceneName == GameSession.ArenaScene && GameSession.IsConfigured) PreparePoster();
+            else LoadingOverlay.ClearPoster();
             LoadingOverlay.Show();
             LoadingOverlay.Host.StartCoroutine(Run(sceneName));
         }

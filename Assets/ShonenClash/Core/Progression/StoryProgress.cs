@@ -77,6 +77,9 @@ namespace ShonenClash.Core.Progression
 
         public bool VibrationEnabled { get; set; } = true;
 
+        /// <summary>Disposition pour gaucher : boutons de combat à gauche, stick à droite (faux par défaut).</summary>
+        public bool ButtonsOnLeft { get; set; }
+
         /// <summary>Difficulté du mode histoire (PV et dégâts des adversaires), Normal par défaut.</summary>
         public StoryDifficulty StoryDifficulty { get; set; } = StoryDifficulty.Normal;
 

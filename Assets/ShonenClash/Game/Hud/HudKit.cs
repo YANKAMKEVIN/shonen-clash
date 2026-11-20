@@ -1,3 +1,4 @@
+using ShonenClash.Core.Ux;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -6,7 +7,8 @@ namespace ShonenClash.Game.Ui
     /// <summary>
     /// Briques d'interface uGUI construites par code (HUD, écrans de résultat). Tous les sprites partagent une seule
     /// texture générée (disque + bloc blanc) pour que uGUI regroupe les images en peu de draw calls.
-    /// Les textes utilisent la police intégrée LegacyRuntime.ttf.
+    /// Les textes courants utilisent la police intégrée LegacyRuntime.ttf ; les bandeaux, les titres et le chrono passent
+    /// en police d'affichage par <see cref="Display"/>.
     /// </summary>
     public static class HudKit
     {
@@ -22,6 +24,12 @@ namespace ShonenClash.Game.Ui
                 return _font;
             }
         }
+
+        /// <summary>
+        /// Passe un texte du HUD en police d'affichage (bandeaux, titres, chrono) ; sans elle, garde la police sobre avec
+        /// <paramref name="fallbackStyle"/>. Même règle que le menu (<see cref="Flow.UiKit.Display"/>).
+        /// </summary>
+        public static void Display(Text t, FontStyle fallbackStyle = FontStyle.BoldAndItalic) => Flow.UiKit.Display(t, fallbackStyle);
 
         /// <summary>Sprite blanc plein (barres, fonds). Nécessaire pour le mode Filled des Image.</summary>
         public static Sprite White { get { EnsureAtlas(); return _white; } }
@@ -53,6 +61,68 @@ namespace ShonenClash.Game.Ui
             _circle = Sprite.Create(_atlas, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100f);
             _ring = Sprite.Create(_atlas, new Rect(S, 0, S, S), new Vector2(0.5f, 0.5f), 100f);
             _white = Sprite.Create(_atlas, new Rect(S * 2 + 4, 4, 8, 8), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        const int IconSize = 128;
+        static Texture2D _iconTex;
+        static Sprite[] _icons;
+
+        /// <summary>
+        /// Pictogramme blanc d'un bouton de combat (poing, éclair, bouclier, étoile, types de technique), à teinter par
+        /// Image.color. Les formes viennent de <see cref="IconShapes"/> ; tous les pictogrammes partagent une texture
+        /// générée une fois (un seul draw call pour les sept).
+        /// </summary>
+        public static Sprite Icon(ActionIcon icon)
+        {
+            if (_icons == null || _iconTex == null)
+            {
+                int n = IconShapes.Count;
+                _iconTex = new Texture2D(IconSize * n, IconSize, TextureFormat.RGBA32, false)
+                    { name = "HudIcons", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                var px = new Color32[IconSize * n * IconSize];
+                for (int i = 0; i < n; i++)
+                {
+                    byte[] mask = IconShapes.Rasterize((ActionIcon)i, IconSize);
+                    for (int y = 0; y < IconSize; y++)
+                        for (int x = 0; x < IconSize; x++)
+                            px[y * IconSize * n + i * IconSize + x] = new Color32(255, 255, 255, mask[y * IconSize + x]);
+                }
+                _iconTex.SetPixels32(px);
+                _iconTex.Apply(false, true);
+                _icons = new Sprite[n];
+                for (int i = 0; i < n; i++)
+                    _icons[i] = Sprite.Create(_iconTex, new Rect(i * IconSize, 0, IconSize, IconSize), new Vector2(0.5f, 0.5f), 100f);
+            }
+            return _icons[(int)icon];
+        }
+
+        static Sprite _vignette;
+        /// <summary>
+        /// Voile des bords de l'écran : blanc, transparent au centre, opaque dans les coins (à teinter et à étirer en plein
+        /// écran). Petite texture lissée par le filtrage bilinéaire.
+        /// </summary>
+        public static Sprite Vignette
+        {
+            get
+            {
+                if (_vignette != null) return _vignette;
+                const int s = 64;
+                var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { name = "HudVignette", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                var px = new Color32[s * s];
+                for (int y = 0; y < s; y++)
+                    for (int x = 0; x < s; x++)
+                    {
+                        float nx = (x + 0.5f) / s * 2f - 1f, ny = (y + 0.5f) / s * 2f - 1f;
+                        // Distance au centre : 0,62 = début du voile, 1,25 = plein (les coins sont à 1,41).
+                        float d = Mathf.Sqrt(nx * nx + ny * ny);
+                        float a = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.62f, 1.25f, d));
+                        px[y * s + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                    }
+                tex.SetPixels32(px);
+                tex.Apply(false, true);
+                _vignette = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 100f);
+                return _vignette;
+            }
         }
 
         public static RectTransform Rect(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Vector2? pivot = null)

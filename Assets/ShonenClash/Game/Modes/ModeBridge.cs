@@ -15,8 +15,8 @@ namespace ShonenClash.Game.Modes
     /// <item>pas d'écran de résultat du HUD (<c>ShowResultOnFinish = false</c>) : les écrans du mode s'affichent dans une
     /// superposition propre (Canvas d'ordre 30, référence 1920 × 1080) ;</item>
     /// <item>PV de départ de P1 (<see cref="GameSession.P1StartHpRatio"/>), réappliqués si une égalité relance une manche ;</item>
-    /// <item>bouton pause du HUD détourné : REPRENDRE / QUITTER (avec confirmation propre au mode) ; la touche Retour
-    /// (Échap) ouvre ou ferme la pause.</item>
+    /// <item>bouton pause du HUD détourné : REPRENDRE / COMMANDES (aide-mémoire du HUD) / QUITTER (avec confirmation
+    /// propre au mode) ; la touche Retour (Échap) ouvre ou ferme la pause.</item>
     /// </list>
     /// </summary>
     public abstract class ModeBridge : MonoBehaviour
@@ -27,7 +27,7 @@ namespace ShonenClash.Game.Modes
 
         protected MatchManager Match;
         protected RectTransform Overlay;
-        GameObject _pausePanel;
+        GameObject _pausePanel, _commandsPanel;
         float _screenTimer = -1f;
         Action _pendingScreen;
         bool _screenOpen;
@@ -211,8 +211,21 @@ namespace ShonenClash.Game.Modes
             _pausePanel.transform.SetAsLastSibling();
         }
 
+        void ShowCommands()
+        {
+            CloseCommands();
+            _commandsPanel = HudController.BuildCommandsPanel(Overlay, Match != null ? Match.LocalFighter : null, CloseCommands);
+        }
+
+        void CloseCommands()
+        {
+            if (_commandsPanel != null) Destroy(_commandsPanel);
+            _commandsPanel = null;
+        }
+
         void ClosePause()
         {
+            CloseCommands();
             if (_pausePanel != null) _pausePanel.SetActive(false);
             if (Match != null && !Match.IsFinished) Match.Pause(false);
         }
@@ -227,8 +240,11 @@ namespace ShonenClash.Game.Modes
 
             UiButton resume = UiKit.Button(dim.transform, "Resume", "REPRENDRE", UiKit.Accent, ClosePause, 46, SfxId.UiConfirm);
             Center(resume.Rect, 140f);
+            UiButton commands = UiKit.Button(dim.transform, "Commands", "COMMANDES", new Color(0.16f, 0.5f, 0.62f, 1f), ShowCommands, 40, SfxId.UiTap);
+            Center(commands.Rect, -10f);
+            // La sortie reste à l'écart de REPRENDRE, sous l'aide-mémoire.
             UiButton quit = UiKit.Button(dim.transform, "Quit", QuitTitle.TrimEnd('?', ' '), UiKit.Neutral, AskQuit, 40, SfxId.UiBack);
-            Center(quit.Rect, -20f);
+            Center(quit.Rect, -190f);
         }
 
         static void Center(RectTransform rt, float y)
@@ -268,6 +284,7 @@ namespace ShonenClash.Game.Modes
             if (kb != null && kb.escapeKey.wasPressedThisFrame && !_screenOpen)
             {
                 if (UiModal.HasOpen) UiModal.CloseTop();
+                else if (_commandsPanel != null) CloseCommands();
                 else if (IsPauseOpen) ClosePause();
                 else OpenPause();
             }
