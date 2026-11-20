@@ -208,6 +208,7 @@ namespace ShonenClash.Game
                 _panelB = new FighterPanel(_top, _match.P2, !_mirrored, roundsToWin);
             }
             _timer = HudKit.Text(_top, "Timer", "90", 72, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(300f, 90f), null, true);
+            HudKit.Display(_timer, FontStyle.Bold);
             // Compteur de fps à droite du bouton pause (le bouton occupe désormais toute la place sous le chrono).
             _fps = HudKit.Text(_top, "Fps", "", 22, TextAnchor.UpperLeft, new Vector2(0.5f, 1f), new Vector2(142f, -152f), new Vector2(160f, 28f), new Color(1f, 1f, 1f, 0.55f));
             // Bouton pause : 96 px (taille tactile minimale du menu, UiKit.MinTouch), deux barres dessinées.
@@ -262,7 +263,7 @@ namespace ShonenClash.Game
             _bannerFlash = HudKit.CutImage(_bannerGroup, "Flash", Color.white, Vector2.zero, new Vector2(1600f, 190f));
             _bannerFlash.canvasRenderer.SetAlpha(0f);
             _bannerText = HudKit.Text(_banner, "Text", "", 110, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1600f, 190f), null, true);
-            _bannerText.fontStyle = FontStyle.BoldAndItalic;
+            HudKit.Display(_bannerText);
             _bannerText.alignByGeometry = true;
             AddOutline(_bannerText, 4f);
             _banner.gameObject.SetActive(false);
@@ -284,7 +285,7 @@ namespace ShonenClash.Game
             _ultiStripes = HudKit.Tiled(_ultiGroup, "Stripes", HudKit.Stripes, new Color(1f, 1f, 1f, 0.09f), Vector2.zero, new Vector2(1800f, 140f), new Vector2(1800f / 56f, 140f / 56f));
             _ultiFrame = HudKit.CutImage(_ultiGroup, "Frame", Color.white, Vector2.zero, new Vector2(1860f, 180f), true);
             _ultiName = HudKit.Text(_ultiGroup, "Name", "", 96, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -14f), new Vector2(1800f, 120f), null, true);
-            _ultiName.fontStyle = FontStyle.BoldAndItalic;
+            HudKit.Display(_ultiName);
             AddOutline(_ultiName, 4f);
             _ultiOwner = HudKit.Text(_ultiGroup, "Owner", "", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(1200f, 44f), new Color(1f, 1f, 1f, 0.92f), true);
             _ultiOwner.fontStyle = FontStyle.BoldAndItalic;
@@ -848,7 +849,7 @@ namespace ShonenClash.Game
             dim.raycastTarget = true;
             _pausePanel = dim.gameObject;
             Transform p = dim.transform;
-            HudKit.Text(p, "Title", "PAUSE", 110, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 230f), new Vector2(1200f, 150f), null, true);
+            HudKit.Display(HudKit.Text(p, "Title", "PAUSE", 110, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 230f), new Vector2(1200f, 150f), null, true), FontStyle.Bold);
             // REPRENDRE, grand et seul ; les deux actions qui abandonnent le combat sont plus petites, à l'écart, et
             // demandent confirmation (un pouce qui glisse ne coûte pas le combat).
             HudKit.Button(p, "Resume", "REPRENDRE", 48, new Vector2(0.5f, 0.5f), new Vector2(0f, 70f), new Vector2(620f, 136f),
@@ -894,7 +895,7 @@ namespace ShonenClash.Game
             Transform p = dim.transform;
             var center = new Vector2(0.5f, 0.5f);
             Text title = HudKit.Text(p, "Title", "COMMANDES", 76, TextAnchor.MiddleCenter, center, new Vector2(0f, 430f), new Vector2(1200f, 100f), null, true);
-            title.fontStyle = FontStyle.BoldAndItalic;
+            HudKit.Display(title);
 
             float substitute = fighter != null && fighter.Model != null ? fighter.Model.Stats.SubstituteEnergyCost : new FighterStats().SubstituteEnergyCost;
             CommandEntry[] gestures = CommandSheet.Gestures(substitute);
@@ -975,7 +976,7 @@ namespace ShonenClash.Game
             string title = winner < 0 ? "ÉGALITÉ" : won ? "VICTOIRE !" : "DÉFAITE";
             Color titleColor = winner < 0 ? Color.white : won ? new Color(1f, 0.85f, 0.25f) : new Color(0.75f, 0.8f, 0.95f);
             _resTitle = HudKit.Text(p, "Title", title, 130, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 300f), new Vector2(1600f, 170f), titleColor, true);
-            _resTitle.fontStyle = FontStyle.BoldAndItalic;
+            HudKit.Display(_resTitle);
             AddOutline(_resTitle, 4f);
 
             _resLineCount = 0;
@@ -1007,7 +1008,7 @@ namespace ShonenClash.Game
                 // Rang tamponné à droite du combo, légèrement de travers.
                 _resStamp = HudKit.Text(p, "Rank", rank, 112, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(400f, 24f), new Vector2(160f, 130f),
                     FighterPanel.RankColor(mm.BestComboRank), true);
-                _resStamp.fontStyle = FontStyle.BoldAndItalic;
+                HudKit.Display(_resStamp);
                 _resStamp.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -9f);
                 AddOutline(_resStamp, 4f);
             }

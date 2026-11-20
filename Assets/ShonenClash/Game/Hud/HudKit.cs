@@ -7,7 +7,8 @@ namespace ShonenClash.Game.Ui
     /// <summary>
     /// Briques d'interface uGUI construites par code (HUD, écrans de résultat). Tous les sprites partagent une seule
     /// texture générée (disque + bloc blanc) pour que uGUI regroupe les images en peu de draw calls.
-    /// Les textes utilisent la police intégrée LegacyRuntime.ttf.
+    /// Les textes courants utilisent la police intégrée LegacyRuntime.ttf ; les bandeaux, les titres et le chrono passent
+    /// en police d'affichage par <see cref="Display"/>.
     /// </summary>
     public static class HudKit
     {
@@ -23,6 +24,12 @@ namespace ShonenClash.Game.Ui
                 return _font;
             }
         }
+
+        /// <summary>
+        /// Passe un texte du HUD en police d'affichage (bandeaux, titres, chrono) ; sans elle, garde la police sobre avec
+        /// <paramref name="fallbackStyle"/>. Même règle que le menu (<see cref="Flow.UiKit.Display"/>).
+        /// </summary>
+        public static void Display(Text t, FontStyle fallbackStyle = FontStyle.BoldAndItalic) => Flow.UiKit.Display(t, fallbackStyle);
 
         /// <summary>Sprite blanc plein (barres, fonds). Nécessaire pour le mode Filled des Image.</summary>
         public static Sprite White { get { EnsureAtlas(); return _white; } }

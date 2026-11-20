@@ -187,6 +187,8 @@ namespace ShonenClash.Game.Ui
                 side, new Vector2(60f * sx, 190f), new Vector2(520f, 80f), new Color(1f, 0.95f, 0.8f), true);
             _comboRank = HudKit.Text(parent, _right ? "RankB" : "RankA", "", 96, _right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft,
                 side, new Vector2(60f * sx, 100f), new Vector2(200f, 110f), UltiOn, true);
+            HudKit.Display(_comboCount, FontStyle.Bold);
+            HudKit.Display(_comboRank, FontStyle.Bold);
             _comboCount.canvasRenderer.SetAlpha(0f);
             _comboRank.canvasRenderer.SetAlpha(0f);
             ApplyScale();
