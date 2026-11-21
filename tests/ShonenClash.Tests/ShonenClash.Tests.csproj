@@ -21,6 +21,10 @@
     <Compile Include="../../Assets/ShonenClash/Game/Audio/MusicSynth.cs" Link="Audio/MusicSynth.cs" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Table des modèles de personnages (C# pur dans l'assembly Editor), pour CharacterModelsTests. -->
+    <Compile Include="../../Assets/ShonenClash/Editor/CharacterModels.cs" Link="Editor/CharacterModels.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="NUnit" Version="3.14.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />

@@ -20,7 +20,9 @@ pour le `gms_hash`, `POST /api/v1/animations/export`, puis `/api/v1/characters/<
   Incrémenter `Version` après toute modification des règles pour forcer le réimport.
 - **Ressources** : `BuildScript.Setup` (et chaque import de FBX de personnage) génère `Assets/ShonenClash/Resources/Characters/kevin/`
   `Model.prefab` + `ClipSet.asset` (`MixamoClipSet`). Ajouter un modèle = un dossier `Characters/Import/<Nom>/` (même nommage) + une
-  ligne dans `CharacterImportSettings.Models` (`("<Nom>", "<Nom>", new[] { "<id>" })`).
+  ligne dans `CharacterModels.All` (`Editor/CharacterModels.cs`, C# pur lu par `CharacterImportSettings.Models` :
+  `("<Nom>", "<Nom>", new[] { "<id>" })`). `CharacterModelsTests` (dotnet, hors Unity) vérifie que chaque id du roster a
+  une ligne et que les fichiers de chaque ligne existent.
 - **Runtime** : `CharacterVisualFactory` charge `Resources/Characters/<id>/ClipSet` ; sans lui, le mannequin procédural. Lecture par
   Playables, table actions → clips et repères des coups : `Assets/ShonenClash/Game/Visual/README.md`, section « Modèles Mixamo ».
 - **Repères mesurés** par cinématique directe des courbes FBX (distance poing / coude / pied → bassin, avancée vers +Z, en temps
@@ -37,7 +39,7 @@ pour le `gms_hash`, `POST /api/v1/animations/export`, puis `/api/v1/characters/<
   latéraux et arrière ; Taunt (1,63 s ; retour en garde à 0,98). Le Knockdown d'origine recule le bassin de 1,7 m et le tourne de 95° :
   depuis la version 2 de l'import, ses XZ et lacet (et les XZ de Dodge) ne sont plus cuits, la chute se fait au pied de la capsule et
   GetUpStomach repart du même endroit.
-- **Modèles du roster** (T-pose seule, clips du Y Bot partagés) : goku Remy, vegeta Vanguard, naruto Ninja, gaara Yaku, ichigo
+- **Modèles du roster** (T-pose seule, clips du Y Bot partagés) : goku Remy (remplacé par un VRoid le 3 nov.), vegeta Vanguard, naruto Ninja, gaara Yaku, ichigo
   Paladin, byakuya Kachujin, luffy Brute (hache masquée), zoro Castle Guard 01, gardien_noyau Exo Gray, ombre_noyau Nightshade.
   Tailles d'origine très variables (Remy est exporté environ deux fois trop grand) : normalisées à l'exécution (1,8 m, Luffy × 1,1,
   boss × 1,2). Couleurs : `MixamoPalettes` (look de `CharacterLook`), voir le README des visuels.
@@ -59,7 +61,10 @@ VRoid Studio suivront le même chemin.
    `blender -b --python tools/vrm-to-fbx.py -- <perso.vrm> Assets/ShonenClash/Characters/Import/VRoid/<nom> <nom>`
    → `<nom>_TPose.fbx`, les textures de couleur de base en PNG, et `<nom>_materials.json` (correspondance humanoïde du VRM,
    un bloc par matériau : texture, couleur, mode alpha, double face). Les normales, masques et ombrages MToon ne sont pas copiés.
-2. **Déclaration** : une ligne `("VRoid/<nom>", "<nom>", new[] { "<id>" })` dans `CharacterImportSettings.Models`.
+2. **Déclaration** : une ligne `("VRoid/<nom>", "<nom>", new[] { "<id>" })` dans `CharacterModels.All`. Pour un perso du
+   roster, la ligne existe déjà (modèle Mixamo actuel, qui sert de repli) : il suffit de préfixer son dossier,
+   `("vegeta", "vegeta", …)` → `("VRoid/vegeta", "vegeta", …)`. Lancer `dotnet test` : `CharacterModelsTests` échoue si
+   le T-pose, le JSON, une texture ou un os humanoïde obligatoire manque.
 3. **Import** (`Setup`) : avatar humanoïde construit d'après la correspondance du JSON (les os VRoid/Blender n'ont pas les noms
    qu'Unity devine), matériaux FBX importés pour leurs noms puis remplacés par des toon texturés
    (`Resources/Characters/<id>/Materials/*.mat`, shader `ShonenClash/Toon` avec `_Cutoff` pour les mèches et cils, `_Cull` double
@@ -87,13 +92,33 @@ faces des matériaux à alpha 0 sont supprimées (ici les cheveux, sourcils et y
 facteur de couleur gris identique sur tous les matériaux (ici 0,61) est remis à blanc, sinon le toon du jeu rend le modèle
 sombre. Importé sous `Import/VRoid/goku/` (18 textures), id `goku`.
 
-Pistes repérées le 3 nov. 2026 pour les autres persos (Sketchfab, téléchargeables, rigés, licence CC Attribution déclarée par les
-auteurs, souvent des extractions de jeux : à vérifier au cas par cas, rig humanoïde non garanti) : Vegeta « DBFZ_Vegeta_Broly_Movie »
-(20062020year, 37 k faces), Naruto « Naruto & Sasuke Low Poly + Rig + Texture » (ronildo.facanha, 12 k) ou « Naruto Rigged »
-(rithul.kamesh, 18 k), Gaara (Kacilo, 8,5 k), Ichigo « Shinigami Adventures » (20062020year, 13 k) ou witsanusuperball (5,5 k),
-Byakuya « Byakuya Kuchiki (General) » (Cyrone, 4,6 k), Luffy (nitwit.friends, 12,5 k ; zourte2486, 13,5 k), Zoro (Cyrone, 8,7 k ou
-post-timeskip 21 k). VRoid Hub a aussi des Naruto et Ichigo téléchargeables (à passer en revue). The Models Resource est derrière une
-vérification anti-bot (non consulté).
+### Personnages restants (état au 21 nov. 2026)
+
+Ordre de recherche décidé le 3 nov. : d'abord un VRM sur VRoid Hub (même style que Kevin et Goku, chaîne directe), sinon un
+FBX rigé Sketchfab. Aucun fichier n'est téléchargé par les agents : c'est Kevin qui récupère les modèles depuis ses comptes
+(VRoid Hub / pixiv, Sketchfab) ou les dessine dans VRoid Studio. Chaque personnage garde son modèle Mixamo hybride tant que
+sa ligne de `CharacterModels.All` n'est pas basculée.
+
+| Id | Perso | Modèle actuel (repli) | Pistes VRoid Hub | Pistes Sketchfab (CC Attribution déclarée, souvent des extractions de jeux) |
+|---|---|---|---|---|
+| `vegeta` | Vegeta | Mixamo Vanguard | à chercher | « DBFZ_Vegeta_Broly_Movie » (20062020year, 37 k faces) |
+| `naruto` | Naruto | Mixamo Ninja | modèles téléchargeables repérés, à passer en revue | « Naruto & Sasuke Low Poly + Rig + Texture » (ronildo.facanha, 12 k) ; « Naruto Rigged » (rithul.kamesh, 18 k) |
+| `gaara` | Gaara | Mixamo Yaku | à chercher | Kacilo (8,5 k) |
+| `ichigo` | Ichigo | Mixamo Paladin | modèles téléchargeables repérés, à passer en revue | « Shinigami Adventures » (20062020year, 13 k) ; witsanusuperball (5,5 k) |
+| `byakuya` | Byakuya | Mixamo Kachujin | à chercher | « Byakuya Kuchiki (General) » (Cyrone, 4,6 k) |
+| `luffy` | Luffy | Mixamo Brute (hache masquée) | à chercher | nitwit.friends (12,5 k) ; zourte2486 (13,5 k) |
+| `zoro` | Zoro | Mixamo Castle Guard 01 | à chercher | Cyrone (8,7 k, ou post-timeskip 21 k) |
+| `gardien_noyau` | Gardien du Noyau (boss) | Mixamo Exo Gray | personnage original : pas de modèle de fan, à dessiner dans VRoid Studio | — |
+| `ombre_noyau` | Ombre du Noyau (boss) | Mixamo Nightshade | personnage original : pas de modèle de fan, à dessiner dans VRoid Studio | — |
+
+The Models Resource est derrière une vérification anti-bot (non consulté). Noter pour chaque modèle retenu l'auteur et ses
+conditions (attribution) dans ce fichier, comme pour Goku.
+
+**Limite de la chaîne pour un FBX Sketchfab** : `tools/vrm-to-fbx.py` n'ouvre que des VRM (`import_scene.vrm`). Un FBX rigé
+posé hors de `Import/VRoid/` passe par l'import Mixamo (matériaux non importés, palette de couleurs au lieu des textures) ;
+posé sous `Import/VRoid/`, il lui faut un `<nom>_materials.json` (textures, et os humanoïdes, sinon Unity devine la
+correspondance d'après les noms d'os). Le plus simple : dans Blender, importer le FBX, l'exporter en VRM avec l'extension
+« VRM format » (assignation des os humanoïdes dans son panneau), puis suivre la chaîne VRoid ci-dessus. Pas encore essayé.
 
 Astuces VRoid Studio (pilotage par Claude) : les champs hex se vident avec Fin + Retour arrière, les décimaux prennent la virgule,
 le pinceau ne peint qu'à partir du deuxième mouvement après l'appui (commencer dans la zone de dessin par deux micro-déplacements),
