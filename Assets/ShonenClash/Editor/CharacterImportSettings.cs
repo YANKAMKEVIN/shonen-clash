@@ -40,29 +40,10 @@ namespace ShonenClash.EditorTools
         static readonly string[] FreeRootXZClips = { "Knockdown", "Dodge" };
 
         /// <summary>
-        /// Modèles importés → personnages qui les portent. Le Y Bot est associé au héros seulement ; les autres restent en
-        /// mannequin procédural (ou prennent le Y Bot teinté si <c>MixamoAnimator.UseForAll</c>).
+        /// Modèles importés → personnages qui les portent. La table vit dans <see cref="CharacterModels.All"/> (C# pur, testée
+        /// hors Unity) : c'est là qu'on ajoute ou bascule un personnage.
         /// </summary>
-        public static readonly (string folder, string baseName, string[] ids)[] Models =
-        {
-            // Héros : modèle VRoid de Kevin (tools/vrm-to-fbx.py sur ~/dev/shonen-clash-vrm/kevin_hoshino.vrm). Le Y Bot reste la
-            // source des clips partagés (Import/YBot/YBot@*.fbx) mais n'est plus un personnage.
-            ("VRoid/kevin", "kevin", new[] { "kevin" }),
-            // Personnages Mixamo de la bibliothèque (T-pose seule : les clips humanoïdes du Y Bot sont partagés).
-            // Goku : modèle VRoid (~/dev/shonen-clash-vrm/goku.vrm), remplace le Mixamo hybride.
-            ("VRoid/goku", "goku", new[] { "goku" }),
-            ("vegeta", "vegeta", new[] { "vegeta" }),
-            ("naruto", "naruto", new[] { "naruto" }),
-            ("gaara", "gaara", new[] { "gaara" }),
-            ("ichigo", "ichigo", new[] { "ichigo" }),
-            ("byakuya", "byakuya", new[] { "byakuya" }),
-            ("luffy", "luffy", new[] { "luffy" }),
-            ("zoro", "zoro", new[] { "zoro" }),
-            ("gardien_noyau", "gardien_noyau", new[] { "gardien_noyau" }),
-            ("ombre_noyau", "ombre_noyau", new[] { "ombre_noyau" }),
-            // Modèles texturés (VRoid → tools/vrm-to-fbx.py) : dossier sous VRoid/, matériaux toon texturés d'après <nom>_materials.json.
-            ("VRoid/seed", "seed", new[] { "vroid_seed" }),
-        };
+        public static readonly (string folder, string baseName, string[] ids)[] Models = CharacterModels.All;
 
         /// <summary>Animations importées sans avatar (T-pose pas encore importé) : réimportées dès qu'il existe.</summary>
         static readonly HashSet<string> PendingAvatar = new HashSet<string>();

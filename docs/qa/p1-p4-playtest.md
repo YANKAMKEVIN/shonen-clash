@@ -96,7 +96,7 @@ avec captures. Ce qui n'a pas pu l'être est listé en fin de document pour les 
   sur les 27 fichiers) : réimport Unity identique (prefabs inchangés), galerie identique (`Logs/preview-strip`),
   deux autotests Mac verts (0 erreur, 59 fps de moyenne ; creux d'une image aux captures d'écran variables d'un passage
   à l'autre, déjà présents avant), APK 41,5 Mo. A17 : 4 sets (kevin/goku/vegeta/naruto/gaara), 60 fps de moyenne, 0 erreur, 180–202 Mo.
-- Historique git purgé des FBX lourds (2 nov., force push validé par Kevin). Reste : fusion des maillages du Y Bot.
+- Historique git purgé des FBX lourds (2 nov., force push validé par Kevin). La fusion des maillages du Y Bot est devenue sans objet (21 nov.) : depuis le héros VRoid, le Y Bot ne fournit plus que les clips partagés et n'est jamais affiché.
 - **Goku VRoid Hub** (3 nov.) : VRM d'Aluria Casoru importé sous l'id `goku` à la place du Goku VRoid Studio de Claude (jugé trop
   peu ressemblant par Kevin) : galerie (`Logs/preview-goku2/44-mixamo-modele-goku.png`, pointes, gi, ceinture, bottes ; variantes
   Super Saiyan cachées retirées à la conversion, facteur gris 0,61 neutralisé), autotest Mac vert (`Logs/autotest-goku2/results.json` : Kevin contre Goku, 3 rounds, 0 erreur, 0 exception, 61 s). Galaxy A17 : débranché, soak à faire au prochain branchement.

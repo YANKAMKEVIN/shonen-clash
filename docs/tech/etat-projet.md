@@ -89,7 +89,7 @@ Assets/ShonenClash/
   Scenes/Menu.unity, Arena.unity   un objet chacune (MenuBootstrap, GameBootstrap)
   Materials/Base.mat          URP Lit de référence
 docs/                         gdd/, tech/ (etat-projet, plan-p1-p4, core-api), qa/, story/ (bible, scripts)
-tests/ShonenClash.Tests/      NUnit sur Core (347 tests), tests « Explicit » d'équilibrage IA
+tests/ShonenClash.Tests/      NUnit sur Core et la table des modèles (511 tests), tests « Explicit » d'équilibrage IA
 tools/csc-check.sh            compilation Roslyn sans Unity (Core, Game, Editor)
 ```
 
@@ -189,12 +189,16 @@ personnages viendra de vrais modèles, pas d'un retour aux mannequins.
    rig à vérifier). Les pistes Sketchfab repérées sont listées dans `docs/tech/assets.md`.
 1. **Un vrai modèle par personnage** : la chaîne VRoid est prête (`docs/tech/assets.md`, section VRoid). Il manque les
    personnages eux-mêmes : Kevin les dessine dans VRoid Studio (export VRM), ou fournit des références pour les faire ; ensuite
-   `tools/vrm-to-fbx.py` + une ligne dans `CharacterImportSettings.Models` par perso. À prévoir avec de vrais persos : expressions
+   `tools/vrm-to-fbx.py` puis, dans `Editor/CharacterModels.cs`, préfixer le dossier de la ligne du perso par `VRoid/`
+   (les lignes existent toutes, en repli sur le modèle Mixamo actuel ; `CharacterModelsTests` vérifie les fichiers).
+   Pistes par perso : tableau « Personnages restants » de `docs/tech/assets.md` (les deux boss sont originaux : à dessiner). À prévoir avec de vrais persos : expressions
    (blend shapes), cheveux à ressorts, réglage de l'ombrage toon sur les visages.
    Alternative : d'autres personnages Mixamo via l'API (Kevin connecté dans le navigateur intégré).
 2. **Vraie UI** quand Kevin fournit ses maquettes (menus, HUD, boutons tactiles : l'actuel est un placeholder).
 3. Retours au doigt (`docs/qa/p1-p4-playtest.md`, « Non vérifié ») : ressenti tactile, difficulté, PvP entre deux téléphones, S24 quand branché.
-4. Dette technique : fusionner les deux `SkinnedMeshRenderer` du Y Bot, iOS sur un vrai iPhone (`BuildIosDevice` + signature).
+4. Dette technique : iOS sur un vrai iPhone (`BuildIosDevice` + signature). La fusion des deux `SkinnedMeshRenderer` du
+   Y Bot est sans objet (vérifié le 21 nov.) : aucune ligne de `CharacterModels.All` ne pointe sur `YBot_TPose.fbx`, aucun
+   `Resources/Characters/<id>` n'en est issu, le Y Bot ne sert plus que de source des clips (`YBot@*.fbx`).
 
 ## Prompt de reprise (à copier dans une session neuve)
 
