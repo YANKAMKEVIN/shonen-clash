@@ -196,7 +196,9 @@ personnages viendra de vrais modèles, pas d'un retour aux mannequins.
    Alternative : d'autres personnages Mixamo via l'API (Kevin connecté dans le navigateur intégré).
 2. **Vraie UI** quand Kevin fournit ses maquettes (menus, HUD, boutons tactiles : l'actuel est un placeholder).
 3. Retours au doigt (`docs/qa/p1-p4-playtest.md`, « Non vérifié ») : ressenti tactile, difficulté, PvP entre deux téléphones, S24 quand branché.
-4. Dette technique : fusionner les deux `SkinnedMeshRenderer` du Y Bot, iOS sur un vrai iPhone (`BuildIosDevice` + signature).
+4. Dette technique : iOS sur un vrai iPhone (`BuildIosDevice` + signature). La fusion des deux `SkinnedMeshRenderer` du
+   Y Bot est sans objet (vérifié le 21 nov.) : aucune ligne de `CharacterModels.All` ne pointe sur `YBot_TPose.fbx`, aucun
+   `Resources/Characters/<id>` n'en est issu, le Y Bot ne sert plus que de source des clips (`YBot@*.fbx`).
 
 ## Prompt de reprise (à copier dans une session neuve)
 
