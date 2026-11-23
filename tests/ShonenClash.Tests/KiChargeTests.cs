@@ -84,6 +84,28 @@ namespace ShonenClash.Tests
         }
 
         [Test]
+        public void Dedicated_button_charges_even_with_the_stick_held()
+        {
+            // Bouton à part : le pouce gauche peut rester sur le stick, la charge prime sur le déplacement.
+            var f = Fresh();
+            Hold(f, new FighterIntent { ChargeHeld = true, MoveX = 0.6f, MoveY = -0.8f }, 1f);
+            Assert.That(f.State, Is.EqualTo(FighterState.Charge));
+            Assert.That(f.Energy, Is.GreaterThan(15f));
+        }
+
+        [Test]
+        public void Guard_with_the_stick_down_is_still_a_moving_guard_not_a_charge()
+        {
+            // Décision de Kevin : pas de geste GARDE + stick bas pour la charge.
+            var f = Fresh();
+            Planar before = f.Position;
+            Hold(f, new FighterIntent { GuardHeld = true, MoveY = -1f }, 1f);
+            Assert.That(f.State, Is.EqualTo(FighterState.Guard));
+            Assert.That(f.Energy, Is.LessThan(5f), "pas de charge");
+            Assert.That(Planar.Distance(before, f.Position), Is.GreaterThan(0.1f), "la garde recule");
+        }
+
+        [Test]
         public void Disabled_by_data()
         {
             var f = Fresh();

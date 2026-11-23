@@ -23,6 +23,16 @@ namespace ShonenClash.Tests
         }
 
         [Test]
+        public void Ki_charge_has_its_own_button_in_the_sheet()
+        {
+            Assert.That(CommandSheet.ChargeButton, Is.EqualTo("KI"));
+            CommandEntry ki = default;
+            foreach (CommandEntry e in CommandSheet.Gestures(25f)) if (e.Input.StartsWith(CommandSheet.ChargeButton)) ki = e;
+            Assert.That(ki.Input, Is.EqualTo("KI maintenu"), "bouton dédié, pas GARDE + stick");
+            Assert.That(ki.Effect, Does.Contain("énergie").And.Contain("vulnérable"));
+        }
+
+        [Test]
         public void Substitution_ShowsTheRealCostOfTheFighter()
         {
             float cost = Roster.Get(Roster.Kevin).Stats.SubstituteEnergyCost;

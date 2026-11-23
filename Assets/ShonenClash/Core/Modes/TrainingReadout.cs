@@ -118,7 +118,7 @@ namespace ShonenClash.Core.Modes
             if (i.Technique3Pressed) Push("T3");
             if (i.UltimatePressed) Push("ULTI");
             if (i.SubstitutePressed) Push("SUBST");
-            if (i.ChargeHeld && !_chargePrev) Push("CHARGE");
+            if (i.ChargeHeld && !_chargePrev) Push(Ux.CommandSheet.ChargeButton);
             _chargePrev = i.ChargeHeld;
         }
 

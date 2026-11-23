@@ -33,7 +33,8 @@ namespace ShonenClash.Core
         public bool SubstitutePressed;
         /// <summary>
         /// Charge de ki volontaire maintenue (GDD 3.4) : depuis le neutre, le combattant prend la pose, immobile et
-        /// vulnérable, et remplit son énergie. Le geste tactile reste à choisir (Kevin).
+        /// vulnérable, et remplit son énergie. Geste (décision de Kevin) : un bouton dédié, maintenu
+        /// (<see cref="Ux.CommandSheet.ChargeButton"/>) ; GARDE + stick vers le bas reste une garde qui se déplace.
         /// </summary>
         public bool ChargeHeld;
 

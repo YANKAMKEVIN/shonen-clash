@@ -92,5 +92,15 @@ namespace ShonenClash.Tests
             Assert.That(InputHistory.Arrow(0f, -1f), Is.EqualTo(" ↓"));
             Assert.That(InputHistory.Arrow(0f, 0f), Is.Empty);
         }
+
+        [Test]
+        public void Held_ki_button_shows_its_label_once()
+        {
+            var h = new InputHistory();
+            for (int i = 0; i < 30; i++) h.Record(new FighterIntent { ChargeHeld = true }, Dt);
+            h.Record(FighterIntent.None, Dt);
+            h.Record(new FighterIntent { ChargeHeld = true }, Dt);
+            CollectionAssert.AreEqual(new[] { "KI", "KI" }, h.Entries, "une entrée par appui sur le bouton dédié");
+        }
     }
 }
