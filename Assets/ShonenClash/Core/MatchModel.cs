@@ -325,7 +325,8 @@ namespace ShonenClash.Core
                 {
                     if (p.IsUltimate)
                     {
-                        if (!CinematicActive && !target.IsInvulnerable && !target.InCinematic)
+                        // Le lanceur peut avoir été mis K.O. plus tôt dans ce tick (zone, coup) : son tir ne compte plus.
+                        if (!CinematicActive && owner.IsAlive && !target.IsInvulnerable && !target.InCinematic)
                         {
                             p.Destroy(ProjectileEndReason.HitFighter);
                             BeginCinematic(owner, target, p.Technique);
