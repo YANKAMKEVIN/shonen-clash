@@ -46,6 +46,8 @@ namespace ShonenClash.Core
         PerfectGuard,
         /// <summary>Coup bloqué qui a rempli la jauge de garde : le défenseur passe en <see cref="FighterState.GuardBroken"/>.</summary>
         GuardBroken,
+        /// <summary>Esquive parfaite (dash latéral au bon moment) : aucun dégât, l'attaquant au corps à corps est déséquilibré.</summary>
+        PerfectDodge,
     }
 
     /// <summary>Rang de combo affiché (HUD) et utilisé pour le bonus d'XP en histoire.</summary>

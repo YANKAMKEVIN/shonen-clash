@@ -16,5 +16,5 @@ namespace ShonenClash.Core.Story
     public enum StoryNodeKind { Dialogue, Battle, Tutorial, Reward, ChapterEnd }
 
     /// <summary>Condition de réussite d'une étape de tutoriel.</summary>
-    public enum TutorialConditionKind { MoveFor, GuardHits, LandCombo, UseTechnique, DashTimes, PerfectGuard, SubstituteTimes }
+    public enum TutorialConditionKind { MoveFor, GuardHits, LandCombo, UseTechnique, DashTimes, PerfectGuard, SubstituteTimes, PerfectDodge }
 }

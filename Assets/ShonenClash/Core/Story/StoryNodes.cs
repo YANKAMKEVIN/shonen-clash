@@ -163,6 +163,7 @@ namespace ShonenClash.Core.Story
         public static TutorialCondition DashTimes(int n) => new TutorialCondition(TutorialConditionKind.DashTimes, n, "");
         public static TutorialCondition PerfectGuard(int n) => new TutorialCondition(TutorialConditionKind.PerfectGuard, n, "");
         public static TutorialCondition SubstituteTimes(int n) => new TutorialCondition(TutorialConditionKind.SubstituteTimes, n, "");
+        public static TutorialCondition PerfectDodge(int n) => new TutorialCondition(TutorialConditionKind.PerfectDodge, n, "");
     }
 
     public sealed class TutorialStep

@@ -352,8 +352,9 @@ namespace ShonenClash.Core
                     }
                     else
                     {
-                        HitOutcome outcome = CombatResolver.ProjectileHit(owner, target, p);
-                        if (outcome != HitOutcome.Miss)
+                        HitOutcome outcome = p.Dodged ? HitOutcome.Miss : CombatResolver.ProjectileHit(owner, target, p);
+                        if (outcome == HitOutcome.PerfectDodge) p.Dodged = true;
+                        else if (outcome != HitOutcome.Miss)
                         {
                             Record(p.Owner, outcome);
                             bool blocked = outcome == HitOutcome.Blocked || outcome == HitOutcome.PerfectGuard || outcome == HitOutcome.GuardBroken;

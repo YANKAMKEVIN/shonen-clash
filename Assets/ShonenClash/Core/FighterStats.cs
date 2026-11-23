@@ -91,6 +91,17 @@ namespace ShonenClash.Core
         /// <summary>Étourdissement de l'attaquant au corps à corps sur garde parfaite (fenêtre de contre).</summary>
         public float PerfectGuardStagger = 0.3f;
 
+        // --- Esquive parfaite (GDD 3.6) ---
+
+        /// <summary>Début de dash latéral pendant lequel un coup est esquivé (0 = pas d'esquive parfaite).</summary>
+        public float PerfectDodgeWindow = 0.12f;
+        /// <summary>Part latérale minimale de la direction du dash (|composante sur la droite du lock|) pour compter.</summary>
+        public float PerfectDodgeLateralMin = 0.7f;
+        /// <summary>Déséquilibre de l'attaquant au corps à corps esquivé (fenêtre de contre-attaque gratuite).</summary>
+        public float PerfectDodgeStagger = 0.45f;
+        /// <summary>Énergie rendue à celui qui esquive.</summary>
+        public float EnergyOnPerfectDodge = 8f;
+
         // --- Projection au sol ---
 
         public float KnockdownSeconds = 1.0f;

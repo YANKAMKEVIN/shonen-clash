@@ -83,6 +83,7 @@ namespace ShonenClash.Core
         public int HitsTaken { get; private set; }
         public float DamageDealt { get; private set; }
         public int PerfectGuards { get; private set; }
+        public int PerfectDodges { get; private set; }
         public int GuardBreaksSuffered { get; private set; }
         public int TechniquesUsed { get; private set; }
         public int UltimatesLanded { get; private set; }
@@ -127,6 +128,7 @@ namespace ShonenClash.Core
 
         float _dashCooldownLeft;
         Planar _dashDir;
+        bool _dashLateral;
         float _bufferedAttack = -1f;
         float _bufferedDash = -1f;
         float _bufferedHeavy = -1f;
@@ -163,6 +165,12 @@ namespace ShonenClash.Core
         public bool CanDash => Stamina >= Stats.DashStaminaCost && _dashCooldownLeft <= 0f;
         public bool CanUseUltimate => Ultimate != null && UltimateGauge >= UltimateBarsMax - 1e-4f;
         public bool CanSubstitute => Energy >= Stats.SubstituteEnergyCost;
+        /// <summary>
+        /// Vrai pendant le début d'un dash latéral (<see cref="FighterStats.PerfectDodgeWindow"/>) : un coup reçu est
+        /// esquivé. Ne protège pas des ultimes (cinématique garantie, GDD 3.6) ni des coups imblocables.
+        /// </summary>
+        public bool InPerfectDodgeWindow =>
+            State == FighterState.Dash && _dashLateral && StateTime <= Stats.PerfectDodgeWindow + 1e-4f;
 
         public AttackStep CurrentStep => ComboIndex >= 0 && ComboIndex < Stats.LightChain.Length
             ? Stats.LightChain[ComboIndex]
@@ -570,6 +578,7 @@ namespace ShonenClash.Core
         {
             Stamina -= Stats.DashStaminaCost;
             _dashDir = move.Magnitude > 0.2f ? move.Normalized : Facing;
+            _dashLateral = Stats.PerfectDodgeWindow > 0f && Math.Abs(Planar.Dot(_dashDir, Facing.Right)) >= Stats.PerfectDodgeLateralMin;
             _bufferedDash = -1f;
             Enter(FighterState.Dash);
             // Le dash part dès le tick de l'appui, pas au suivant.
@@ -700,6 +709,13 @@ namespace ShonenClash.Core
             LastHitComboIndex = 0;
             if (!IsAlive || IsInvulnerable || InCinematic) return HitOutcome.Miss;
 
+            if (InPerfectDodgeWindow && !hit.Unblockable)
+            {
+                PerfectDodges++;
+                AddEnergy(Stats.EnergyOnPerfectDodge);
+                return HitOutcome.PerfectDodge;
+            }
+
             bool facingAttacker = Planar.Dot(Facing, -fromAttackerDir) > 0f;
             if (State == FighterState.Guard && facingAttacker && !hit.Unblockable)
             {
@@ -772,7 +788,7 @@ namespace ShonenClash.Core
         /// <summary>Enregistre un coup porté (dégâts réellement appliqués, rang de la touche dans le combo du défenseur).</summary>
         public void RegisterLanded(HitOutcome outcome, float damageApplied, int defenderComboHits = 1, bool fromUltimate = false)
         {
-            if (outcome == HitOutcome.Miss || outcome == HitOutcome.PerfectGuard) return;
+            if (outcome == HitOutcome.Miss || outcome == HitOutcome.PerfectGuard || outcome == HitOutcome.PerfectDodge) return;
             HitsLanded++;
             DamageDealt += damageApplied;
             if (outcome == HitOutcome.Hit || outcome == HitOutcome.Killed)

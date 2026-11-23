@@ -65,6 +65,10 @@ namespace ShonenClash.Core
         FormReleased,
         /// <summary>Fin de la forme libérée (durée écoulée, K.O. ou reset de manche). Fighter, TechniqueId = « zanpakuto_liberee ».</summary>
         FormEnded,
+
+        /// <summary>Esquive parfaite (dash latéral au bon timing). Fighter = attaquant, Target = celui qui esquive.
+        /// Côté Unity : ralenti court ; l'attaquant au corps à corps est déséquilibré (contre-attaque gratuite).</summary>
+        PerfectDodge,
     }
 
     /// <summary>Raison de la destruction d'un projectile.</summary>

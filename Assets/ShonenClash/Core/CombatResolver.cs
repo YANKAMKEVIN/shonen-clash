@@ -58,6 +58,8 @@ namespace ShonenClash.Core
             attacker.RegisterLanded(outcome, defender.LastHitDamage, defender.LastHitComboIndex);
             if (outcome == HitOutcome.PerfectGuard && melee)
                 attacker.Stagger(defender.Stats.PerfectGuardStagger, -dir * defender.Stats.PerfectGuardPushback);
+            else if (outcome == HitOutcome.PerfectDodge && melee)
+                attacker.Stagger(defender.Stats.PerfectDodgeStagger, Planar.Zero);
             EmitOutcome(attacker, defender, outcome, defender.LastHitDamage, techniqueId);
             return outcome;
         }
@@ -72,6 +74,7 @@ namespace ShonenClash.Core
                 case HitOutcome.PerfectGuard: type = MatchEventType.PerfectGuard; break;
                 case HitOutcome.GuardBroken: type = MatchEventType.GuardBroken; break;
                 case HitOutcome.Killed: type = MatchEventType.Killed; break;
+                case HitOutcome.PerfectDodge: type = MatchEventType.PerfectDodge; break;
                 default: type = MatchEventType.Hit; break;
             }
             attacker.EventSink.Add(new MatchEvent
