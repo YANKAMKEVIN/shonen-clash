@@ -1,6 +1,6 @@
 # Shonen Clash — état du projet
 
-Dernière mise à jour : 1er novembre 2026, tard (P1 → P4, puis « suite », puis « finition 1 » : mannequins v2, modes Arcade/Survie/Entraînement, IA à trois niveaux équilibrée, musique composée, icône et chargement, arène du final). Kevin a validé au doigt la version P4 ; la finition 1 attend son regard.
+Dernière mise à jour : 23 novembre 2026 (main : P1 → P4, « suite », « finition 1 », chaîne VRoid, ux15 et suite fusionnées, 511 tests ; branche `claude/idees-50` en relecture : 30 améliorations du noyau, 626 tests). Historique : P1 → P4 validé au doigt par Kevin ; la finition 1 et ux15 attendent ses essais au doigt.
 
 ## En une phrase
 
@@ -89,7 +89,8 @@ Assets/ShonenClash/
   Scenes/Menu.unity, Arena.unity   un objet chacune (MenuBootstrap, GameBootstrap)
   Materials/Base.mat          URP Lit de référence
 docs/                         gdd/, tech/ (etat-projet, plan-p1-p4, core-api), qa/, story/ (bible, scripts)
-tests/ShonenClash.Tests/      NUnit sur Core et la table des modèles (511 tests), tests « Explicit » d'équilibrage IA
+tests/ShonenClash.Tests/      NUnit sur Core et la table des modèles (511 tests sur main, 626 avec claude/idees-50), tests « Explicit » d'équilibrage IA
+tests/ShonenClash.Core.Std/   compilation du noyau en netstandard2.1 (profil Unity) — branche claude/idees-50
 tools/csc-check.sh            compilation Roslyn sans Unity (Core, Game, Editor)
 ```
 
@@ -172,6 +173,10 @@ Clavier sur Mac : WASD/flèches = déplacement, J = attaque (maintenir = coup lo
 - [x] **Mixamo roster (2 nov.)** : 11 modèles Mixamo (un par perso et boss), clips partagés, hybride tête/coiffure/visage/accessoires des mannequins sur les modèles (`Game/Visual/MixamoMannequinKit.cs`). FBX allégés de 220 à 32 Mo (`tools/fbx-strip-embedded.py`, textures incorporées vidées) ; têtes et accessoires vérifiés en mouvement. Historique git purgé des versions lourdes (filter-repo + force push validé par Kevin, pack 210 → 22 Mo).
 - [x] **Mixamo (2 nov.)** : Y Bot + 13 animations de combat exportés via l'API du site (Kevin connecté dans le navigateur intégré), import humanoïde automatique (`Editor/CharacterImportSettings`), `MixamoAnimator` (Playables, clips pilotés par la progression du noyau), prefab + ClipSet générés sous `Resources/Characters/kevin`, repli mannequin pour les autres. Vérifié Mac + A17 à 60 fps.
 - [x] **Finition 1 (1er nov. nuit)** : mannequins v2 (visages, cheveux, tenues, intro par archétype), modes Arcade (tour des mondes), Survie, Entraînement, difficulté d'histoire, IA Facile/Difficile équilibrées, musique composée, icône + écran de chargement + v0.2.0, arène du final.
+- [x] **CI et ultime au gong (21-22 nov.)** : workflow `tests.yml` (dotnet test, dépôt privé : CI non lancée, vérifier en local) ; règle de Kevin « un ultime qui touche au gong ne compte pas » (`claude/ultimate-void-after-time-up` fusionnée, `claude/ultimate-at-time-up` refusée).
+- [x] **ux15 (22 nov.)** : 15 améliorations UI/UX (pause automatique, confirmation, alerte de PV, écran de résultat mis en scène, disposition gaucher, aide-mémoire, chargement, carte du profil, vibrations graduées, pictogrammes, police Bangers, chrono).
+- [x] **Suite (22 nov.)** : table des modèles de personnages testée hors Unity (`Editor/CharacterModels.cs`), pistes par perso ; dette Y Bot close.
+- [ ] **Idées faisables hors Unity (23 nov., branche `claude/idees-50`, à relire)** : pause réseau, délai d'entrée de l'hôte, prédiction du client, code de salon ; esquive parfaite, saisie, charge de ki ; replays, empreinte de déterminisme, fuzz et équité P1/P2 (deux corrections) ; sauvegarde à copies tournantes, stats de versus (profil v2), historique, épreuves, fins d'Arcade, bonus de Survie, « Facile pour ce combat » ; frame data, CI netstandard / .meta / fr-FR / rapport IA. Côté Unity : `docs/a-faire-mac.md`.
 - [x] **Suite (1er nov. soir)** : arcs 2 à 4 et final écrits et jouables (47 nœuds, boss à deux phases, autotest 6 chapitres), compétences du héros à effet réel avec leurs visuels, polish du ressenti (hit-stop, caméra, bannières anime, VFX), musique procédurale, build iOS simulateur.
 
 ## Prochaine tâche
