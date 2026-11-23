@@ -62,9 +62,11 @@ dans un emplacement libre ouvert. Si la compétence avait été achetée, ses po
 - Clé unique `profile_v1` (`ProfileRepository.DefaultKey`). Le JSON contient `"version": 1`.
 - Lecture tolérante : champs inconnus ignorés, champs manquants ou de mauvais type remplacés par les défauts d'un nouveau
   joueur, valeurs hors bornes corrigées (`PlayerProfile.Normalize()`). Seul un JSON mal formé est refusé.
-- `Load()` ne renvoie jamais `null` : profil neuf si rien n'est sauvegardé (`Created`) ou si le contenu est corrompu
-  (`RecoveredFromCorruption`, le contenu fautif est copié sous `profile_v1_corrupt`). `Load()` n'écrit pas la clé
-  principale : c'est le prochain `Save()` qui remplace le contenu corrompu.
+- `Load()` ne renvoie jamais `null` : profil neuf si rien n'est sauvegardé (`Created`). Contenu corrompu : la copie de
+  la sauvegarde précédente (`profile_v1_prev`, prise par chaque `Save()` si elle est lisible) est rendue
+  (`RestoredFromBackup`), sinon profil neuf (`RecoveredFromCorruption`). Le contenu fautif est gardé dans 3 copies
+  tournantes datées (`profile_v1_corrupt_1` à `_3`, date UTC sous `…_date`). `ProfileLoadResult.Message` donne le texte
+  à afficher au menu. `Load()` n'écrit pas la clé principale : c'est le prochain `Save()` qui remplace le contenu corrompu.
 - Migration : `ProfileSerializer.Migrate` est en place (v1 vers v1 triviale). Une future v2 y ajoute son étape.
 
 ## Exemple d'usage côté Unity
