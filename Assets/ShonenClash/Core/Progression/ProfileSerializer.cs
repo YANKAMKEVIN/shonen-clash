@@ -106,6 +106,23 @@ namespace ShonenClash.Core.Progression
             foreach (string t in profile.Titles) w.Value(t);
             w.EndArray();
 
+            // Historique des 10 derniers combats (ajout sans changement de version).
+            w.Name("recent");
+            w.BeginArray();
+            foreach (FightRecord r in profile.Recent.Items)
+            {
+                w.BeginObject();
+                w.Name("mode"); w.Value(r.Mode ?? "");
+                w.Name("me"); w.Value(r.Character ?? "");
+                w.Name("vs"); w.Value(r.Opponent ?? "");
+                w.Name("result"); w.Value(r.Outcome);
+                w.Name("seconds"); w.Value(r.Seconds);
+                w.Name("combo"); w.Value(r.MaxCombo);
+                w.Name("date"); w.Value(r.DateUtc ?? "");
+                w.EndObject();
+            }
+            w.EndArray();
+
             // v2 : versus par personnage { "goku": { "w":3, "l":1, "d":0, "vs": { "naruto": [2, 1, 0] } } }
             VersusRecords versus = profile.Versus;
             w.Name("versus");
@@ -224,6 +241,24 @@ namespace ShonenClash.Core.Progression
 
             result.SetChallengesRaw(ReadStrings(root, "challenges"), ReadStrings(root, "titles"));
 
+            if (root.TryGetValue("recent", out object recentNode) && recentNode is List<object> recent)
+            {
+                var records = new List<FightRecord>();
+                foreach (object o in recent)
+                {
+                    if (!(o is Dictionary<string, object> n)) continue;
+                    int outcome = ReadInt(n, "result", 0);
+                    records.Add(new FightRecord
+                    {
+                        Mode = ReadString(n, "mode"), Character = ReadString(n, "me"), Opponent = ReadString(n, "vs"),
+                        Outcome = outcome > 0 ? 1 : outcome < 0 ? -1 : 0,
+                        Seconds = Math.Max(0f, ReadFloat(n, "seconds", 0f)), MaxCombo = Math.Max(0, ReadInt(n, "combo", 0)),
+                        DateUtc = ReadString(n, "date"),
+                    });
+                }
+                result.Recent.SetRaw(records);
+            }
+
             if (root.TryGetValue("versus", out object versusNode) && versusNode is Dictionary<string, object> versus)
             {
                 foreach (KeyValuePair<string, object> pair in versus)
@@ -281,6 +316,9 @@ namespace ShonenClash.Core.Progression
             if (d <= int.MinValue) return int.MinValue;
             return (int)d;
         }
+
+        static string ReadString(Dictionary<string, object> node, string key) =>
+            node.TryGetValue(key, out object value) && value is string s ? s : "";
 
         static List<string> ReadStrings(Dictionary<string, object> node, string key)
         {

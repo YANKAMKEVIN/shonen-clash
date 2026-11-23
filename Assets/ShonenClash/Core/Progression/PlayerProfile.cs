@@ -150,6 +150,8 @@ namespace ShonenClash.Core.Progression
         public ModeRecords Modes { get; } = new ModeRecords();
         /// <summary>Statistiques de versus par personnage et par adversaire (profil v2).</summary>
         public VersusRecords Versus { get; } = new VersusRecords();
+        /// <summary>Les 10 derniers combats (tous modes), le plus récent en tête.</summary>
+        public RecentFights Recent { get; } = new RecentFights();
 
         readonly HashSet<string> _challenges = new HashSet<string>(StringComparer.Ordinal);
         readonly List<string> _titles = new List<string>();
