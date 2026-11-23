@@ -39,6 +39,8 @@ namespace ShonenClash.Core
         public bool HitWindowOpened { get; private set; }
         /// <summary>Vrai uniquement pendant le tick où la fenêtre active d'une technique ou d'un ultime s'ouvre.</summary>
         public bool TechniqueWindowOpened { get; private set; }
+        /// <summary>Vrai uniquement pendant le tick où la fenêtre active d'une saisie s'ouvre.</summary>
+        public bool GrabWindowOpened { get; private set; }
         /// <summary>Vrai pendant le tick où le modèle a déplacé <see cref="Position"/> d'un coup (substitution, téléportation, reset de manche).</summary>
         public bool TeleportedThisTick { get; private set; }
         /// <summary>Temps passé dans l'état courant.</summary>
@@ -89,6 +91,7 @@ namespace ShonenClash.Core
         public int UltimatesLanded { get; private set; }
         public int Substitutions { get; private set; }
         public int Knockdowns { get; private set; }
+        public int GrabsLanded { get; private set; }
 
         // --- Compétences du héros (posées par HeroSkillEffects.Apply ; neutres pour tout autre combattant) ---
         /// <summary>Multiplicateur de base des dégâts infligés (arbre : <c>degats_plus_N</c>). 1 par défaut.</summary>
@@ -134,6 +137,8 @@ namespace ShonenClash.Core
         float _bufferedHeavy = -1f;
         float _bufferedUltimate = -1f;
         float _bufferedSubstitute = -1f;
+        float _bufferedGrab = -1f;
+        bool _grabConnected;
         readonly float[] _bufferedTechnique = { -1f, -1f, -1f };
         bool _nextAttackQueued;
         Planar _knockback;
@@ -256,7 +261,7 @@ namespace ShonenClash.Core
             Velocity = Planar.Zero;
             _knockback = Planar.Zero;
             _dashCooldownLeft = 0f;
-            _bufferedAttack = _bufferedDash = _bufferedHeavy = _bufferedUltimate = _bufferedSubstitute = -1f;
+            _bufferedAttack = _bufferedDash = _bufferedHeavy = _bufferedUltimate = _bufferedSubstitute = _bufferedGrab = -1f;
             for (int i = 0; i < TechniqueSlots; i++) _bufferedTechnique[i] = -1f;
             _attackHoldTime = 0f;
             _heavyTriggered = false;
@@ -267,6 +272,7 @@ namespace ShonenClash.Core
             ComboHitsTaken = 0;
             HitWindowOpened = false;
             TechniqueWindowOpened = false;
+            GrabWindowOpened = false;
             TeleportedThisTick = true;
             EndAura();
             EndRelease();
@@ -325,6 +331,7 @@ namespace ShonenClash.Core
         {
             HitWindowOpened = false;
             TechniqueWindowOpened = false;
+            GrabWindowOpened = false;
             TeleportedThisTick = false;
             Velocity = Planar.Zero;
             if (toTargetDir.Magnitude > 1e-4f) Facing = toTargetDir.Normalized;
@@ -355,6 +362,8 @@ namespace ShonenClash.Core
             Buffer(ref _bufferedSubstitute, intent.SubstitutePressed,
                 Stats.SubstituteBufferSeconds > 0f ? Stats.SubstituteBufferSeconds : window, dt);
             for (int i = 0; i < TechniqueSlots; i++) Buffer(ref _bufferedTechnique[i], intent.TechniquePressed(i), window, dt);
+            // Saisie : appui d'ATK pendant que GARDE est tenue.
+            Buffer(ref _bufferedGrab, intent.AttackPressed && intent.GuardHeld, window, dt);
 
             // Coup lourd : détecté ici, par la durée de maintien d'ATK (une seule fois par maintien).
             _bufferedHeavy -= dt;
@@ -440,6 +449,10 @@ namespace ShonenClash.Core
                     TickTechnique(dt);
                     break;
 
+                case FighterState.Grab:
+                    TickGrab();
+                    break;
+
                 case FighterState.Guard:
                     if (TryStartFromFree(move)) break;
                     if (!intent.GuardHeld) Enter(FighterState.Neutral);
@@ -470,6 +483,7 @@ namespace ShonenClash.Core
         bool TryStartFromFree(Planar move)
         {
             if (TryStartSpecial()) return true;
+            if (_bufferedGrab > 0f && Stats.GrabRange > 0f) { StartGrab(); return true; }
             if (_bufferedHeavy > 0f) { StartHeavy(); return true; }
             if (_bufferedDash > 0f && CanDash) { StartDash(move); return true; }
             if (_bufferedAttack > 0f) { StartAttack(0); return true; }
@@ -573,6 +587,43 @@ namespace ShonenClash.Core
             }
             if (StateTime >= def.Total) Enter(FighterState.Neutral);
         }
+
+        void StartGrab()
+        {
+            _bufferedGrab = -1f;
+            _bufferedAttack = -1f;
+            _bufferedHeavy = -1f;
+            _heavyTriggered = true; // garder ATK enfoncé après la saisie ne déclenche pas de coup lourd
+            _grabConnected = false;
+            Enter(FighterState.Grab);
+            Phase = AttackPhase.Startup;
+        }
+
+        void TickGrab()
+        {
+            AttackPhase previous = Phase;
+            Phase = PhaseAt(StateTime, Stats.GrabStartup, Stats.GrabActive);
+            if (previous == AttackPhase.Startup && Phase == AttackPhase.Active) GrabWindowOpened = true;
+            float recovery = _grabConnected ? Stats.GrabRecovery : Stats.GrabWhiffRecovery;
+            if (StateTime >= Stats.GrabStartup + Stats.GrabActive + recovery) Enter(FighterState.Neutral);
+        }
+
+        /// <summary>La saisie de ce tick a pris (récupération courte) ; appelé par le match.</summary>
+        internal void OnGrabLanded()
+        {
+            _grabConnected = true;
+            GrabsLanded++;
+        }
+
+        /// <summary>Saisie cassée par une saisie simultanée : repoussé, retour au neutre.</summary>
+        internal void BreakGrab(Planar push)
+        {
+            _knockback = push;
+            Enter(FighterState.Neutral);
+        }
+
+        /// <summary>Saisissable : vivant, au sol, pas invulnérable, pas en cinématique, pas déjà étourdi par un coup.</summary>
+        public bool CanBeGrabbed => IsAlive && !IsInvulnerable && !InCinematic && State != FighterState.Hitstun;
 
         void StartDash(Planar move)
         {
@@ -896,6 +947,7 @@ namespace ShonenClash.Core
             Velocity = Planar.Zero;
             HitWindowOpened = false;
             TechniqueWindowOpened = false;
+            GrabWindowOpened = false;
             TeleportedThisTick = false;
         }
 

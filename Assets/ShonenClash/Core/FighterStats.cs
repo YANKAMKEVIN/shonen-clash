@@ -102,6 +102,21 @@ namespace ShonenClash.Core
         /// <summary>Énergie rendue à celui qui esquive.</summary>
         public float EnergyOnPerfectDodge = 8f;
 
+        // --- Saisie (projection contre la garde, ATK + GARDE) ---
+
+        /// <summary>Portée centre à centre de la saisie (plus courte que les coups).</summary>
+        public float GrabRange = 1.7f;
+        public float GrabStartup = 0.10f;
+        public float GrabActive = 0.05f;
+        /// <summary>Récupération d'une saisie ratée (punissable).</summary>
+        public float GrabWhiffRecovery = 0.55f;
+        /// <summary>Récupération après une saisie réussie (le projeté est au sol).</summary>
+        public float GrabRecovery = 0.35f;
+        public float GrabDamage = 90f;
+        public float GrabKnockback = 6f;
+        /// <summary>Recul des deux combattants quand deux saisies se cassent.</summary>
+        public float GrabClashPushback = 5f;
+
         // --- Projection au sol ---
 
         public float KnockdownSeconds = 1.0f;

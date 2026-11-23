@@ -69,6 +69,13 @@ namespace ShonenClash.Core
         /// <summary>Esquive parfaite (dash latéral au bon timing). Fighter = attaquant, Target = celui qui esquive.
         /// Côté Unity : ralenti court ; l'attaquant au corps à corps est déséquilibré (contre-attaque gratuite).</summary>
         PerfectDodge,
+
+        /// <summary>Saisie réussie (projection). Fighter = celui qui saisit, Target = projeté ; suivie de l'événement Hit/Killed.</summary>
+        Grab,
+        /// <summary>Saisie ratée (personne à portée). Fighter = celui qui a saisi dans le vide.</summary>
+        GrabMissed,
+        /// <summary>Deux saisies sur le même tick : elles se cassent, les deux combattants sont repoussés.</summary>
+        GrabClash,
     }
 
     /// <summary>Raison de la destruction d'un projectile.</summary>

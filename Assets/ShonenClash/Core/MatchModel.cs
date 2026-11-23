@@ -139,6 +139,7 @@ namespace ShonenClash.Core
             {
                 Record(0, CombatResolver.TryHit(A, B));
                 Record(1, CombatResolver.TryHit(B, A));
+                ProcessGrabs();
                 ProcessTechniques();
             }
             TickProjectiles(dt, resolveHits);
@@ -207,6 +208,31 @@ namespace ShonenClash.Core
         {
             if (outcome == HitOutcome.Miss) return;
             if (slot == 0) LastOutcomeA = outcome; else LastOutcomeB = outcome;
+        }
+
+        /// <summary>
+        /// Saisies dont la fenêtre s'ouvre ce tick (après les coups : un coup qui touche le saisisseur sur le même tick
+        /// l'a sorti de sa saisie). Deux saisies simultanées se cassent ; sinon la projection passe la garde.
+        /// </summary>
+        void ProcessGrabs()
+        {
+            bool openA = A.GrabWindowOpened && A.State == FighterState.Grab;
+            bool openB = B.GrabWindowOpened && B.State == FighterState.Grab;
+            if (!openA && !openB) return;
+            if (openA && openB && Distance <= Math.Max(A.Stats.GrabRange, B.Stats.GrabRange))
+            {
+                Planar d = DirectionAToB;
+                A.BreakGrab(-d * A.Stats.GrabClashPushback);
+                B.BreakGrab(d * B.Stats.GrabClashPushback);
+                Emit(MatchEventType.GrabClash, -1, -1, 0f, (A.Position + B.Position) * 0.5f);
+                return;
+            }
+            bool reachA = openA && CombatResolver.GrabReaches(A, B);
+            bool reachB = openB && CombatResolver.GrabReaches(B, A);
+            if (reachA) Record(0, CombatResolver.DeliverGrab(A, B));
+            else if (openA) Emit(MatchEventType.GrabMissed, 0, 1, 0f, A.Position);
+            if (reachB) Record(1, CombatResolver.DeliverGrab(B, A));
+            else if (openB) Emit(MatchEventType.GrabMissed, 1, 0, 0f, B.Position);
         }
 
         /// <summary>

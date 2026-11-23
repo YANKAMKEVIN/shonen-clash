@@ -25,6 +25,8 @@ namespace ShonenClash.Core
         GuardBroken,
         /// <summary>Substitution : vient de se téléporter derrière l'adversaire, brève invulnérabilité.</summary>
         Substitute,
+        /// <summary>Saisie (ATK pendant GARDE) : courte portée, passe la garde, projette au sol ; ratée = longue récupération.</summary>
+        Grab,
     }
 
     public enum AttackPhase
