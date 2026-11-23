@@ -14,6 +14,11 @@ namespace ShonenClash.Core.Net
         Bye = 8,
         /// <summary>Règles changées par l'hôte au lobby (arène, manches). Ajouté en P4 : pas de changement de version.</summary>
         Rules = 9,
+        /// <summary>
+        /// Absence annoncée (application en arrière-plan : appel, notification) ou retour. Ajouté après P4 : un ancien
+        /// pair l'ignore (il garde alors l'ancien délai de 3 s), pas de changement de version.
+        /// </summary>
+        Pause = 10,
 
         // Non fiables
         Ack = 16,
@@ -143,6 +148,16 @@ namespace ShonenClash.Core.Net
         public void Write(NetWriter w) => w.WriteString(CharacterId, 32);
 
         public static SelectCharacterMessage Read(NetReader r) => new SelectCharacterMessage { CharacterId = r.ReadString() };
+    }
+
+    /// <summary>Absence du pair : vrai = l'application part en arrière-plan, faux = elle revient.</summary>
+    public struct PauseMessage
+    {
+        public bool Away;
+
+        public void Write(NetWriter w) => w.WriteBool(Away);
+
+        public static PauseMessage Read(NetReader r) => new PauseMessage { Away = r.ReadBool() };
     }
 
     public struct ReadyMessage
