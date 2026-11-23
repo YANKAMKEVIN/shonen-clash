@@ -49,7 +49,7 @@ namespace ShonenClash.Tests
         /// <summary>Résumé de couverture : ce que le fuzz a réellement exercé.</summary>
         sealed class Coverage
         {
-            public int Rounds, Kos, TimeOuts, SuddenDeaths, Draws, Cinematics, CinematicsAfterGong, KoOnCinematicStartTick;
+            public int Rounds, Kos, TimeOuts, SuddenDeaths, Draws, Cinematics, CinematicsAfterGong, KoOnCinematicStartTick, UltimateTrades;
         }
 
         static void PlayRound(Random rng, Coverage cov, List<string> failures)
@@ -97,6 +97,7 @@ namespace ShonenClash.Tests
                     if (wasFinished && DealsDamage(e)) failures.Add($"{tag} : {e.Type} ({e.Amount:0.#}) après la fin de manche");
                 }
                 if (startedThisTick && finishedThisTick && m.WonByKo) cov.KoOnCinematicStartTick++;
+                if (startedThisTick && m.UltimateTradePending) cov.UltimateTrades++;
 
                 foreach (var f in new[] { m.A, m.B })
                     if (f.Hp < 0f || f.Hp > f.Stats.MaxHp + 1e-3f || float.IsNaN(f.Hp))
@@ -148,13 +149,14 @@ namespace ShonenClash.Tests
 
             TestContext.WriteLine($"manches {cov.Rounds}, K.O. {cov.Kos}, au temps {cov.TimeOuts}, nulles {cov.Draws}, " +
                 $"mort subite {cov.SuddenDeaths}, cinématiques {cov.Cinematics}, cinématique au gong {cov.CinematicsAfterGong}, " +
-                $"K.O. au tick d'une cinématique {cov.KoOnCinematicStartTick}");
+                $"K.O. au tick d'une cinématique {cov.KoOnCinematicStartTick}, échanges d'ultimes {cov.UltimateTrades}");
             Assert.That(failures, Is.Empty, string.Join("\n", failures));
             // Le fuzz doit vraiment couvrir les cas visés.
             Assert.That(cov.Kos, Is.GreaterThan(400));
             Assert.That(cov.TimeOuts + cov.Draws, Is.GreaterThan(100));
             Assert.That(cov.Cinematics, Is.GreaterThan(200));
             Assert.That(cov.SuddenDeaths, Is.GreaterThan(0));
+            Assert.That(cov.UltimateTrades, Is.GreaterThan(0), "au moins un échange d'ultimes (deux ultimes sur le même tick)");
         }
 
         /// <summary>

@@ -7,10 +7,15 @@ namespace ShonenClash.Core
     {
         internal void BeginCinematicOwner(TechniqueDef ultimate)
         {
-            Enter(FighterState.Ultimate);
-            ActiveTechnique = ultimate;
-            ActiveTechniqueSlot = UltimateSlot;
-            Phase = AttackPhase.Active;
+            // Second ultime d'un échange lancé par un combattant que le premier vient de mettre K.O. : il passe quand
+            // même, mais son lanceur reste à terre (état Dead).
+            if (IsAlive)
+            {
+                Enter(FighterState.Ultimate);
+                ActiveTechnique = ultimate;
+                ActiveTechniqueSlot = UltimateSlot;
+                Phase = AttackPhase.Active;
+            }
             InCinematic = true;
             _knockback = Planar.Zero;
             Freeze();
@@ -29,14 +34,25 @@ namespace ShonenClash.Core
         {
             InCinematic = false;
             UltimatesLanded++;
-            Enter(FighterState.Neutral);
+            if (IsAlive) Enter(FighterState.Neutral);
+        }
+
+        /// <summary>
+        /// Échange d'ultimes : le lanceur du second, renversé par le premier juste avant sa propre cinématique, reprend
+        /// sa chute (même recul, sans compter un second renversement).
+        /// </summary>
+        internal void ResumeKnockdown(Planar knockback)
+        {
+            if (!IsAlive) return;
+            _knockback = knockback;
+            Enter(FighterState.Knockdown);
         }
 
         /// <summary>Fin de cinématique sans effet (manche déjà décidée) : l'attaquant revient au neutre sans compter l'ultime.</summary>
         internal void CancelCinematicOwner()
         {
             InCinematic = false;
-            Enter(FighterState.Neutral);
+            if (IsAlive) Enter(FighterState.Neutral);
         }
 
         /// <summary>Fin de cinématique sans dégâts pour la victime : elle sort de l'étourdissement infini.</summary>

@@ -65,6 +65,19 @@ namespace ShonenClash.Core
         public TechniqueDef CinematicTechnique { get; private set; }
         public string CinematicTechniqueId => CinematicTechnique?.Id;
         public float CinematicProgress => CinematicDuration <= 0f ? 0f : Math.Min(1f, CinematicTime / CinematicDuration);
+        /// <summary>
+        /// Échange d'ultimes (décision de Kevin) : deux ultimes qui touchent sur le même tick passent tous les deux,
+        /// l'un après l'autre. Vrai pendant la première cinématique, quand la seconde attend son tour.
+        /// </summary>
+        public bool UltimateTradePending => _queuedOwner >= 0;
+
+        // Ultime en attente (échange) : lanceur, technique ; recul de la première victime, rendu après sa propre cinématique.
+        int _queuedOwner = -1;
+        TechniqueDef _queuedTechnique;
+        bool _tradeActive;
+        bool _tradeOwnerKnockedDown;
+        Planar _tradeOwnerKnockback;
+        bool _cinematicStartedThisTick;
 
         readonly List<ProjectileModel> _projectiles = new List<ProjectileModel>();
         readonly List<MatchEvent> _events = new List<MatchEvent>();
@@ -111,6 +124,7 @@ namespace ShonenClash.Core
             _projectiles.RemoveAll(IsDead);
             LastOutcomeA = HitOutcome.Miss;
             LastOutcomeB = HitOutcome.Miss;
+            _cinematicStartedThisTick = false;
             Elapsed += dt;
 
             if (CinematicActive)
@@ -120,7 +134,8 @@ namespace ShonenClash.Core
                 CinematicTime += dt;
                 if (CinematicTime >= CinematicDuration - 1e-5f) EndCinematic();
                 CheckCombos();
-                if (IsLive) ResolveOutcome();
+                // Pendant la seconde cinématique d'un échange, le K.O. éventuel de la première attend la fin des deux.
+                if (IsLive && !CinematicActive) ResolveOutcome();
                 return;
             }
 
@@ -188,6 +203,7 @@ namespace ShonenClash.Core
             CinematicTime = 0f;
             CinematicDuration = 0f;
             CinematicTechnique = null;
+            ClearTrade();
             A.ResetForRound(SpawnA, keepUltimate);
             B.ResetForRound(SpawnB, keepUltimate);
             Phase = MatchPhase.Intro;
@@ -238,7 +254,8 @@ namespace ShonenClash.Core
         /// <summary>
         /// Techniques dont la fenêtre s'ouvre ce tick, résolues sans avantage d'emplacement : les deux sont figées avant
         /// toute résolution (une zone de A ne peut plus annuler celle de B ouverte sur le même tick), les techniques
-        /// normales passent avant les ultimes, et deux ultimes qui touchent sur le même tick s'annulent (choc).
+        /// normales passent avant les ultimes, et deux ultimes qui touchent sur le même tick passent tous les deux
+        /// (échange, voir <see cref="UltimateTradePending"/>).
         /// </summary>
         void ProcessTechniques()
         {
@@ -259,9 +276,14 @@ namespace ShonenClash.Core
 
             bool hitA = ultA && !CinematicActive && A.IsAlive && CombatResolver.UltimateConnects(A, B, techA);
             bool hitB = ultB && !CinematicActive && B.IsAlive && CombatResolver.UltimateConnects(B, A, techB);
-            if (hitA && hitB) hitA = hitB = false; // choc des deux ultimes : aucun ne passe
+            // Échange : les deux passent ; A est montré en premier (ordre d'affichage seulement, sans effet sur le résultat).
             if (ultA) { if (hitA) BeginCinematic(A, B, techA); else Emit(MatchEventType.UltimateMissed, 0, 1, 0f, A.Position, techA.Id); }
-            if (ultB) { if (hitB) BeginCinematic(B, A, techB); else Emit(MatchEventType.UltimateMissed, 1, 0, 0f, B.Position, techB.Id); }
+            if (ultB)
+            {
+                if (hitB && hitA) QueueUltimate(B, techB);
+                else if (hitB) BeginCinematic(B, A, techB);
+                else Emit(MatchEventType.UltimateMissed, 1, 0, 0f, B.Position, techB.Id);
+            }
         }
 
         void ProcessTechnique(FighterModel owner, FighterModel target, TechniqueDef def, int slot)
@@ -281,8 +303,33 @@ namespace ShonenClash.Core
             }
         }
 
+        /// <summary>Second ultime d'un échange : il attend la fin de la cinématique en cours, lancée sur le même tick.</summary>
+        void QueueUltimate(FighterModel owner, TechniqueDef def)
+        {
+            _queuedOwner = owner.Slot;
+            _queuedTechnique = def;
+        }
+
+        /// <summary>
+        /// Un ultime qui touche alors qu'une cinématique vient de démarrer sur ce même tick, lancé par sa victime :
+        /// c'est un échange (les deux passent). Sinon (cinématique d'un tick précédent, ou déjà un échange), il ne passe pas.
+        /// </summary>
+        bool CanTradeWithCurrentCinematic(FighterModel owner) =>
+            CinematicActive && _cinematicStartedThisTick && _queuedOwner < 0 && !_tradeActive
+            && owner.Slot == CinematicVictim && owner.IsAlive;
+
+        void ClearTrade()
+        {
+            _queuedOwner = -1;
+            _queuedTechnique = null;
+            _tradeActive = false;
+            _tradeOwnerKnockedDown = false;
+            _tradeOwnerKnockback = Planar.Zero;
+        }
+
         void BeginCinematic(FighterModel owner, FighterModel victim, TechniqueDef def)
         {
+            _cinematicStartedThisTick = true;
             CinematicActive = true;
             CinematicOwner = owner.Slot;
             CinematicTime = 0f;
@@ -302,6 +349,7 @@ namespace ShonenClash.Core
 
             // Manche déjà décidée (gong sur le tick où la cinématique a démarré) : l'ultime ne compte plus,
             // la cinématique se termine sans dégâts pour que le résultat au temps reste stable.
+            // Un échange en attente est annulé aussi (aucun des deux ultimes ne compte).
             if (Phase == MatchPhase.Finished)
             {
                 owner.CancelCinematicOwner();
@@ -309,6 +357,7 @@ namespace ShonenClash.Core
                 CinematicActive = false;
                 CinematicOwner = -1;
                 CinematicTechnique = null;
+                ClearTrade();
                 Emit(MatchEventType.CinematicEnded, owner.Slot, victim.Slot, 0f, victim.Position, def.Id);
                 return;
             }
@@ -320,6 +369,12 @@ namespace ShonenClash.Core
             float dmg = victim.LastHitDamage;
             owner.RegisterLanded(outcome, dmg, victim.LastHitComboIndex, fromUltimate: true);
             owner.EndCinematicOwner();
+            // Fin du second ultime d'un échange : son lanceur reprend la chute que le premier lui avait infligée.
+            if (_tradeActive)
+            {
+                if (_tradeOwnerKnockedDown) owner.ResumeKnockdown(_tradeOwnerKnockback);
+                ClearTrade();
+            }
 
             CinematicActive = false;
             CinematicOwner = -1;
@@ -327,6 +382,19 @@ namespace ShonenClash.Core
             Record(owner.Slot, outcome);
             Emit(MatchEventType.CinematicEnded, owner.Slot, victim.Slot, dmg, victim.Position, def.Id);
             CombatResolver.EmitOutcome(owner, victim, outcome, dmg, def.Id);
+
+            // Échange : le second ultime part aussitôt, même si son lanceur vient d'être mis K.O. (il avait déjà touché).
+            if (_queuedOwner >= 0)
+            {
+                FighterModel next = Get(_queuedOwner);
+                TechniqueDef nextDef = _queuedTechnique;
+                _queuedOwner = -1;
+                _queuedTechnique = null;
+                _tradeActive = true;
+                _tradeOwnerKnockedDown = outcome == HitOutcome.Hit;
+                _tradeOwnerKnockback = dir * def.Knockback;
+                BeginCinematic(next, Get(1 - next.Slot), nextDef);
+            }
         }
 
         void SpawnProjectile(FighterModel owner, TechniqueDef def, int slot)
@@ -374,6 +442,12 @@ namespace ShonenClash.Core
                         {
                             p.Destroy(ProjectileEndReason.HitFighter);
                             BeginCinematic(owner, target, p.Technique);
+                        }
+                        else if (CanTradeWithCurrentCinematic(owner))
+                        {
+                            // Échange : l'ultime adverse a touché sur ce même tick, celui-ci passe juste après.
+                            p.Destroy(ProjectileEndReason.HitFighter);
+                            QueueUltimate(owner, p.Technique);
                         }
                     }
                     else
