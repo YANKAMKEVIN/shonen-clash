@@ -80,6 +80,7 @@ namespace ShonenClash.Core.Modes
     {
         readonly List<string> _entries = new List<string>();
         bool _guardPrev;
+        bool _chargePrev;
         float _holdTime;
         bool _heavyShown;
 
@@ -93,6 +94,7 @@ namespace ShonenClash.Core.Modes
         {
             _entries.Clear();
             _guardPrev = false;
+            _chargePrev = false;
             _holdTime = 0f;
             _heavyShown = false;
         }
@@ -116,6 +118,8 @@ namespace ShonenClash.Core.Modes
             if (i.Technique3Pressed) Push("T3");
             if (i.UltimatePressed) Push("ULTI");
             if (i.SubstitutePressed) Push("SUBST");
+            if (i.ChargeHeld && !_chargePrev) Push("CHARGE");
+            _chargePrev = i.ChargeHeld;
         }
 
         void Push(string s)

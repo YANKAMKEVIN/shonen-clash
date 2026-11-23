@@ -102,6 +102,15 @@ namespace ShonenClash.Core
         /// <summary>Énergie rendue à celui qui esquive.</summary>
         public float EnergyOnPerfectDodge = 8f;
 
+        // --- Charge de ki volontaire (GDD 3.4) ---
+
+        /// <summary>Énergie gagnée par seconde en charge (le repos neutre donne <see cref="EnergyRegenPerSecond"/>).</summary>
+        public float ChargeEnergyPerSecond = 25f;
+        /// <summary>Mise en pose avant que l'énergie monte (la charge courte ne rapporte rien).</summary>
+        public float ChargeWindupSeconds = 0.2f;
+        /// <summary>Dégâts reçus en charge multipliés par ce facteur (pris en flagrant délit).</summary>
+        public float ChargeDamageTakenFactor = 1.2f;
+
         // --- Saisie (projection contre la garde, ATK + GARDE) ---
 
         /// <summary>Portée centre à centre de la saisie (plus courte que les coups).</summary>

@@ -462,7 +462,15 @@ namespace ShonenClash.Core
                 case FighterState.Neutral:
                     if (TryStartFromFree(move)) break;
                     if (intent.GuardHeld) Enter(FighterState.Guard);
+                    else if (intent.ChargeHeld && Stats.ChargeEnergyPerSecond > 0f) Enter(FighterState.Charge);
                     else Velocity += move * (Stats.MoveSpeed * SpeedScale);
+                    break;
+
+                case FighterState.Charge:
+                    // Toute action annule la charge ; relâcher revient au neutre. Pas de déplacement ni de garde.
+                    if (TryStartFromFree(move)) break;
+                    if (!intent.ChargeHeld || intent.GuardHeld) { Enter(intent.GuardHeld ? FighterState.Guard : FighterState.Neutral); break; }
+                    if (StateTime >= Stats.ChargeWindupSeconds) AddEnergy(Stats.ChargeEnergyPerSecond * dt);
                     break;
             }
         }
@@ -802,6 +810,7 @@ namespace ShonenClash.Core
 
             int n = (State == FighterState.Hitstun || State == FighterState.GuardBroken) ? ComboHitsTaken + 1 : 1;
             float scale = hit.Unscaled ? 1f : ComboScale(n);
+            if (State == FighterState.Charge) scale *= Stats.ChargeDamageTakenFactor;
             float dmg = hit.Damage * scale;
             ApplyDamage(dmg);
             LastHitDamage = dmg;

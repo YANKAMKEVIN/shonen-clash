@@ -132,7 +132,7 @@ namespace ShonenClash.Core
         static int Mask(in FighterIntent i) =>
             (i.AttackPressed ? 1 : 0) | (i.AttackHeld ? 2 : 0) | (i.DashPressed ? 4 : 0) | (i.GuardHeld ? 8 : 0)
             | (i.Technique1Pressed ? 16 : 0) | (i.Technique2Pressed ? 32 : 0) | (i.Technique3Pressed ? 64 : 0)
-            | (i.UltimatePressed ? 128 : 0) | (i.SubstitutePressed ? 256 : 0);
+            | (i.UltimatePressed ? 128 : 0) | (i.SubstitutePressed ? 256 : 0) | (i.ChargeHeld ? 512 : 0);
 
         static string Encode(in FighterIntent i) => Mask(i).ToString("x", CultureInfo.InvariantCulture) + " " + F(i.MoveX) + " " + F(i.MoveY);
 
@@ -144,7 +144,7 @@ namespace ShonenClash.Core
                 MoveX = P(x), MoveY = P(y),
                 AttackPressed = (m & 1) != 0, AttackHeld = (m & 2) != 0, DashPressed = (m & 4) != 0, GuardHeld = (m & 8) != 0,
                 Technique1Pressed = (m & 16) != 0, Technique2Pressed = (m & 32) != 0, Technique3Pressed = (m & 64) != 0,
-                UltimatePressed = (m & 128) != 0, SubstitutePressed = (m & 256) != 0,
+                UltimatePressed = (m & 128) != 0, SubstitutePressed = (m & 256) != 0, ChargeHeld = (m & 512) != 0,
             };
         }
 

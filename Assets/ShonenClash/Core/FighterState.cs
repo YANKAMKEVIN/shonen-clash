@@ -27,6 +27,8 @@ namespace ShonenClash.Core
         Substitute,
         /// <summary>Saisie (ATK pendant GARDE) : courte portée, passe la garde, projette au sol ; ratée = longue récupération.</summary>
         Grab,
+        /// <summary>Charge de ki volontaire : immobile, sans garde, l'énergie monte vite (GDD 3.4).</summary>
+        Charge,
     }
 
     public enum AttackPhase
