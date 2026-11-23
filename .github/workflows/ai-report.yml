@@ -1,0 +1,31 @@
+name: AI balance report
+
+# Rapport d'équilibrage de l'IA (tests « Explicit » AiBalanceReport, AiLevelReport, AiPairReport) : jamais lancé par la
+# CI normale. Chaque lundi et à la demande (onglet Actions, « Run workflow »), publié en artefact « ai-balance-report ».
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Run the explicit AI reports
+        run: |
+          mkdir -p report
+          dotnet test tests/ShonenClash.Tests/ShonenClash.Tests.csproj --nologo \
+            --filter "FullyQualifiedName~AiBalanceReport|FullyQualifiedName~AiLevelReport|FullyQualifiedName~AiPairReport" \
+            --logger "console;verbosity=detailed" --logger "trx;LogFileName=ai-report.trx" \
+            --results-directory report | tee report/ai-balance-report.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-balance-report
+          path: report/
+          retention-days: 90
