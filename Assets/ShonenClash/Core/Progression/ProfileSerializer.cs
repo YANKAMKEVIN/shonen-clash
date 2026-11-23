@@ -94,6 +94,18 @@ namespace ShonenClash.Core.Progression
             w.Name("survivalCharacter"); w.Value(modes.SurvivalBestCharacter);
             w.EndObject();
 
+            // Épreuves d'après-histoire et titres (ajout sans changement de version : un ancien lecteur les ignore).
+            w.Name("challenges");
+            w.BeginArray();
+            var challengeIds = new List<string>(profile.CompletedChallenges);
+            challengeIds.Sort(StringComparer.Ordinal);
+            foreach (string id in challengeIds) w.Value(id);
+            w.EndArray();
+            w.Name("titles");
+            w.BeginArray();
+            foreach (string t in profile.Titles) w.Value(t);
+            w.EndArray();
+
             // v2 : versus par personnage { "goku": { "w":3, "l":1, "d":0, "vs": { "naruto": [2, 1, 0] } } }
             VersusRecords versus = profile.Versus;
             w.Name("versus");
@@ -210,6 +222,8 @@ namespace ShonenClash.Core.Progression
                 result.Modes.SurvivalBestCharacter = modes.TryGetValue("survivalCharacter", out object who) ? who as string : null;
             }
 
+            result.SetChallengesRaw(ReadStrings(root, "challenges"), ReadStrings(root, "titles"));
+
             if (root.TryGetValue("versus", out object versusNode) && versusNode is Dictionary<string, object> versus)
             {
                 foreach (KeyValuePair<string, object> pair in versus)
@@ -266,6 +280,14 @@ namespace ShonenClash.Core.Progression
             if (d >= int.MaxValue) return int.MaxValue;
             if (d <= int.MinValue) return int.MinValue;
             return (int)d;
+        }
+
+        static List<string> ReadStrings(Dictionary<string, object> node, string key)
+        {
+            var list = new List<string>();
+            if (node.TryGetValue(key, out object value) && value is List<object> arr)
+                foreach (object o in arr) if (o is string s) list.Add(s);
+            return list;
         }
 
         static int ArrayInt(List<object> arr, int i)
