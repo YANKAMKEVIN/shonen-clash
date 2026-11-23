@@ -148,6 +148,8 @@ namespace ShonenClash.Core.Progression
         public PlayerOptions Options { get; } = new PlayerOptions();
         /// <summary>Records des modes Arcade et Survie.</summary>
         public ModeRecords Modes { get; } = new ModeRecords();
+        /// <summary>Statistiques de versus par personnage et par adversaire (profil v2).</summary>
+        public VersusRecords Versus { get; } = new VersusRecords();
 
         /// <summary>Profil d'un nouveau joueur : niveau 1, « noyau_tir » débloquée et équipée en T1.</summary>
         public static PlayerProfile CreateNew()

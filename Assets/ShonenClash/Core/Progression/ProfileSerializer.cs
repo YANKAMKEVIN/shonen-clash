@@ -10,7 +10,7 @@ namespace ShonenClash.Core.Progression
     public static class ProfileSerializer
     {
         /// <summary>Version du format écrite dans le champ « version ».</summary>
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
 
         // ---------- Écriture ----------
 
@@ -92,6 +92,33 @@ namespace ShonenClash.Core.Progression
             w.Name("survivalWins"); w.Value(modes.SurvivalBestWins);
             w.Name("survivalDamage"); w.Value(modes.SurvivalBestDamage);
             w.Name("survivalCharacter"); w.Value(modes.SurvivalBestCharacter);
+            w.EndObject();
+
+            // v2 : versus par personnage { "goku": { "w":3, "l":1, "d":0, "vs": { "naruto": [2, 1, 0] } } }
+            VersusRecords versus = profile.Versus;
+            w.Name("versus");
+            w.BeginObject();
+            foreach (string id in versus.Characters)
+            {
+                WinLoss total = versus.For(id);
+                w.Name(id);
+                w.BeginObject();
+                w.Name("w"); w.Value(total.Wins);
+                w.Name("l"); w.Value(total.Losses);
+                w.Name("d"); w.Value(total.Draws);
+                w.Name("vs");
+                w.BeginObject();
+                foreach (string opp in versus.OpponentsOf(id))
+                {
+                    WinLoss vs = versus.Against(id, opp);
+                    w.Name(opp);
+                    w.BeginArray();
+                    w.Value(vs.Wins); w.Value(vs.Losses); w.Value(vs.Draws);
+                    w.EndArray();
+                }
+                w.EndObject();
+                w.EndObject();
+            }
             w.EndObject();
 
             w.EndObject();
@@ -183,6 +210,24 @@ namespace ShonenClash.Core.Progression
                 result.Modes.SurvivalBestCharacter = modes.TryGetValue("survivalCharacter", out object who) ? who as string : null;
             }
 
+            if (root.TryGetValue("versus", out object versusNode) && versusNode is Dictionary<string, object> versus)
+            {
+                foreach (KeyValuePair<string, object> pair in versus)
+                {
+                    if (!(pair.Value is Dictionary<string, object> node)) continue;
+                    result.Versus.SetRaw(pair.Key, new WinLoss
+                    {
+                        Wins = ReadInt(node, "w", 0), Losses = ReadInt(node, "l", 0), Draws = ReadInt(node, "d", 0),
+                    });
+                    if (!node.TryGetValue("vs", out object vsNode) || !(vsNode is Dictionary<string, object> vs)) continue;
+                    foreach (KeyValuePair<string, object> opp in vs)
+                    {
+                        if (!(opp.Value is List<object> arr) || arr.Count < 3) continue;
+                        result.Versus.SetRaw(pair.Key, opp.Key, new WinLoss { Wins = ArrayInt(arr, 0), Losses = ArrayInt(arr, 1), Draws = ArrayInt(arr, 2) });
+                    }
+                }
+            }
+
             result.Normalize();
             profile = result;
             return true;
@@ -203,7 +248,11 @@ namespace ShonenClash.Core.Progression
             {
                 switch (version)
                 {
-                    // case 1: root["..."] = ...; version = 2; break;   (exemple pour la suite)
+                    case 1:
+                        // v1 → v2 : statistiques de versus (vides : les combats d'avant n'étaient pas comptés par perso).
+                        if (!root.ContainsKey("versus")) root["versus"] = new Dictionary<string, object>();
+                        version = 2;
+                        break;
                     default: version = CurrentVersion; break;
                 }
             }
@@ -217,6 +266,12 @@ namespace ShonenClash.Core.Progression
             if (d >= int.MaxValue) return int.MaxValue;
             if (d <= int.MinValue) return int.MinValue;
             return (int)d;
+        }
+
+        static int ArrayInt(List<object> arr, int i)
+        {
+            if (!(arr[i] is double d)) return 0;
+            return d >= int.MaxValue ? int.MaxValue : d <= 0 ? 0 : (int)d;
         }
 
         static float ReadFloat(Dictionary<string, object> node, string key, float fallback)

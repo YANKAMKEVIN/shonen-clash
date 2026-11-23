@@ -96,8 +96,8 @@ namespace ShonenClash.Tests
         public void Json_carries_a_version_field()
         {
             string json = ProfileSerializer.Serialize(PlayerProfile.CreateNew());
-            Assert.That(json, Does.Contain("\"version\":1"));
-            Assert.That(ProfileSerializer.CurrentVersion, Is.EqualTo(1));
+            Assert.That(json, Does.Contain("\"version\":2"));
+            Assert.That(ProfileSerializer.CurrentVersion, Is.EqualTo(2), "v2 : statistiques de versus");
         }
 
         [Test]
