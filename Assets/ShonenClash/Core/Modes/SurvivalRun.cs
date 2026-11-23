@@ -26,6 +26,17 @@ namespace ShonenClash.Core.Modes
         }
     }
 
+    /// <summary>Bonus proposé entre deux adversaires de la Survie (mode « choix du bonus »).</summary>
+    public enum SurvivalBonus
+    {
+        /// <summary>Soin plus fort que le soin automatique (<see cref="SurvivalRun.ChoiceHeal"/>).</summary>
+        Heal,
+        /// <summary>Le prochain combat commence avec l'énergie pleine.</summary>
+        FullEnergy,
+        /// <summary>+10 % de dégâts infligés pour le reste de la série (cumulable, plafonné).</summary>
+        DamageUp,
+    }
+
     /// <summary>
     /// Série de Survie : une seule barre de PV pour toute la série (+15 % de soin par victoire), adversaires sans fin
     /// (roster jouable en boucle, remélangé à chaque tour, sans le même adversaire deux fois de suite), IA Facile puis
@@ -41,6 +52,11 @@ namespace ShonenClash.Core.Modes
         public const int HardFromWave = 7;
         public const float MaxHpFactor = 1.6f;
         public const float MaxDamageFactor = 1.4f;
+        /// <summary>Mode choix : soin du bonus Soin (à la place des 15 % automatiques).</summary>
+        public const float ChoiceHeal = 0.30f;
+        /// <summary>Mode choix : gain de dégâts du bonus Dégâts, et plafond du cumul.</summary>
+        public const float DamageUpStep = 0.10f;
+        public const float MaxPlayerDamageFactor = 1.5f;
 
         readonly List<string> _pool = new List<string>();
         readonly List<string> _arenas = new List<string>();
@@ -59,6 +75,26 @@ namespace ShonenClash.Core.Modes
         public bool EndedByDefeat { get; private set; }
         /// <summary>Adversaire à affronter (numéro = nombre de victoires).</summary>
         public SurvivalFight Current => FightFor(Wins);
+
+        /// <summary>
+        /// Mode « choix du bonus » : après chaque victoire, pas de soin automatique, le joueur choisit entre deux bonus
+        /// (<see cref="Offer"/>, <see cref="ChooseBonus"/>). Faux par défaut : comportement d'avant (+15 % de PV).
+        /// </summary>
+        public bool BonusChoice { get; }
+        /// <summary>Un choix de bonus attend le joueur (le combat suivant ne doit pas commencer avant).</summary>
+        public bool PendingChoice { get; private set; }
+        /// <summary>Les deux bonus proposés (valables tant que <see cref="PendingChoice"/> est vrai).</summary>
+        public SurvivalBonus[] Offer { get; private set; } = new SurvivalBonus[0];
+        /// <summary>Multiplicateur des dégâts du joueur (bonus Dégâts cumulés), 1 sans bonus.</summary>
+        public float PlayerDamageFactor { get; private set; } = 1f;
+        /// <summary>Le prochain combat commence avec l'énergie pleine (à lire avec <see cref="ConsumeFullEnergy"/>).</summary>
+        public bool NextFightFullEnergy { get; private set; }
+
+        public SurvivalRun(string characterId, IReadOnlyList<string> candidates, IReadOnlyList<string> arenaIds, int seed, bool bonusChoice)
+            : this(characterId, candidates, arenaIds, seed)
+        {
+            BonusChoice = bonusChoice;
+        }
 
         public SurvivalRun(string characterId, IReadOnlyList<string> candidates, IReadOnlyList<string> arenaIds, int seed)
         {
@@ -130,7 +166,62 @@ namespace ShonenClash.Core.Modes
             Wins++;
             DamageDealt += Positive(damageDealt);
             TotalSeconds += Positive(seconds);
-            HpRatio = ArcadeRun.Heal(hpRatioEnd, HealPerVictory);
+            if (!BonusChoice)
+            {
+                HpRatio = ArcadeRun.Heal(hpRatioEnd, HealPerVictory);
+                return;
+            }
+            HpRatio = ArcadeRun.Heal(hpRatioEnd, 0f);
+            Offer = OfferFor(Wins, HpRatio);
+            PendingChoice = true;
+        }
+
+        /// <summary>
+        /// Deux bonus distincts, tirés par la graine et le numéro de victoire (stables) ; jamais de Soin à PV pleins,
+        /// jamais de Dégâts une fois le plafond atteint.
+        /// </summary>
+        SurvivalBonus[] OfferFor(int wins, float hpRatio)
+        {
+            var pool = new List<SurvivalBonus>();
+            if (hpRatio < 0.999f) pool.Add(SurvivalBonus.Heal);
+            pool.Add(SurvivalBonus.FullEnergy);
+            if (PlayerDamageFactor < MaxPlayerDamageFactor - 1e-4f) pool.Add(SurvivalBonus.DamageUp);
+            new ModeRandom(Seed * 31 + wins * 977).Shuffle(pool);
+            return pool.Count >= 2 ? new[] { pool[0], pool[1] } : pool.ToArray();
+        }
+
+        /// <summary>Applique le bonus choisi (doit faire partie de <see cref="Offer"/>). Renvoie faux sinon.</summary>
+        public bool ChooseBonus(SurvivalBonus bonus)
+        {
+            if (!PendingChoice || IsOver || Array.IndexOf(Offer, bonus) < 0) return false;
+            switch (bonus)
+            {
+                case SurvivalBonus.Heal: HpRatio = ArcadeRun.Heal(HpRatio, ChoiceHeal); break;
+                case SurvivalBonus.FullEnergy: NextFightFullEnergy = true; break;
+                case SurvivalBonus.DamageUp: PlayerDamageFactor = Math.Min(MaxPlayerDamageFactor, PlayerDamageFactor + DamageUpStep); break;
+            }
+            PendingChoice = false;
+            Offer = new SurvivalBonus[0];
+            return true;
+        }
+
+        /// <summary>Au lancement du combat : vrai si l'énergie doit être pleine (le bonus ne sert qu'une fois).</summary>
+        public bool ConsumeFullEnergy()
+        {
+            bool full = NextFightFullEnergy;
+            NextFightFullEnergy = false;
+            return full;
+        }
+
+        /// <summary>Libellé du bouton d'un bonus.</summary>
+        public static string Label(SurvivalBonus bonus)
+        {
+            switch (bonus)
+            {
+                case SurvivalBonus.Heal: return "SOIN +30 %";
+                case SurvivalBonus.FullEnergy: return "ÉNERGIE PLEINE";
+                default: return "DÉGÂTS +10 %";
+            }
         }
 
         /// <summary>Défaite (ou égalité) : fin de la série, les dégâts du combat perdu comptent.</summary>
