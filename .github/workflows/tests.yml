@@ -10,6 +10,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Every Assets/ file has its .meta (and no orphan .meta)
+        run: python3 tools/check-meta.py
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
