@@ -79,6 +79,44 @@ namespace ShonenClash.Core.Net
             return true;
         }
 
+        /// <summary>
+        /// Code de salon court à afficher par l'hôte : le dernier octet de son IP (« 124 » pour 192.168.1.124). Le client
+        /// le complète avec son propre sous-réseau (<see cref="TryParseHostInput"/>), ce qui suffit sur un Wi-Fi domestique
+        /// (/24). Sur un réseau plus large, l'hôte affiche les deux derniers octets (<paramref name="octets"/> = 2, « 1.124 »).
+        /// </summary>
+        public string RoomCode(int octets = 1)
+        {
+            byte[] b = GetIpBytes();
+            return octets >= 2 ? b[2] + "." + b[3] : b[3].ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// Saisie du client : code de salon (« 124 », ou « 1.124 »), complété avec le début de l'IP locale
+        /// <paramref name="local"/>, ou adresse complète (« 192.168.1.124 », « …:port », voir <see cref="TryParseEndPoint"/>).
+        /// Refuse les octets 0 et 255 en dernière position (réseau, diffusion) et un code sans IP locale connue.
+        /// </summary>
+        public static bool TryParseHostInput(string text, NetAddress local, ushort defaultPort, out NetAddress address)
+        {
+            address = default;
+            if (string.IsNullOrWhiteSpace(text)) return false;
+            string s = text.Trim();
+            string[] parts = s.Split('.');
+            if (parts.Length == 4 || s.IndexOf(':') >= 0) return TryParseEndPoint(s, defaultPort, out address);
+            if (parts.Length > 2 || local.Ip == AnyIp) return false;
+            var bytes = local.GetIpBytes();
+            for (int i = 0; i < parts.Length; i++)
+            {
+                if (parts[i].Length == 0 || parts[i].Length > 3) return false;
+                foreach (char c in parts[i]) if (c < '0' || c > '9') return false;
+                int v = int.Parse(parts[i], System.Globalization.CultureInfo.InvariantCulture);
+                if (v > 255) return false;
+                bytes[4 - parts.Length + i] = (byte)v;
+            }
+            if (bytes[3] == 0 || bytes[3] == 255 || defaultPort == 0) return false;
+            address = FromIpBytes(bytes, defaultPort);
+            return true;
+        }
+
         public bool Equals(NetAddress other) => Ip == other.Ip && Port == other.Port;
         public override bool Equals(object obj) => obj is NetAddress other && Equals(other);
         public override int GetHashCode() => (int)(Ip * 31u + Port);
