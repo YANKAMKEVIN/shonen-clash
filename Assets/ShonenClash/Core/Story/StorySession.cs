@@ -122,6 +122,8 @@ namespace ShonenClash.Core.Story
         public float RoundSeconds = 90f;
         public float OpponentHpFactor = 1f;
         public float OpponentDamageFactor = 1f;
+        /// <summary>Difficulté à appliquer à ce combat : l'option du joueur, ou Facile s'il l'a acceptée pour ce combat.</summary>
+        public StoryDifficulty Difficulty = StoryDifficulty.Normal;
         /// <summary>PV max du héros plafonnés à cette valeur ; 0 = pas de plafond.</summary>
         public float HeroHpCap;
         public bool HeroHpCapped => HeroHpCap > 0f;
@@ -215,6 +217,9 @@ namespace ShonenClash.Core.Story
         public BattleOutcome ResolveBattle(BattleResult result)
         {
             if (!(CurrentNode is BattleNode node)) return null;
+            if (_defeatNodeId != node.Id) { _defeatNodeId = node.Id; ConsecutiveDefeats = 0; EasyForCurrentFight = false; }
+            if (result.Won) { ConsecutiveDefeats = 0; EasyForCurrentFight = false; }
+            else ConsecutiveDefeats++;
             var outcome = new BattleOutcome { Node = node, Won = result.Won, Before = LevelSnapshot.Of(Profile) };
             outcome.Report = Profile.RecordBattle(node.Id, result);
             outcome.After = LevelSnapshot.Of(Profile);
@@ -249,6 +254,30 @@ namespace ShonenClash.Core.Story
 
         // ---------- Combats ----------
 
+        string _defeatNodeId;
+
+        /// <summary>Défaites d'affilée sur le combat courant (remis à zéro par une victoire ou un autre combat ; non sauvegardé).</summary>
+        public int ConsecutiveDefeats { get; private set; }
+        /// <summary>Le joueur a accepté « Facile pour ce combat » (jusqu'à la victoire).</summary>
+        public bool EasyForCurrentFight { get; private set; }
+
+        /// <summary>Difficulté effective du combat courant.</summary>
+        public StoryDifficulty EffectiveDifficulty =>
+            EasyForCurrentFight && CurrentNode is BattleNode b && b.Id == _defeatNodeId ? StoryDifficulty.Easy : Profile.Options.StoryDifficulty;
+
+        /// <summary>Proposer « Facile pour ce combat » maintenant (après une défaite, avant « Réessayer ») ?</summary>
+        public bool ShouldOfferEasyFight =>
+            CurrentNode is BattleNode b && b.Id == _defeatNodeId
+            && ShonenClash.Core.Modes.StoryDifficultyRules.ShouldOfferEasy(ConsecutiveDefeats, EffectiveDifficulty);
+
+        /// <summary>Le joueur accepte : le combat courant se rejoue en Facile (l'option globale ne change pas).</summary>
+        public bool AcceptEasyFight()
+        {
+            if (!(CurrentNode is BattleNode b) || b.Id != _defeatNodeId) return false;
+            EasyForCurrentFight = true;
+            return true;
+        }
+
         /// <summary>Configuration du combat ou du tutoriel courant ; null pour un autre type de nœud.</summary>
         public StoryBattleSetup PrepareBattle()
         {
@@ -277,6 +306,7 @@ namespace ShonenClash.Core.Story
                 setup.OpponentHpFactor = battle.Rules.OpponentHpFactor;
                 setup.OpponentDamageFactor = battle.Rules.OpponentDamageFactor;
                 setup.HeroHpCap = battle.Rules.HeroHpCap;
+                setup.Difficulty = EffectiveDifficulty;
                 return setup;
             }
 
