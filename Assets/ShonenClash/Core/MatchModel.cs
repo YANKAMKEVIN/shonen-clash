@@ -139,8 +139,7 @@ namespace ShonenClash.Core
             {
                 Record(0, CombatResolver.TryHit(A, B));
                 Record(1, CombatResolver.TryHit(B, A));
-                ProcessTechnique(A, B);
-                ProcessTechnique(B, A);
+                ProcessTechniques();
             }
             TickProjectiles(dt, resolveHits);
 
@@ -210,31 +209,50 @@ namespace ShonenClash.Core
             if (slot == 0) LastOutcomeA = outcome; else LastOutcomeB = outcome;
         }
 
-        void ProcessTechnique(FighterModel owner, FighterModel target)
+        /// <summary>
+        /// Techniques dont la fenêtre s'ouvre ce tick, résolues sans avantage d'emplacement : les deux sont figées avant
+        /// toute résolution (une zone de A ne peut plus annuler celle de B ouverte sur le même tick), les techniques
+        /// normales passent avant les ultimes, et deux ultimes qui touchent sur le même tick s'annulent (choc).
+        /// </summary>
+        void ProcessTechniques()
         {
-            if (!owner.TechniqueWindowOpened || owner.ActiveTechnique == null) return;
-            TechniqueDef def = owner.ActiveTechnique;
+            TechniqueDef techA = A.TechniqueWindowOpened ? A.ActiveTechnique : null;
+            TechniqueDef techB = B.TechniqueWindowOpened ? B.ActiveTechnique : null;
+            int slotA = A.ActiveTechniqueSlot, slotB = B.ActiveTechniqueSlot;
+            if (techA == null && techB == null) return;
+
+            if (techA != null && !techA.IsUltimate) ProcessTechnique(A, B, techA, slotA);
+            if (techB != null && !techB.IsUltimate) ProcessTechnique(B, A, techB, slotB);
+
+            bool ultA = techA != null && techA.IsUltimate, ultB = techB != null && techB.IsUltimate;
+            if (!ultA && !ultB) return;
+            if (ultA && techA.Kind == TechniqueKind.Projectile) { SpawnProjectile(A, techA, slotA); ultA = false; }
+            if (ultB && techB.Kind == TechniqueKind.Projectile) { SpawnProjectile(B, techB, slotB); ultB = false; }
+            if (ultA && techA.Kind == TechniqueKind.Zone) Emit(MatchEventType.ZoneTriggered, 0, 1, techA.Range, A.Position, techA.Id);
+            if (ultB && techB.Kind == TechniqueKind.Zone) Emit(MatchEventType.ZoneTriggered, 1, 0, techB.Range, B.Position, techB.Id);
+
+            bool hitA = ultA && !CinematicActive && A.IsAlive && CombatResolver.UltimateConnects(A, B, techA);
+            bool hitB = ultB && !CinematicActive && B.IsAlive && CombatResolver.UltimateConnects(B, A, techB);
+            if (hitA && hitB) hitA = hitB = false; // choc des deux ultimes : aucun ne passe
+            if (ultA) { if (hitA) BeginCinematic(A, B, techA); else Emit(MatchEventType.UltimateMissed, 0, 1, 0f, A.Position, techA.Id); }
+            if (ultB) { if (hitB) BeginCinematic(B, A, techB); else Emit(MatchEventType.UltimateMissed, 1, 0, 0f, B.Position, techB.Id); }
+        }
+
+        void ProcessTechnique(FighterModel owner, FighterModel target, TechniqueDef def, int slot)
+        {
             switch (def.Kind)
             {
                 case TechniqueKind.Projectile:
-                    SpawnProjectile(owner, def);
+                    SpawnProjectile(owner, def, slot);
                     break;
                 case TechniqueKind.Zone:
                     Emit(MatchEventType.ZoneTriggered, owner.Slot, target.Slot, def.Range, owner.Position, def.Id);
-                    if (def.IsUltimate) TryUltimate(owner, target, def);
-                    else Record(owner.Slot, CombatResolver.TryZone(owner, target, def));
+                    Record(owner.Slot, CombatResolver.TryZone(owner, target, def));
                     break;
                 case TechniqueKind.Rush:
-                    if (def.IsUltimate) TryUltimate(owner, target, def);
-                    else Record(owner.Slot, CombatResolver.TryRush(owner, target, def));
+                    Record(owner.Slot, CombatResolver.TryRush(owner, target, def));
                     break;
             }
-        }
-
-        void TryUltimate(FighterModel owner, FighterModel target, TechniqueDef def)
-        {
-            if (!CinematicActive && CombatResolver.UltimateConnects(owner, target, def)) BeginCinematic(owner, target, def);
-            else Emit(MatchEventType.UltimateMissed, owner.Slot, target.Slot, 0f, owner.Position, def.Id);
         }
 
         void BeginCinematic(FighterModel owner, FighterModel victim, TechniqueDef def)
@@ -285,7 +303,7 @@ namespace ShonenClash.Core
             CombatResolver.EmitOutcome(owner, victim, outcome, dmg, def.Id);
         }
 
-        void SpawnProjectile(FighterModel owner, TechniqueDef def)
+        void SpawnProjectile(FighterModel owner, TechniqueDef def, int slot)
         {
             Planar pos = owner.Position + owner.Facing * (owner.Stats.Radius + def.Radius + 0.05f);
             var p = new ProjectileModel(_nextProjectileId++, owner.Slot, def, pos, owner.Facing);
@@ -293,7 +311,7 @@ namespace ShonenClash.Core
             _events.Add(new MatchEvent
             {
                 Type = MatchEventType.ProjectileSpawned, Fighter = owner.Slot, Target = 1 - owner.Slot,
-                ProjectileId = p.Id, TechniqueId = def.Id, Position = pos, Amount = def.Radius, Slot = owner.ActiveTechniqueSlot,
+                ProjectileId = p.Id, TechniqueId = def.Id, Position = pos, Amount = def.Radius, Slot = slot,
             });
         }
 

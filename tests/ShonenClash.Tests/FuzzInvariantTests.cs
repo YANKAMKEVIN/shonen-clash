@@ -71,6 +71,9 @@ namespace ShonenClash.Tests
 
             var pa = new RandomPilot(rng);
             var pb = new RandomPilot(rng);
+            // Quelques manches passives à PV égaux : fin au temps, mort subite puis nul.
+            bool passive = rng.NextDouble() < 0.03;
+            if (passive) b.SetHp(b.Stats.MaxHp * a.Hp / a.Stats.MaxHp);
             string tag = $"{ca.Id} vs {cb.Id}";
             int roundFinished = 0;
             float cinematicStartedAt = -1f;
@@ -81,7 +84,9 @@ namespace ShonenClash.Tests
             while (t < 60f)
             {
                 bool wasFinished = m.Phase == MatchPhase.Finished;
-                m.Tick(pa.Next(), pb.Next(), Dt);
+                FighterIntent ia = pa.Next(), ib = pb.Next();
+                if (passive) ia = ib = FighterIntent.None;
+                m.Tick(ia, ib, Dt);
                 t += Dt;
 
                 bool startedThisTick = false, finishedThisTick = false;
