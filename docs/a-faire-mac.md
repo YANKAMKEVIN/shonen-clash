@@ -1,8 +1,9 @@
 # À faire sur le Mac de Kevin
 
-Suite de la branche `claude/idees-50` (23 novembre 2026). Tout ce qui demande Unity, Xcode, un téléphone ou une décision de
-Kevin. Le noyau (C# pur) est fait et testé hors Unity (626 tests verts, aussi en fr-FR, noyau compilé en netstandard2.1) ;
-**rien côté `Game/` n'a été compilé ni lancé** : commencer par la section 0.
+Suite de la branche `claude/idees-50` (23 novembre 2026, décisions de Kevin appliquées le même jour). Tout ce qui demande
+Unity, Xcode, un téléphone ou une décision de Kevin. Le noyau (C# pur) est fait et testé hors Unity (639 tests verts, aussi en
+fr-FR, noyau compilé en netstandard2.1) ; **rien côté `Game/` n'a été compilé ni lancé** (seule modification : l'autopilote
+du tutoriel dans `Game/Story/StoryAutotest.cs`) : commencer par la section 0.
 
 Rappel des commandes : `tools/csc-check.sh` (Core + Game + Editor en 2 s), `dotnet test tests/ShonenClash.Tests`, Setup
 puis autotests Mac (voir `docs/tech/etat-projet.md`, « Commandes »).
@@ -18,7 +19,9 @@ puis autotests Mac (voir `docs/tech/etat-projet.md`, « Commandes »).
 - [ ] Template retiré (idée 41) : plus d'`Assets/TutorialInfo` ni de `Readme.asset`, plus de SampleScene dans File > Build
       Profiles ; Menu et Arena toujours en scènes 0 et 1. Attendu : aucune erreur « missing script ».
 - [ ] Autotest combat Mac (`-shonen-autotest`) et autotest histoire (`-shonen-story-autotest … all`) verts : les règles de
-      combat ont changé (voir section 2).
+      combat ont changé (voir section 2). Le tutoriel de l'arc 3 a une étape d'esquive parfaite : `TutorialAutoPilot` a un cas
+      `PerfectDodge` écrit sans Unity (dash latéral 0,05 s avant l'impact, même règle que le test C# qui la réussit) ; si
+      l'autotest bloque sur `arc3_t1`, c'est là qu'il faut regarder (sens de `MoveX` dans l'arène, seuil 0,05 s).
 - [ ] Autotest réseau Mac ↔ A17 (`-shonen-net-autotest host` / `join:…`) vert : le protocole a un message de plus (Pause),
       ignoré par un ancien build.
 - [ ] `python3 tools/check-meta.py` : OK. Avertissement attendu pour `Assets/Resources.meta` (dossier vide côté git,
@@ -26,14 +29,15 @@ puis autotests Mac (voir `docs/tech/etat-projet.md`, « Commandes »).
 
 ## 1. Décisions de Kevin (réglages prudents mis par défaut, faciles à changer)
 
-- [ ] **Saisie = ATK pendant GARDE** (idée 12) : avant, ATK depuis la garde lançait un coup léger ; maintenant c'est une
-      saisie. Garder, ou choisir un autre geste. Réglages : `FighterStats.Grab*`.
-- [ ] **Geste de la charge de ki** (idée 24) : `FighterIntent.ChargeHeld` existe, aucun bouton ne le pose encore.
-      Proposition : maintenir GARDE + stick vers le bas, ou un bouton dédié. Réglages : `FighterStats.Charge*`.
-- [ ] **Choc de deux ultimes simultanés** (idée 5) : aucun ne passe (les deux jauges sont perdues). Alternative : les deux
-      passent l'un après l'autre, ou celui qui a le moins de PV gagne.
-- [ ] **Esquive parfaite** (idée 6) : fenêtre 0,12 s, dash à plus de 45° du lock, attaquant déséquilibré 0,45 s, +8 énergie
-      (`FighterStats.PerfectDodge*`) ; dans quel chapitre placer l'étape de tutoriel `TutorialCondition.PerfectDodge(1)`.
+- [x] **Saisie = ATK pendant GARDE** (idée 12) : **gardée telle quelle** (décision du 23 nov.). Réglages : `FighterStats.Grab*`.
+- [x] **Geste de la charge de ki** (idée 24) : **un bouton dédié « KI »** (décision du 23 nov.), pas GARDE + stick bas. Noyau
+      fait (`CommandSheet.ChargeButton`, aide-mémoire, historique d'entrées) ; bouton à poser, voir section 2. Réglages :
+      `FighterStats.Charge*`.
+- [x] **Deux ultimes sur le même tick** (idée 5) : **les deux passent** l'un après l'autre (décision du 23 nov.), A montré en
+      premier, K.O. jugé après les deux (double K.O. = nul). Unity à adapter, voir section 2.
+- [x] **Esquive parfaite** (idée 6) : étape placée dans **le tutoriel de l'arc 3 (Bleach)**, après la libération d'Éclat
+      (décision du 23 nov.). Réglages inchangés : fenêtre 0,12 s, dash à plus de 45° du lock, attaquant déséquilibré 0,45 s,
+      +8 énergie (`FighterStats.PerfectDodge*`). Textes de l'étape à relire (`Core/Story/Arc3BleachContent.cs`).
 - [ ] Textes : **fins d'Arcade** (`Core/Modes/ArcadeEndings.cs`), **épreuves** (`Core/Story/Challenges.cs` : combats,
       seuils, XP, titres), **crédits** (`Core/Ux/Credits.cs`, signé « Kevin »).
 - [ ] **Bonus de Survie** (idée 22) : mode choix désactivé par défaut (le +15 % automatique reste) ; valeurs Soin +30 %,
@@ -54,11 +58,24 @@ puis autotests Mac (voir `docs/tech/etat-projet.md`, « Commandes »).
 - [ ] **Code de salon** (idée 23) — `LocalPvpPanel` : l'hôte affiche `address.RoomCode()` ; le champ du client accepte
       « 124 » via `NetAddress.TryParseHostInput(texte, IP locale de LocalNetworkInfo, port, out adresse)`.
 - [ ] **Esquive parfaite** (idée 6) — `FeelDirector` / `CombatEventRouter` sur `MatchEventType.PerfectDodge` : ralenti court
-      (~0,25 s à 30 %), traînée ; `StoryAutotest.TutorialAutoPilot` : cas `PerfectDodge` (dash latéral 2 ticks avant
-      l'impact) avant d'ajouter l'étape à un chapitre.
-- [ ] **Saisie** (idée 12) — `MannequinActionMapper` : `FighterState.Grab` (pose de saisie), événements `Grab` / `GrabMissed` /
-      `GrabClash` (son, secousse) ; `MixamoClipMap` si un clip de projection existe. Le geste fonctionne déjà (ATK + GARDE).
-- [ ] **Charge de ki** (idée 24) — pose et aura sur `FighterState.Charge`, puis le geste décidé dans `PlayerIntentSource`.
+      (~0,25 s à 30 %), traînée. L'étape est dans `arc3_t1` et l'autopilote a son cas (section 0) ; essai au doigt du
+      tutoriel de l'arc 3 : l'étape doit se réussir en quelques essais.
+- [ ] **Échange d'ultimes** (décision 2) — `Game/Combat/UltimateDirector.cs`, `Tick()` : les deux cinématiques s'enchaînent
+      sur le même tick (`CinematicActive` ne repasse jamais à faux entre les deux, seul `CinematicOwner` change). Ajouter
+      avant `if (active && !_playing …)` : `if (_playing && active && owner >= 0 && owner != _owner) End();` pour relancer
+      bandeau, caméra et ralenti avec le second lanceur (même chose côté client PvP, qui passe par `SetExternalState`).
+      Un lanceur mis K.O. par le premier ultime garde l'état `Dead` pendant le sien : vérifier que `UltimateDirector` le
+      montre quand même (pose de K.O. ou override de cinématique). Essai : autotest ou entraînement, deux ultimes de Zoro
+      lancés sur le même tick (`SlotSymmetryTests.Two_ultimates_connecting_on_the_same_tick_favour_nobody` donne le réglage).
+- [ ] **Saisie** (idée 12, geste ATK + GARDE gardé) — `MannequinActionMapper` : `FighterState.Grab` (pose de saisie),
+      événements `Grab` / `GrabMissed` / `GrabClash` (son, secousse) ; `MixamoClipMap` si un clip de projection existe. Le geste
+      fonctionne déjà.
+- [ ] **Charge de ki** (idée 24, bouton dédié décidé) — à caler sur les maquettes de Kevin (emplacement, taille, pictogramme) :
+      dans `PlayerIntentSource`, une action `Charge` maintenue (`ChargePath`, par exemple `<Gamepad>/leftTrigger`, clavier
+      `H`) lue comme `intent.ChargeHeld = _charge.IsPressed()` ; dans `TouchControls.Create`, un bouton libellé
+      `CommandSheet.ChargeButton` (« KI ») branché sur ce chemin ; pose et aura sur `FighterState.Charge`
+      (`MannequinActionMapper`). L'aide-mémoire de la pause l'affiche déjà (8 gestes, la mise en page tient). Essai : maintenir
+      KI au neutre remplit l'énergie, le relâcher ou attaquer l'annule, GARDE + stick bas reste une garde.
 - [ ] **Entraînement** (idées 13, 14) — `TrainingBridge` : afficher `FrameAdvantageMeter.Label` (« +3 / -5 ») après chaque
       coup et `InputHistory.Entries` ; boutons ENREGISTRER / REJOUER (`DummyBehavior.Record` / `Playback`), pendant
       l'enregistrement router le stick vers le mannequin avec `FeedPilotIntent`.

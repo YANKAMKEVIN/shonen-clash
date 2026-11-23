@@ -145,6 +145,11 @@ mais raté si la cible est invulnérable ou hors de portée) :
 - Les deux combattants sont gelés (`InCinematic`, `Velocity` nulle, intentions ignorées), le timer et les projectiles aussi.
 - À la fin : dégâts appliqués d'un bloc (non dégressifs ; **jamais mortels pour une cible à PV pleins** : il lui reste
   au moins 1 PV), la victime est projetée (`Knockdown`), événement `CinematicEnded` (`Amount` = dégâts).
+- **Échange** (décision de Kevin, 23 nov.) : deux ultimes qui touchent sur le même tick passent tous les deux. La
+  cinématique de A part d'abord (`UltimateTradePending` vrai pendant qu'elle joue), celle de B s'enchaîne sur le tick où
+  la première finit (`CinematicActive` reste vrai, seul `CinematicOwner` change). Le K.O. n'est jugé qu'après les deux :
+  un lanceur mis K.O. par le premier ultime voit le sien passer (il reste `Dead`), deux ultimes mortels donnent un nul.
+  Au gong sur le tick du choc, les deux sont annulés.
 
 ### Événements `MatchEvent`
 
@@ -295,8 +300,9 @@ var set = new SetModel(hero, boss, SetRules.Story);
 ## 10. Limites connues
 
 - Pas de combat aérien (décision du plan) ; le « lanceur » est une projection au sol.
-- Pas d'esquive parfaite par dash latéral ni de charge volontaire d'énergie (GDD 3.4/3.6). La forme libérée et le
-  buff d'aura existent pour le héros seulement (section 11).
+- Esquive parfaite (dash latéral, GDD 3.6, enseignée au tutoriel de l'arc 3) et charge volontaire d'énergie
+  (`FighterIntent.ChargeHeld`, bouton dédié « KI », GDD 3.4) : faites dans le noyau, branchement Unity dans
+  `docs/a-faire-mac.md`. La forme libérée et le buff d'aura existent pour le héros seulement (section 11).
 - Les techniques de l'arbre du héros vivent dans `HeroTechniques` ; leurs effets de compétence dans `HeroSkillEffects` (section 11).
 - Un seul coup par technique (pas de multi-touches type Gatling) ; un projectile ne poursuit pas sa cible.
 - Le visuel Unity doit honorer `TeleportedThisTick` et la `PlayerIntentSource` doit remplir `AttackHeld` et les
