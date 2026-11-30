@@ -6,15 +6,15 @@ namespace ShonenClash.Core.Progression
     public static class ChapterIds
     {
         public const string Prologue = "prologue";
-        public const string Arc1Dragonball = "arc1_dragonball";
-        public const string Arc2Naruto = "arc2_naruto";
-        public const string Arc3Bleach = "arc3_bleach";
-        public const string Arc4Onepiece = "arc4_onepiece";
+        public const string Arc1Ambre = "arc1_ambre";
+        public const string Arc2Lanternes = "arc2_lanternes";
+        public const string Arc3Cloches = "arc3_cloches";
+        public const string Arc4Marees = "arc4_marees";
         public const string Final = "final";
 
         static readonly string[] Ordered =
         {
-            Prologue, Arc1Dragonball, Arc2Naruto, Arc3Bleach, Arc4Onepiece, Final,
+            Prologue, Arc1Ambre, Arc2Lanternes, Arc3Cloches, Arc4Marees, Final,
         };
 
         public static int Count => Ordered.Length;

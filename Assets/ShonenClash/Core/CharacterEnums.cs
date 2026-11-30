@@ -1,7 +1,7 @@
 namespace ShonenClash.Core
 {
     /// <summary>Licence d'origine d'un personnage (contrat partagé, voir docs/tech/plan-p1-p4.md).</summary>
-    public enum Universe { Original, DragonBall, Naruto, Bleach, OnePiece }
+    public enum Universe { Original, Ambre, Lanternes, Cloches, Marees }
 
     /// <summary>Archétype de gameplay : porte les différences par des données, pas par des systèmes séparés.</summary>
     public enum Archetype { Polyvalent, Rapide, Lourd, Zoneur, Technique }

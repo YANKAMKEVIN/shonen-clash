@@ -38,8 +38,8 @@ namespace ShonenClash.Tests
         [Test]
         public void Ladder_IsDeterministicForASeed_AndVariesWithTheSeed()
         {
-            List<ArcadeFight> a = ArcadeLadder.Build(Roster.Goku, Playable(), Arenas, 7);
-            List<ArcadeFight> b = ArcadeLadder.Build(Roster.Goku, Playable(), Arenas, 7);
+            List<ArcadeFight> a = ArcadeLadder.Build(Roster.Sora, Playable(), Arenas, 7);
+            List<ArcadeFight> b = ArcadeLadder.Build(Roster.Sora, Playable(), Arenas, 7);
             for (int i = 0; i < a.Count; i++)
             {
                 Assert.That(b[i].OpponentId, Is.EqualTo(a[i].OpponentId));
@@ -48,7 +48,7 @@ namespace ShonenClash.Tests
             bool anyDifferent = false;
             for (int seed = 100; seed < 110 && !anyDifferent; seed++)
             {
-                List<ArcadeFight> c = ArcadeLadder.Build(Roster.Goku, Playable(), Arenas, seed);
+                List<ArcadeFight> c = ArcadeLadder.Build(Roster.Sora, Playable(), Arenas, seed);
                 for (int i = 0; i < 7; i++) if (c[i].OpponentId != a[i].OpponentId) anyDifferent = true;
             }
             Assert.That(anyDifferent, Is.True, "la graine doit changer l'ordre des adversaires");
@@ -59,7 +59,7 @@ namespace ShonenClash.Tests
         {
             for (int seed = 0; seed < 50; seed++)
             {
-                List<ArcadeFight> fights = ArcadeLadder.Build(Roster.Luffy, Playable(), Arenas, seed);
+                List<ArcadeFight> fights = ArcadeLadder.Build(Roster.Brakka, Playable(), Arenas, seed);
                 var used = new HashSet<string>();
                 for (int i = 0; i < 5; i++) used.Add(fights[i].ArenaId);
                 Assert.That(used.Count, Is.EqualTo(5), "les 5 premiers combats passent par les 5 arènes");
@@ -84,9 +84,9 @@ namespace ShonenClash.Tests
         [Test]
         public void Ladder_TinyRoster_RepeatsInsteadOfFailing()
         {
-            List<ArcadeFight> fights = ArcadeLadder.Build(Roster.Kevin, new[] { Roster.Kevin, Roster.Goku, Roster.Naruto }, new[] { "noyau" }, 1);
+            List<ArcadeFight> fights = ArcadeLadder.Build(Roster.Kevin, new[] { Roster.Kevin, Roster.Sora, Roster.Mio }, new[] { "noyau" }, 1);
             Assert.That(fights.Count, Is.EqualTo(8));
-            for (int i = 0; i < 7; i++) Assert.That(fights[i].OpponentId, Is.AnyOf(Roster.Goku, Roster.Naruto));
+            for (int i = 0; i < 7; i++) Assert.That(fights[i].OpponentId, Is.AnyOf(Roster.Sora, Roster.Mio));
         }
 
         // ------------------------------------------------------------------ score
@@ -243,7 +243,7 @@ namespace ShonenClash.Tests
             Assert.That(SurvivalRun.IsBetter(5, 100, 4, 9999), Is.True);
             Assert.That(SurvivalRun.IsBetter(4, 3000, 4, 2000), Is.True);
             Assert.That(SurvivalRun.IsBetter(4, 2000, 4, 2000), Is.False);
-            var stopped = new SurvivalRun(Roster.Goku, Playable(), Arenas, 1);
+            var stopped = new SurvivalRun(Roster.Sora, Playable(), Arenas, 1);
             stopped.RecordVictory(0.8f, 500f);
             stopped.Stop(120f);
             Assert.That(stopped.IsOver, Is.True);

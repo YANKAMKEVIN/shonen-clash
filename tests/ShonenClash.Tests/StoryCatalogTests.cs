@@ -10,18 +10,18 @@ namespace ShonenClash.Tests
         // Identifiants fixés par docs/tech/plan-p1-p4.md, section 3.
         static readonly string[] PlanOpponents =
         {
-            "kevin", "goku", "vegeta", "naruto", "gaara", "ichigo", "byakuya", "luffy", "zoro",
+            "kevin", "sora", "odai", "mio", "tessa", "ren", "liora", "brakka", "ilan",
             "gardien_noyau", "ombre_noyau",
         };
 
         static readonly string[] PlanSkills =
         {
-            "noyau_tir", "noyau_frappe", "esquive", "ki_teleport", "ki_aura", "ninja_clones", "ninja_substitution",
-            "zanpakuto_liberee", "haki_garde", "fruit_capacite", "noyau_forme_finale",
+            "noyau_tir", "noyau_frappe", "esquive", "souffle_eclair", "souffle_aura", "encre_doubles", "encre_substitution",
+            "resonance_liberee", "maree_garde", "maree_courant", "noyau_forme_finale",
         };
 
-        static readonly string[] PlanChapters = { "prologue", "arc1_dragonball", "arc2_naruto", "arc3_bleach", "arc4_onepiece", "final" };
-        static readonly string[] PlanArenas = { "noyau", "terres_ki", "foret_ninja", "soul_society", "pont_navire", "noyau_final" };
+        static readonly string[] PlanChapters = { "prologue", "arc1_ambre", "arc2_lanternes", "arc3_cloches", "arc4_marees", "final" };
+        static readonly string[] PlanArenas = { "noyau", "cimes_ambre", "val_lanternes", "cite_cloches", "archipel_marees", "noyau_final" };
 
         static IEnumerable<StoryNode> AllNodes()
         {
@@ -51,14 +51,14 @@ namespace ShonenClash.Tests
                 Assert.That(StoryCatalog.Chapters[i].Id, Is.EqualTo(PlanChapters[i]));
             Assert.That(StoryCatalog.FirstChapterId, Is.EqualTo("prologue"));
             Assert.That(StoryCatalog.GetChapter("prologue").ArenaId, Is.EqualTo("noyau"));
-            Assert.That(StoryCatalog.GetChapter("arc1_dragonball").ArenaId, Is.EqualTo("terres_ki"));
-            Assert.That(StoryCatalog.GetChapter("arc1_dragonball").Universe, Is.EqualTo(StoryUniverse.DragonBall));
-            Assert.That(StoryCatalog.GetChapter("arc2_naruto").ArenaId, Is.EqualTo("foret_ninja"));
-            Assert.That(StoryCatalog.GetChapter("arc2_naruto").Universe, Is.EqualTo(StoryUniverse.Naruto));
-            Assert.That(StoryCatalog.GetChapter("arc3_bleach").ArenaId, Is.EqualTo("soul_society"));
-            Assert.That(StoryCatalog.GetChapter("arc3_bleach").Universe, Is.EqualTo(StoryUniverse.Bleach));
-            Assert.That(StoryCatalog.GetChapter("arc4_onepiece").ArenaId, Is.EqualTo("pont_navire"));
-            Assert.That(StoryCatalog.GetChapter("arc4_onepiece").Universe, Is.EqualTo(StoryUniverse.OnePiece));
+            Assert.That(StoryCatalog.GetChapter("arc1_ambre").ArenaId, Is.EqualTo("cimes_ambre"));
+            Assert.That(StoryCatalog.GetChapter("arc1_ambre").Universe, Is.EqualTo(StoryUniverse.Ambre));
+            Assert.That(StoryCatalog.GetChapter("arc2_lanternes").ArenaId, Is.EqualTo("val_lanternes"));
+            Assert.That(StoryCatalog.GetChapter("arc2_lanternes").Universe, Is.EqualTo(StoryUniverse.Lanternes));
+            Assert.That(StoryCatalog.GetChapter("arc3_cloches").ArenaId, Is.EqualTo("cite_cloches"));
+            Assert.That(StoryCatalog.GetChapter("arc3_cloches").Universe, Is.EqualTo(StoryUniverse.Cloches));
+            Assert.That(StoryCatalog.GetChapter("arc4_marees").ArenaId, Is.EqualTo("archipel_marees"));
+            Assert.That(StoryCatalog.GetChapter("arc4_marees").Universe, Is.EqualTo(StoryUniverse.Marees));
             Assert.That(StoryCatalog.GetChapter("final").ArenaId, Is.EqualTo("noyau"));
             Assert.That(StoryCatalog.GetChapter("final").Universe, Is.EqualTo(StoryUniverse.Original));
             Assert.That(StoryCatalog.GetChapter("inconnu"), Is.Null);
@@ -156,7 +156,7 @@ namespace ShonenClash.Tests
                 Assert.That(end.NextChapterId, Is.EqualTo(PlanChapters[i + 1]), "le chapitre suivant suit l'ordre du plan");
             }
             var prologueEnd = (ChapterEndNode)StoryCatalog.GetChapter("prologue").Nodes[^1];
-            Assert.That(prologueEnd.NextChapterId, Is.EqualTo("arc1_dragonball"));
+            Assert.That(prologueEnd.NextChapterId, Is.EqualTo("arc1_ambre"));
         }
 
         [Test]
@@ -239,13 +239,13 @@ namespace ShonenClash.Tests
                     if (node is RewardNode r && r.HasSkill) skills.Add(r.UnlockedSkillId);
             Assert.That(skills, Is.EqualTo(new[]
             {
-                "noyau_tir", "ki_teleport", "ki_aura", "ninja_clones", "ninja_substitution",
-                "zanpakuto_liberee", "haki_garde", "fruit_capacite", "noyau_forme_finale",
+                "noyau_tir", "souffle_eclair", "souffle_aura", "encre_doubles", "encre_substitution",
+                "resonance_liberee", "maree_garde", "maree_courant", "noyau_forme_finale",
             }));
 
-            var arc1 = StoryCatalog.GetChapter("arc1_dragonball");
-            Assert.That(StoryCatalog.IndexOfNode("arc1_dragonball", "arc1_r1"), Is.LessThan(StoryCatalog.IndexOfNode("arc1_dragonball", "arc1_r2")));
-            Assert.That(StoryCatalog.IndexOfNode("arc1_dragonball", "arc1_r2"), Is.LessThan(StoryCatalog.IndexOfNode("arc1_dragonball", "arc1_boss")));
+            var arc1 = StoryCatalog.GetChapter("arc1_ambre");
+            Assert.That(StoryCatalog.IndexOfNode("arc1_ambre", "arc1_r1"), Is.LessThan(StoryCatalog.IndexOfNode("arc1_ambre", "arc1_r2")));
+            Assert.That(StoryCatalog.IndexOfNode("arc1_ambre", "arc1_r2"), Is.LessThan(StoryCatalog.IndexOfNode("arc1_ambre", "arc1_boss")));
             Assert.That(arc1.Nodes.Count, Is.GreaterThan(0));
         }
 
@@ -354,26 +354,26 @@ namespace ShonenClash.Tests
         public void Boss_opponents_match_the_gdd()
         {
             var prologueBoss = (BattleNode)StoryCatalog.GetNode("prologue", StoryCatalog.IndexOfNode("prologue", "prologue_boss"));
-            var arc1Boss = Boss("arc1_dragonball");
+            var arc1Boss = Boss("arc1_ambre");
             Assert.That(prologueBoss.OpponentId, Is.EqualTo("gardien_noyau"));
             Assert.That(prologueBoss.OpponentName, Is.EqualTo("Gardien du Noyau"));
-            Assert.That(arc1Boss.OpponentId, Is.EqualTo("vegeta"));
+            Assert.That(arc1Boss.OpponentId, Is.EqualTo("odai"));
             Assert.That(arc1Boss.AiLevel, Is.EqualTo(AiLevel.Normal));
 
-            // Bosses d'arc : Gaara et Byakuya en Normal ; Luffy en Difficile et l'Ombre en Normal, dégâts atténués.
-            BattleNode gaara = Boss("arc2_naruto"), byakuya = Boss("arc3_bleach"), luffy = Boss("arc4_onepiece"), ombre = Boss("final");
-            Assert.That(gaara.OpponentId, Is.EqualTo("gaara"));
-            Assert.That(gaara.AiLevel, Is.EqualTo(AiLevel.Normal));
-            Assert.That(byakuya.OpponentId, Is.EqualTo("byakuya"));
-            Assert.That(byakuya.AiLevel, Is.EqualTo(AiLevel.Normal));
-            Assert.That(luffy.OpponentId, Is.EqualTo("luffy"));
-            Assert.That(luffy.AiLevel, Is.EqualTo(AiLevel.Hard));
-            Assert.That(luffy.Rules.OpponentDamageFactor, Is.EqualTo(0.85f));
+            // Bosses d'arc : Tessa et Liora en Normal ; Brakka en Difficile et l'Ombre en Normal, dégâts atténués.
+            BattleNode tessa = Boss("arc2_lanternes"), liora = Boss("arc3_cloches"), brakka = Boss("arc4_marees"), ombre = Boss("final");
+            Assert.That(tessa.OpponentId, Is.EqualTo("tessa"));
+            Assert.That(tessa.AiLevel, Is.EqualTo(AiLevel.Normal));
+            Assert.That(liora.OpponentId, Is.EqualTo("liora"));
+            Assert.That(liora.AiLevel, Is.EqualTo(AiLevel.Normal));
+            Assert.That(brakka.OpponentId, Is.EqualTo("brakka"));
+            Assert.That(brakka.AiLevel, Is.EqualTo(AiLevel.Hard));
+            Assert.That(brakka.Rules.OpponentDamageFactor, Is.EqualTo(0.85f));
             Assert.That(ombre.OpponentId, Is.EqualTo("ombre_noyau"));
             Assert.That(ombre.OpponentName, Is.EqualTo("Ombre du Noyau"));
             Assert.That(ombre.AiLevel, Is.EqualTo(AiLevel.Normal));
             Assert.That(ombre.Rules.OpponentDamageFactor, Is.EqualTo(0.9f));
-            foreach (BattleNode normalBoss in new[] { gaara, byakuya })
+            foreach (BattleNode normalBoss in new[] { tessa, liora })
                 Assert.That(normalBoss.Rules.OpponentDamageFactor, Is.EqualTo(1f), normalBoss.Id);
         }
 
@@ -425,20 +425,20 @@ namespace ShonenClash.Tests
         public void Battle_counts_and_dialogue_counts_match_the_gdd()
         {
             Assert.That(StoryCatalog.CountBattles("prologue"), Is.EqualTo(3)); // 2 échos + boss
-            Assert.That(StoryCatalog.CountBattles("arc1_dragonball"), Is.InRange(5, 7)); // 4 à 6 combats + boss
+            Assert.That(StoryCatalog.CountBattles("arc1_ambre"), Is.InRange(5, 7)); // 4 à 6 combats + boss
             Assert.That(CountKind("prologue", StoryNodeKind.Dialogue), Is.EqualTo(2));
-            Assert.That(CountKind("arc1_dragonball", StoryNodeKind.Dialogue), Is.InRange(2, 3));
+            Assert.That(CountKind("arc1_ambre", StoryNodeKind.Dialogue), Is.InRange(2, 3));
 
-            Assert.That(StoryCatalog.CountBattles("arc2_naruto"), Is.EqualTo(6)); // 5 combats + Gaara
-            Assert.That(StoryCatalog.CountBattles("arc3_bleach"), Is.EqualTo(5)); // 4 combats + Byakuya
-            Assert.That(StoryCatalog.CountBattles("arc4_onepiece"), Is.EqualTo(6)); // 5 combats + Luffy
+            Assert.That(StoryCatalog.CountBattles("arc2_lanternes"), Is.EqualTo(6)); // 5 combats + Tessa
+            Assert.That(StoryCatalog.CountBattles("arc3_cloches"), Is.EqualTo(5)); // 4 combats + Liora
+            Assert.That(StoryCatalog.CountBattles("arc4_marees"), Is.EqualTo(6)); // 5 combats + Brakka
             Assert.That(StoryCatalog.CountBattles("final"), Is.EqualTo(4)); // 3 épreuves + l'Ombre
-            foreach (string arc in new[] { "arc2_naruto", "arc3_bleach", "arc4_onepiece", "final" })
+            foreach (string arc in new[] { "arc2_lanternes", "arc3_cloches", "arc4_marees", "final" })
                 Assert.That(CountKind(arc, StoryNodeKind.Dialogue), Is.InRange(2, 3), arc);
             Assert.That(CountKind("final", StoryNodeKind.Dialogue), Is.EqualTo(3)); // 2 + le dialogue de fin
-            Assert.That(CountKind("arc2_naruto", StoryNodeKind.Tutorial), Is.EqualTo(2)); // clones, substitution
-            Assert.That(CountKind("arc3_bleach", StoryNodeKind.Tutorial), Is.EqualTo(1));
-            Assert.That(CountKind("arc4_onepiece", StoryNodeKind.Tutorial), Is.EqualTo(1));
+            Assert.That(CountKind("arc2_lanternes", StoryNodeKind.Tutorial), Is.EqualTo(2)); // clones, substitution
+            Assert.That(CountKind("arc3_cloches", StoryNodeKind.Tutorial), Is.EqualTo(1));
+            Assert.That(CountKind("arc4_marees", StoryNodeKind.Tutorial), Is.EqualTo(1));
         }
 
         static int CountKind(string chapterId, StoryNodeKind kind)
@@ -460,9 +460,9 @@ namespace ShonenClash.Tests
             Assert.That(c2.Rules.OpponentDamageFactor, Is.LessThan(1f));
             Assert.That(c1.Rules.IsHeroHpCapped, Is.True);
 
-            var soldier = (BattleNode)StoryCatalog.GetNode("arc1_dragonball", StoryCatalog.IndexOfNode("arc1_dragonball", "arc1_c1"));
-            Assert.That(soldier.OpponentId, Is.EqualTo("goku"));
-            Assert.That(soldier.OpponentName, Is.Not.EqualTo("Goku"));
+            var soldier = (BattleNode)StoryCatalog.GetNode("arc1_ambre", StoryCatalog.IndexOfNode("arc1_ambre", "arc1_c1"));
+            Assert.That(soldier.OpponentId, Is.EqualTo("sora"));
+            Assert.That(soldier.OpponentName, Is.Not.EqualTo("Sora"));
             Assert.That(soldier.AiLevel, Is.EqualTo(AiLevel.Easy));
         }
 
@@ -497,11 +497,11 @@ namespace ShonenClash.Tests
             var chapter = StoryCatalog.GetChapter("prologue");
             Assert.That(StoryCatalog.NextNode("prologue", chapter.Nodes.Count - 1), Is.Null);
             Assert.That(StoryCatalog.IndexOfNode("prologue", "n_existe_pas"), Is.EqualTo(-1));
-            Assert.That(StoryCatalog.NextChapter("prologue").Id, Is.EqualTo("arc1_dragonball"));
-            Assert.That(StoryCatalog.NextChapter("arc1_dragonball").Id, Is.EqualTo("arc2_naruto"));
-            Assert.That(StoryCatalog.NextChapter("arc2_naruto").Id, Is.EqualTo("arc3_bleach"));
-            Assert.That(StoryCatalog.NextChapter("arc3_bleach").Id, Is.EqualTo("arc4_onepiece"));
-            Assert.That(StoryCatalog.NextChapter("arc4_onepiece").Id, Is.EqualTo("final"));
+            Assert.That(StoryCatalog.NextChapter("prologue").Id, Is.EqualTo("arc1_ambre"));
+            Assert.That(StoryCatalog.NextChapter("arc1_ambre").Id, Is.EqualTo("arc2_lanternes"));
+            Assert.That(StoryCatalog.NextChapter("arc2_lanternes").Id, Is.EqualTo("arc3_cloches"));
+            Assert.That(StoryCatalog.NextChapter("arc3_cloches").Id, Is.EqualTo("arc4_marees"));
+            Assert.That(StoryCatalog.NextChapter("arc4_marees").Id, Is.EqualTo("final"));
             Assert.That(StoryCatalog.NextChapter("final"), Is.Null, "après le final : fin de l'histoire V1");
             Assert.That(StoryCatalog.CountBattles("inconnu"), Is.EqualTo(0));
         }
@@ -535,7 +535,7 @@ namespace ShonenClash.Tests
         public void Soldiers_of_the_new_arcs_wear_another_name_and_stay_easy_or_normal()
         {
             int soldiers = 0;
-            foreach (string arc in new[] { "arc2_naruto", "arc3_bleach", "arc4_onepiece" })
+            foreach (string arc in new[] { "arc2_lanternes", "arc3_cloches", "arc4_marees" })
                 foreach (var node in StoryCatalog.GetChapter(arc).Nodes)
                 {
                     if (!(node is BattleNode battle) || battle.IsBoss) continue;
@@ -563,12 +563,12 @@ namespace ShonenClash.Tests
                 }
 
             // Choix de signature des quatre bosses d'arc ajoutés avec la fin de l'histoire.
-            Assert.That(Boss("arc2_naruto").Phase2SignatureName, Is.EqualTo("Cercle de sable"));
-            Assert.That(Boss("arc2_naruto").Phase2SignatureSlot, Is.EqualTo(1), "gaara_t2 : Tsunami de sable, zone");
-            Assert.That(Boss("arc3_bleach").Phase2SignatureName, Is.EqualTo("Cage de pétales"));
-            Assert.That(Boss("arc3_bleach").Phase2SignatureSlot, Is.EqualTo(0), "byakuya_t1 : Senbonzakura, les pétales");
-            Assert.That(Boss("arc4_onepiece").Phase2SignatureName, Is.EqualTo("Poing géant"));
-            Assert.That(Boss("arc4_onepiece").Phase2SignatureSlot, Is.EqualTo(1), "luffy_t2 : Gatling, zone");
+            Assert.That(Boss("arc2_lanternes").Phase2SignatureName, Is.EqualTo("Cercle de sable"));
+            Assert.That(Boss("arc2_lanternes").Phase2SignatureSlot, Is.EqualTo(1), "tessa_t2 : Tsunami de sable, zone");
+            Assert.That(Boss("arc3_cloches").Phase2SignatureName, Is.EqualTo("Cage de pétales"));
+            Assert.That(Boss("arc3_cloches").Phase2SignatureSlot, Is.EqualTo(0), "liora_t1 : Senbonzakura, les pétales");
+            Assert.That(Boss("arc4_marees").Phase2SignatureName, Is.EqualTo("Poing géant"));
+            Assert.That(Boss("arc4_marees").Phase2SignatureSlot, Is.EqualTo(1), "brakka_t2 : Gatling, zone");
             BattleNode ombre = Boss("final");
             Assert.That(ombre.Phase2SignatureSlot, Is.EqualTo(1), "ombre_noyau_t2 : Éclipse noire");
             TechniqueDef eclipse = Roster.Get("ombre_noyau").DefaultTechniques[ombre.Phase2SignatureSlot];
@@ -579,32 +579,32 @@ namespace ShonenClash.Tests
         [Test]
         public void New_arc_tutorials_follow_their_reward_and_teach_the_right_gesture()
         {
-            var arc2 = StoryCatalog.GetChapter("arc2_naruto");
-            Assert.That(arc2.Nodes[StoryCatalog.IndexOfNode("arc2_naruto", "arc2_r1") + 1].Id, Is.EqualTo("arc2_t1"));
-            var clones = Tutorial("arc2_naruto", "arc2_t1");
+            var arc2 = StoryCatalog.GetChapter("arc2_lanternes");
+            Assert.That(arc2.Nodes[StoryCatalog.IndexOfNode("arc2_lanternes", "arc2_r1") + 1].Id, Is.EqualTo("arc2_t1"));
+            var clones = Tutorial("arc2_lanternes", "arc2_t1");
             Assert.That(clones.Steps.Count, Is.EqualTo(1));
             Assert.That(clones.Steps[0].Condition.Kind, Is.EqualTo(TutorialConditionKind.UseTechnique));
-            Assert.That(clones.Steps[0].Condition.TechniqueId, Is.EqualTo("ninja_clones"));
+            Assert.That(clones.Steps[0].Condition.TechniqueId, Is.EqualTo("encre_doubles"));
 
-            Assert.That(arc2.Nodes[StoryCatalog.IndexOfNode("arc2_naruto", "arc2_r2") + 1].Id, Is.EqualTo("arc2_t2"));
-            var substitution = Tutorial("arc2_naruto", "arc2_t2");
+            Assert.That(arc2.Nodes[StoryCatalog.IndexOfNode("arc2_lanternes", "arc2_r2") + 1].Id, Is.EqualTo("arc2_t2"));
+            var substitution = Tutorial("arc2_lanternes", "arc2_t2");
             Assert.That(substitution.Steps[0].Condition.Kind, Is.EqualTo(TutorialConditionKind.SubstituteTimes));
             Assert.That(substitution.Steps[0].Condition.Amount, Is.EqualTo(1f));
             Assert.That(substitution.Steps[0].DummyAttacks, Is.True, "le mannequin frappe : la substitution a un sens");
 
-            var arc3 = StoryCatalog.GetChapter("arc3_bleach");
-            Assert.That(arc3.Nodes[StoryCatalog.IndexOfNode("arc3_bleach", "arc3_r1") + 1].Id, Is.EqualTo("arc3_t1"));
-            var blade = Tutorial("arc3_bleach", "arc3_t1");
+            var arc3 = StoryCatalog.GetChapter("arc3_cloches");
+            Assert.That(arc3.Nodes[StoryCatalog.IndexOfNode("arc3_cloches", "arc3_r1") + 1].Id, Is.EqualTo("arc3_t1"));
+            var blade = Tutorial("arc3_cloches", "arc3_t1");
             Assert.That(blade.Steps[0].Condition.Kind, Is.EqualTo(TutorialConditionKind.UseTechnique));
-            Assert.That(blade.Steps[0].Condition.TechniqueId, Is.EqualTo("zanpakuto_liberee"));
+            Assert.That(blade.Steps[0].Condition.TechniqueId, Is.EqualTo("resonance_liberee"));
 
-            var arc4 = StoryCatalog.GetChapter("arc4_onepiece");
-            Assert.That(arc4.Nodes[StoryCatalog.IndexOfNode("arc4_onepiece", "arc4_r1") + 1].Id, Is.EqualTo("arc4_t1"));
-            var haki = Tutorial("arc4_onepiece", "arc4_t1");
+            var arc4 = StoryCatalog.GetChapter("arc4_marees");
+            Assert.That(arc4.Nodes[StoryCatalog.IndexOfNode("arc4_marees", "arc4_r1") + 1].Id, Is.EqualTo("arc4_t1"));
+            var haki = Tutorial("arc4_marees", "arc4_t1");
             Assert.That(haki.Steps[0].Condition.Kind, Is.EqualTo(TutorialConditionKind.PerfectGuard));
             Assert.That(haki.Steps[0].Condition.Amount, Is.EqualTo(2f));
             Assert.That(haki.Steps[0].DummyAttacks, Is.True);
-            Assert.That(StoryCatalog.IndexOfNode("arc4_onepiece", "arc4_r1"), Is.LessThan(StoryCatalog.IndexOfNode("arc4_onepiece", "arc4_r2")));
+            Assert.That(StoryCatalog.IndexOfNode("arc4_marees", "arc4_r1"), Is.LessThan(StoryCatalog.IndexOfNode("arc4_marees", "arc4_r2")));
         }
 
         static TutorialNode Tutorial(string chapterId, string nodeId) =>
@@ -613,7 +613,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Each_new_arc_teaches_before_its_boss_and_the_final_form_comes_right_before_the_shadow()
         {
-            foreach (string arc in new[] { "arc2_naruto", "arc3_bleach", "arc4_onepiece", "final" })
+            foreach (string arc in new[] { "arc2_lanternes", "arc3_cloches", "arc4_marees", "final" })
             {
                 var chapter = StoryCatalog.GetChapter(arc);
                 int boss = StoryCatalog.IndexOfNode(arc, chapter.Id.StartsWith("arc") ? chapter.Id.Split('_')[0] + "_boss" : "final_boss");
@@ -625,9 +625,9 @@ namespace ShonenClash.Tests
             int shadow = StoryCatalog.IndexOfNode("final", "final_boss");
             Assert.That(final.Nodes[shadow - 1].Id, Is.EqualTo("final_r1"));
             Assert.That(((RewardNode)final.Nodes[shadow - 1]).UnlockedSkillId, Is.EqualTo("noyau_forme_finale"));
-            Assert.That(((BattleNode)final.Nodes[StoryCatalog.IndexOfNode("final", "final_c1")]).OpponentId, Is.EqualTo("goku"));
-            Assert.That(((BattleNode)final.Nodes[StoryCatalog.IndexOfNode("final", "final_c2")]).OpponentId, Is.EqualTo("naruto"));
-            Assert.That(((BattleNode)final.Nodes[StoryCatalog.IndexOfNode("final", "final_c3")]).OpponentId, Is.EqualTo("ichigo"));
+            Assert.That(((BattleNode)final.Nodes[StoryCatalog.IndexOfNode("final", "final_c1")]).OpponentId, Is.EqualTo("sora"));
+            Assert.That(((BattleNode)final.Nodes[StoryCatalog.IndexOfNode("final", "final_c2")]).OpponentId, Is.EqualTo("mio"));
+            Assert.That(((BattleNode)final.Nodes[StoryCatalog.IndexOfNode("final", "final_c3")]).OpponentId, Is.EqualTo("ren"));
         }
 
         [Test]

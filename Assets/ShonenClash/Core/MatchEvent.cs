@@ -56,14 +56,14 @@ namespace ShonenClash.Core
 
         // --- Compétences du héros (HeroSkillEffects), ajoutées à la suite ---
 
-        /// <summary>Buff temporaire lancé (aura de ki). Fighter = bénéficiaire, TechniqueId = « ki_aura », Amount = durée (s).
+        /// <summary>Buff temporaire lancé (aura de ki). Fighter = bénéficiaire, TechniqueId = « souffle_aura », Amount = durée (s).
         /// Réémis si le buff est relancé avant la fin (durée remise au maximum).</summary>
         BuffStarted,
-        /// <summary>Fin du buff (durée écoulée, K.O. ou reset de manche). Fighter, TechniqueId = « ki_aura ».</summary>
+        /// <summary>Fin du buff (durée écoulée, K.O. ou reset de manche). Fighter, TechniqueId = « souffle_aura ».</summary>
         BuffEnded,
-        /// <summary>Forme libérée (lame libérée). Fighter, TechniqueId = « zanpakuto_liberee », Amount = durée (s).</summary>
+        /// <summary>Forme libérée (lame libérée). Fighter, TechniqueId = « resonance_liberee », Amount = durée (s).</summary>
         FormReleased,
-        /// <summary>Fin de la forme libérée (durée écoulée, K.O. ou reset de manche). Fighter, TechniqueId = « zanpakuto_liberee ».</summary>
+        /// <summary>Fin de la forme libérée (durée écoulée, K.O. ou reset de manche). Fighter, TechniqueId = « resonance_liberee ».</summary>
         FormEnded,
 
         /// <summary>Esquive parfaite (dash latéral au bon timing). Fighter = attaquant, Target = celui qui esquive.

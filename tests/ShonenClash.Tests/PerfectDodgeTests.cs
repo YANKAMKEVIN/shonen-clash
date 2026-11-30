@@ -111,7 +111,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Dodged_projectile_passes_through_without_hitting_later()
         {
-            var shooter = Roster.Get("goku");
+            var shooter = Roster.Get("sora");
             var a = new FighterModel(new FighterStats(), "A", new Planar(0f, 0f));
             var b = shooter.CreateFighter(new Planar(0f, 8f));
             var m = new MatchModel(a, b, 60f) { IntroSeconds = 0f };
@@ -144,9 +144,9 @@ namespace ShonenClash.Tests
         [Test]
         public void Ultimate_is_not_dodged()
         {
-            var zoro = Roster.Get("zoro");
+            var ilan = Roster.Get("ilan");
             var a = new FighterModel(new FighterStats(), "A", new Planar(0f, 0f));
-            var b = zoro.CreateFighter(new Planar(0f, 2f));
+            var b = ilan.CreateFighter(new Planar(0f, 2f));
             var m = new MatchModel(a, b, 60f) { IntroSeconds = 0f };
             b.SetUltimateGauge(FighterModel.UltimateBarsMax);
             bool cinematic = false;

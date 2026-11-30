@@ -26,7 +26,7 @@ namespace ShonenClash.Game.Visual
         }
 
         /// <summary>Têtes du gros plan « visages » par défaut : le héros, des marques de joues, des cernes.</summary>
-        public static readonly string[] DefaultFaceIds = { "kevin", "naruto", "gaara" };
+        public static readonly string[] DefaultFaceIds = { "kevin", "mio", "tessa" };
 
         [Tooltip("Matériau de base URP Lit ; null = recherche par nom.")]
         public Material BaseMaterial;

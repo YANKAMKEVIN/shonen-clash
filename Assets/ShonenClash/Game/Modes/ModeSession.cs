@@ -49,7 +49,7 @@ namespace ShonenClash.Game.Modes
 
         // Entraînement : réglages conservés d'une séance à l'autre (et au rechargement de l'arène).
         public static string TrainingCharacterId = Roster.Kevin;
-        public static string TrainingDummyId = Roster.Goku;
+        public static string TrainingDummyId = Roster.Sora;
         public static DummyBehavior TrainingBehavior = DummyBehavior.Idle;
         public static float TrainingInterval = TrainingDummyBrain.DefaultInterval;
 

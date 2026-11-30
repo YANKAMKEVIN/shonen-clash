@@ -44,7 +44,7 @@ namespace ShonenClash.Game.Visual
 
         /// <summary>
         /// Substitutions de modèle : id de personnage → id de dossier <c>Resources/Characters/&lt;modèle&gt;</c>. Sert à essayer un
-        /// modèle (VRoid…) sur un personnage du roster sans toucher aux ressources : <c>-shonen-model kevin=vroid_seed,goku=x</c>
+        /// modèle (VRoid…) sur un personnage du roster sans toucher aux ressources : <c>-shonen-model kevin=vroid_seed,sora=x</c>
         /// (ou <c>model:kevin=vroid_seed</c> dans <c>autotest.txt</c> sur Android).
         /// </summary>
         public static readonly System.Collections.Generic.Dictionary<string, string> ModelOverrides =
@@ -110,7 +110,7 @@ namespace ShonenClash.Game.Visual
     /// - héros (Y Bot) : surface gris bleuté d'origine, articulations violettes lumineuses ;
     /// - boss (<c>gardien_noyau</c> Exo Gray, <c>ombre_noyau</c> Nightshade) : monochromes émissifs comme leurs mannequins
     ///   (tenue partout, lueur d'accent, rim de la couleur d'accent, yeux lumineux) ;
-    /// - taille : 1,8 m, Luffy (Brute) × 1,1, boss × 1,2.
+    /// - taille : 1,8 m, Brakka (Brute) × 1,1, boss × 1,2.
     /// </summary>
     public static class MixamoPalettes
     {
@@ -123,7 +123,7 @@ namespace ShonenClash.Game.Visual
         {
             switch (characterId)
             {
-                case "luffy": return BaseHeight * 1.1f;
+                case "brakka": return BaseHeight * 1.1f;
                 case "gardien_noyau":
                 case "ombre_noyau": return BaseHeight * 1.2f;
                 default: return BaseHeight;
@@ -180,14 +180,14 @@ namespace ShonenClash.Game.Visual
 
         /// <summary>
         /// Rôles des sous-maillages des modèles à un maillage et plusieurs matériaux (ordre des matériaux du FBX) :
-        /// Yaku (gaara) peau puis vêtements, Brute (luffy) corps puis reflet des yeux. Les autres : défaut de <see cref="MixamoRig"/>.
+        /// Yaku (tessa) peau puis vêtements, Brute (brakka) corps puis reflet des yeux. Les autres : défaut de <see cref="MixamoRig"/>.
         /// </summary>
         static MixamoRig.Part[] SubmeshRolesFor(string characterId)
         {
             switch (characterId)
             {
-                case "gaara": return new[] { MixamoRig.Part.Skin, MixamoRig.Part.Surface };
-                case "luffy": return new[] { MixamoRig.Part.Skin, MixamoRig.Part.Eyes };
+                case "tessa": return new[] { MixamoRig.Part.Skin, MixamoRig.Part.Surface };
+                case "brakka": return new[] { MixamoRig.Part.Skin, MixamoRig.Part.Eyes };
                 default: return null;
             }
         }

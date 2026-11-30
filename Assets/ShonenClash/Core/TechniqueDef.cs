@@ -20,7 +20,7 @@ namespace ShonenClash.Core
     [Serializable]
     public sealed class TechniqueDef
     {
-        /// <summary>Identifiant stable (minuscules, sans accent), ex. <c>goku_t1</c>, <c>noyau_tir</c>.</summary>
+        /// <summary>Identifiant stable (minuscules, sans accent), ex. <c>sora_t1</c>, <c>noyau_tir</c>.</summary>
         public string Id = "";
         /// <summary>Nom affiché en français.</summary>
         public string DisplayName = "";

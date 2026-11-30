@@ -42,7 +42,7 @@ namespace ShonenClash.Tests
             public int Ticks;
         }
 
-        static Run Play(int matches, float loss, float latency, int seed, string hostChar = Roster.Goku, string clientChar = Roster.Naruto)
+        static Run Play(int matches, float loss, float latency, int seed, string hostChar = Roster.Sora, string clientChar = Roster.Mio)
         {
             var net = new LoopbackNetwork(seed) { LossRate = loss, Latency = latency, Jitter = 0.01f };
             var hostChannel = net.CreateChannel(NetProtocol.DefaultGamePort);
@@ -220,7 +220,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Full_sets_end_identically_for_several_seeds_and_characters()
         {
-            string[] ids = { Roster.Kevin, Roster.Vegeta, Roster.Gaara, Roster.Ichigo, Roster.Byakuya, Roster.Luffy, Roster.Zoro };
+            string[] ids = { Roster.Kevin, Roster.Odai, Roster.Tessa, Roster.Ren, Roster.Liora, Roster.Brakka, Roster.Ilan };
             for (int seed = 1; seed <= 3; seed++)
             {
                 Run run = Play(1, loss: 0.10f, latency: 0.06f, seed: seed * 101, hostChar: ids[seed], clientChar: ids[seed + 3]);

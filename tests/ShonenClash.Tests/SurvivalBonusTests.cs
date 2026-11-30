@@ -6,13 +6,13 @@ namespace ShonenClash.Tests
     /// <summary>Survie : choix d'un bonus entre deux adversaires (mode optionnel, désactivé par défaut).</summary>
     public class SurvivalBonusTests
     {
-        static readonly string[] Pool = { "goku", "naruto", "ichigo", "luffy" };
+        static readonly string[] Pool = { "sora", "mio", "ren", "brakka" };
         static readonly string[] Arenas = { "plaine" };
 
         [Test]
         public void Default_keeps_the_automatic_heal()
         {
-            var run = new SurvivalRun("goku", Pool, Arenas, 5);
+            var run = new SurvivalRun("sora", Pool, Arenas, 5);
             run.RecordVictory(0.5f, 300f);
             Assert.That(run.PendingChoice, Is.False);
             Assert.That(run.HpRatio, Is.EqualTo(0.65f).Within(1e-5f));
@@ -21,7 +21,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Choice_mode_offers_two_distinct_bonuses_and_applies_the_pick()
         {
-            var run = new SurvivalRun("goku", Pool, Arenas, 5, bonusChoice: true);
+            var run = new SurvivalRun("sora", Pool, Arenas, 5, bonusChoice: true);
             run.RecordVictory(0.5f, 300f);
             Assert.That(run.PendingChoice, Is.True);
             Assert.That(run.HpRatio, Is.EqualTo(0.5f), "pas de soin automatique");
@@ -52,7 +52,7 @@ namespace ShonenClash.Tests
         {
             for (int seed = 0; seed < 50; seed++)
             {
-                run = new SurvivalRun("goku", Pool, Arenas, seed, true);
+                run = new SurvivalRun("sora", Pool, Arenas, seed, true);
                 run.RecordVictory(hp, 100f);
                 if (System.Array.IndexOf(run.Offer, bonus) >= 0) return run.ChooseBonus(bonus);
             }
@@ -63,7 +63,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Never_offers_heal_at_full_hp_and_damage_is_capped()
         {
-            var run = new SurvivalRun("goku", Pool, Arenas, 9, true);
+            var run = new SurvivalRun("sora", Pool, Arenas, 9, true);
             for (int i = 0; i < 30; i++)
             {
                 run.RecordVictory(1f, 50f);
@@ -79,8 +79,8 @@ namespace ShonenClash.Tests
         [Test]
         public void Offers_are_stable_for_a_seed()
         {
-            var a = new SurvivalRun("goku", Pool, Arenas, 3, true);
-            var b = new SurvivalRun("goku", Pool, Arenas, 3, true);
+            var a = new SurvivalRun("sora", Pool, Arenas, 3, true);
+            var b = new SurvivalRun("sora", Pool, Arenas, 3, true);
             a.RecordVictory(0.4f, 10f);
             b.RecordVictory(0.4f, 10f);
             CollectionAssert.AreEqual(a.Offer, b.Offer);

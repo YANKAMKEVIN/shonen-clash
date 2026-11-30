@@ -64,7 +64,7 @@ namespace ShonenClash.Tests
             return StepUntil(() => Host.State == SessionState.Lobby && Host.IsPeerConnected && Client.State == SessionState.Lobby, maxSeconds);
         }
 
-        public bool StartMatch(string hostCharacter = "goku", string clientCharacter = "naruto", float maxSeconds = 15f)
+        public bool StartMatch(string hostCharacter = "sora", string clientCharacter = "mio", float maxSeconds = 15f)
         {
             Host.SelectCharacter(hostCharacter);
             Client.SelectCharacter(clientCharacter);

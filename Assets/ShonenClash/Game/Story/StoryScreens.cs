@@ -222,7 +222,7 @@ namespace ShonenClash.Game.Story
             r.fontStyle = FontStyle.Bold;
 
             Text credits = StoryUi.Text(root, "Credits",
-                "Un fan game de Kevin Yankam — Dragon Ball, Naruto, Bleach et One Piece appartiennent à leurs auteurs.",
+                "Un fan game de Kevin Yankam — Dragon Ball, Mio, Cloches et One Piece appartiennent à leurs auteurs.",
                 26, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0f, 200f), new Vector2(1800f, 40f));
             credits.color = StoryUi.TextDim;
 

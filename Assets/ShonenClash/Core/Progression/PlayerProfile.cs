@@ -132,9 +132,9 @@ namespace ShonenClash.Core.Progression
     {
         /// <summary>Nombre d'emplacements de techniques (T1, T2, T3).</summary>
         public const int SlotCount = 3;
-        /// <summary>Chapitre à partir duquel le 3e emplacement s'ouvre (sinon dès que « ninja_clones » est débloquée).</summary>
-        public const string ThirdSlotChapter = ChapterIds.Arc2Naruto;
-        public const string ThirdSlotSkill = "ninja_clones";
+        /// <summary>Chapitre à partir duquel le 3e emplacement s'ouvre (sinon dès que « encre_doubles » est débloquée).</summary>
+        public const string ThirdSlotChapter = ChapterIds.Arc2Lanternes;
+        public const string ThirdSlotSkill = "encre_doubles";
 
         readonly List<string> _unlockedSkills = new List<string>();
         readonly HashSet<string> _grantedSkills = new HashSet<string>(StringComparer.Ordinal);

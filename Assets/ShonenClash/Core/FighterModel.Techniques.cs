@@ -22,7 +22,7 @@ namespace ShonenClash.Core
         void StartAura()
         {
             _auraTime = HeroSkillEffects.AuraSeconds;
-            Emit(MatchEventType.BuffStarted, HeroTechniques.KiAura, -1, null, HeroSkillEffects.AuraSeconds);
+            Emit(MatchEventType.BuffStarted, HeroTechniques.SouffleAura, -1, null, HeroSkillEffects.AuraSeconds);
         }
 
         /// <summary>Termine le buff s'il était lancé (minuteur non nul, éventuellement déjà passé sous 0 ce tick).</summary>
@@ -30,7 +30,7 @@ namespace ShonenClash.Core
         {
             if (_auraTime == 0f) return;
             _auraTime = 0f;
-            Emit(MatchEventType.BuffEnded, HeroTechniques.KiAura);
+            Emit(MatchEventType.BuffEnded, HeroTechniques.SouffleAura);
         }
 
         void StartRelease()
@@ -71,7 +71,7 @@ namespace ShonenClash.Core
                 TechniqueWindowOpened = true;
                 // Compétences du héros : l'aura lance le buff, la libération ouvre la forme libérée.
                 if (ReferenceEquals(def, HeroTechniques.BladeRelease)) StartRelease();
-                else if (AuraBuffEnabled && def.Id == HeroTechniques.KiAura) StartAura();
+                else if (AuraBuffEnabled && def.Id == HeroTechniques.SouffleAura) StartAura();
             }
             if (StateTime >= def.Total) Enter(FighterState.Neutral);
         }

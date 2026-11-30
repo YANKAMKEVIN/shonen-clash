@@ -118,7 +118,7 @@ namespace ShonenClash.Game
             // sur l'arène de jour du pont (lisible), puis gros plans des visages (une capture par expression).
             if (arena != null) Destroy(arena.gameObject);
             yield return null;
-            arena = ArenaBuilder.Build(ArenaTheme.ForId(ArenaTheme.PontNavireId), ArenaHalfSize, BaseMaterial);
+            arena = ArenaBuilder.Build(ArenaTheme.ForId(ArenaTheme.ArchipelMareesId), ArenaHalfSize, BaseMaterial);
             arena.ApplyToCamera(cam);
             if (mixamoRoster.Length > 0) MixamoPreview.FrameLineupWithRow(cam, preview); else preview.FrameCamera(cam);
             foreach (var (label, tag, wait) in LineupHolds)
@@ -145,7 +145,7 @@ namespace ShonenClash.Game
                 mixamoHero.Hold(MannequinAction.Idle);
                 mixamoHero.transform.position = heroHome;
             }
-            // Un gros plan par modèle Mixamo en repos : échelle (1,8 m, Luffy × 1,1, boss × 1,2) et teintes.
+            // Un gros plan par modèle Mixamo en repos : échelle (1,8 m, Brakka × 1,1, boss × 1,2) et teintes.
             foreach (var model in mixamoRoster)
             {
                 Vector3 home = model.transform.position;

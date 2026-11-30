@@ -36,10 +36,10 @@ namespace ShonenClash.Game.Flow
         {
             switch (u)
             {
-                case Universe.DragonBall: return "Dragon Ball";
-                case Universe.Naruto: return "Naruto";
-                case Universe.Bleach: return "Bleach";
-                case Universe.OnePiece: return "One Piece";
+                case Universe.Ambre: return "Cimes d'Ambre";
+                case Universe.Lanternes: return "Val des Lanternes";
+                case Universe.Cloches: return "Cité des Cloches";
+                case Universe.Marees: return "Archipel des Marées";
                 default: return "Original";
             }
         }

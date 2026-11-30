@@ -115,8 +115,8 @@ namespace ShonenClash.Tests
             Assert.That(onde.DisplayName, Is.EqualTo(prologueBoss.Phase2SignatureName));
             Assert.That(onde.Startup, Is.GreaterThanOrEqualTo(prologueBoss.Phase2TelegraphSeconds - 1e-4f));
 
-            var arcBoss = (BattleNode)StoryCatalog.GetNode("arc1_dragonball", StoryCatalog.IndexOfNode("arc1_dragonball", "arc1_boss"));
-            Assert.That(arcBoss.Phase2SignatureSlot, Is.EqualTo(0), "Vegeta : sa technique 1 plus souvent");
+            var arcBoss = (BattleNode)StoryCatalog.GetNode("arc1_ambre", StoryCatalog.IndexOfNode("arc1_ambre", "arc1_boss"));
+            Assert.That(arcBoss.Phase2SignatureSlot, Is.EqualTo(0), "Odai : sa technique 1 plus souvent");
             Assert.That(Roster.Get(arcBoss.OpponentId).DefaultTechniques[0], Is.Not.Null);
 
             var normal = (BattleNode)StoryCatalog.GetNode("prologue", StoryCatalog.IndexOfNode("prologue", "prologue_c1"));
@@ -158,7 +158,7 @@ namespace ShonenClash.Tests
             Assert.That(s.CurrentNode.Kind, Is.EqualTo(StoryNodeKind.ChapterEnd));
             ChapterEndOutcome end = s.CompleteChapter();
             Assert.That(end.StoryFinished, Is.False);
-            Assert.That(end.NextChapterId, Is.EqualTo("arc1_dragonball"));
+            Assert.That(end.NextChapterId, Is.EqualTo("arc1_ambre"));
             Assert.That(end.NextChapter, Is.Not.Null);
             Assert.That(end.After.Level, Is.GreaterThanOrEqualTo(end.Before.Level));
             Assert.That(s.CurrentNode.Id, Is.EqualTo("arc1_d1"));
@@ -177,17 +177,17 @@ namespace ShonenClash.Tests
 
             PlayUntil(s, "arc1_r1");
             RewardOutcome reward = s.ClaimReward();
-            Assert.That(reward.GrantedSkillId, Is.EqualTo("ki_teleport"));
-            Assert.That(s.Profile.IsSkillUnlocked("ki_teleport"), Is.True, "offerte même sans le prérequis « esquive »");
-            Assert.That(reward.EquippedTechniqueId, Is.EqualTo("ki_teleport"));
+            Assert.That(reward.GrantedSkillId, Is.EqualTo("souffle_eclair"));
+            Assert.That(s.Profile.IsSkillUnlocked("souffle_eclair"), Is.True, "offerte même sans le prérequis « esquive »");
+            Assert.That(reward.EquippedTechniqueId, Is.EqualTo("souffle_eclair"));
             Assert.That(reward.EquippedSlot, Is.EqualTo(1));
-            Assert.That(s.Profile.GetEquippedTechnique(1), Is.EqualTo("ki_teleport"));
+            Assert.That(s.Profile.GetEquippedTechnique(1), Is.EqualTo("souffle_eclair"));
 
             Assert.That(s.CurrentNode.Id, Is.EqualTo("arc1_t1"));
             s.Profile.UnequipTechnique(1);
             StoryBattleSetup setup = s.PrepareBattle();
-            Assert.That(setup.HeroTechniqueIds, Does.Contain("ki_teleport"), "le tutoriel la remet pour sa durée");
-            Assert.That(setup.ArenaId, Is.EqualTo("terres_ki"));
+            Assert.That(setup.HeroTechniqueIds, Does.Contain("souffle_eclair"), "le tutoriel la remet pour sa durée");
+            Assert.That(setup.ArenaId, Is.EqualTo("cimes_ambre"));
         }
 
         [Test]
@@ -197,20 +197,20 @@ namespace ShonenClash.Tests
             PlayUntil(s, "arc2_d1");
 
             Assert.That(s.CanContinue, Is.True);
-            Assert.That(s.CurrentChapterId, Is.EqualTo("arc2_naruto"));
-            Assert.That(s.CurrentChapter.ArenaId, Is.EqualTo("foret_ninja"));
+            Assert.That(s.CurrentChapterId, Is.EqualTo("arc2_lanternes"));
+            Assert.That(s.CurrentChapter.ArenaId, Is.EqualTo("val_lanternes"));
             Assert.That(s.IsWaitingForContent, Is.False);
             Assert.That(s.IsStoryFinished, Is.False);
-            Assert.That(s.Profile.IsSkillUnlocked("ki_teleport"), Is.True);
-            Assert.That(s.Profile.IsSkillUnlocked("ki_aura"), Is.True);
-            Assert.That(s.Profile.Level, Is.LessThanOrEqualTo(LevelCaps.ForChapter("arc2_naruto")));
+            Assert.That(s.Profile.IsSkillUnlocked("souffle_eclair"), Is.True);
+            Assert.That(s.Profile.IsSkillUnlocked("souffle_aura"), Is.True);
+            Assert.That(s.Profile.Level, Is.LessThanOrEqualTo(LevelCaps.ForChapter("arc2_lanternes")));
             Assert.That(s.Profile.Level, Is.GreaterThan(5));
             ChapterStatus prologue = s.GetStatus(StoryCatalog.GetChapter("prologue"));
-            ChapterStatus arc1 = s.GetStatus(StoryCatalog.GetChapter("arc1_dragonball"));
+            ChapterStatus arc1 = s.GetStatus(StoryCatalog.GetChapter("arc1_ambre"));
             Assert.That(prologue.State, Is.EqualTo(ChapterState.Completed));
             Assert.That(arc1.State, Is.EqualTo(ChapterState.Completed));
             Assert.That(arc1.BattlesCleared, Is.EqualTo(arc1.BattleCount));
-            Assert.That(s.GetStatus(StoryCatalog.GetChapter("arc2_naruto")).State, Is.EqualTo(ChapterState.InProgress));
+            Assert.That(s.GetStatus(StoryCatalog.GetChapter("arc2_lanternes")).State, Is.EqualTo(ChapterState.InProgress));
             Assert.That(s.GetStatus(StoryCatalog.GetChapter("final")).State, Is.EqualTo(ChapterState.Locked));
         }
 
@@ -220,22 +220,22 @@ namespace ShonenClash.Tests
             var s = new StorySession(PlayerProfile.CreateNew());
             PlayUntil(s, "arc2_r1");
             RewardOutcome clones = s.ClaimReward();
-            Assert.That(clones.GrantedSkillId, Is.EqualTo("ninja_clones"));
-            Assert.That(clones.EquippedTechniqueId, Is.EqualTo("ninja_clones"));
-            Assert.That(s.Profile.GetEquippedTechnique(clones.EquippedSlot), Is.EqualTo("ninja_clones"));
+            Assert.That(clones.GrantedSkillId, Is.EqualTo("encre_doubles"));
+            Assert.That(clones.EquippedTechniqueId, Is.EqualTo("encre_doubles"));
+            Assert.That(s.Profile.GetEquippedTechnique(clones.EquippedSlot), Is.EqualTo("encre_doubles"));
 
             Assert.That(s.CurrentNode.Id, Is.EqualTo("arc2_t1"));
             s.Profile.UnequipTechnique(clones.EquippedSlot);
             StoryBattleSetup tutorial = s.PrepareBattle();
             Assert.That(tutorial.IsTutorial, Is.True);
-            Assert.That(tutorial.ArenaId, Is.EqualTo("foret_ninja"));
-            Assert.That(tutorial.HeroTechniqueIds, Does.Contain("ninja_clones"), "le tutoriel remet les clones");
+            Assert.That(tutorial.ArenaId, Is.EqualTo("val_lanternes"));
+            Assert.That(tutorial.HeroTechniqueIds, Does.Contain("encre_doubles"), "le tutoriel remet les clones");
             Assert.That(s.CompleteTutorial(), Is.True);
 
             PlayUntil(s, "arc2_r2");
             RewardOutcome substitution = s.ClaimReward();
-            Assert.That(substitution.GrantedSkillId, Is.EqualTo("ninja_substitution"));
-            Assert.That(substitution.EquippedTechniqueId, Is.Empty, "ninja_substitution est un passif, pas une technique équipable");
+            Assert.That(substitution.GrantedSkillId, Is.EqualTo("encre_substitution"));
+            Assert.That(substitution.EquippedTechniqueId, Is.Empty, "encre_substitution est un passif, pas une technique équipable");
             Assert.That(s.CurrentNode.Id, Is.EqualTo("arc2_t2"));
             Assert.That(s.PrepareBattle().Tutorial.Steps[0].Condition.Kind, Is.EqualTo(TutorialConditionKind.SubstituteTimes));
         }
@@ -245,19 +245,19 @@ namespace ShonenClash.Tests
         {
             var s = new StorySession(PlayerProfile.CreateNew());
             PlayUntil(s, "arc2_boss");
-            StoryBattleSetup gaara = s.PrepareBattle();
-            Assert.That(gaara.IsBoss, Is.True);
-            Assert.That(gaara.OpponentId, Is.EqualTo("gaara"));
-            Assert.That(gaara.AiLevel, Is.EqualTo(AiLevel.Normal));
-            Assert.That(gaara.OpponentDamageFactor, Is.EqualTo(1f));
-            Assert.That(gaara.RoundSeconds, Is.EqualTo(120f));
+            StoryBattleSetup tessa = s.PrepareBattle();
+            Assert.That(tessa.IsBoss, Is.True);
+            Assert.That(tessa.OpponentId, Is.EqualTo("tessa"));
+            Assert.That(tessa.AiLevel, Is.EqualTo(AiLevel.Normal));
+            Assert.That(tessa.OpponentDamageFactor, Is.EqualTo(1f));
+            Assert.That(tessa.RoundSeconds, Is.EqualTo(120f));
 
             PlayUntil(s, "arc4_boss");
-            StoryBattleSetup luffy = s.PrepareBattle();
-            Assert.That(luffy.ArenaId, Is.EqualTo("pont_navire"));
-            Assert.That(luffy.AiLevel, Is.EqualTo(AiLevel.Hard));
-            Assert.That(luffy.OpponentDamageFactor, Is.EqualTo(0.85f));
-            Assert.That(luffy.HeroTechniqueIds, Does.Contain("fruit_capacite").Or.Contain("zanpakuto_liberee"),
+            StoryBattleSetup brakka = s.PrepareBattle();
+            Assert.That(brakka.ArenaId, Is.EqualTo("archipel_marees"));
+            Assert.That(brakka.AiLevel, Is.EqualTo(AiLevel.Hard));
+            Assert.That(brakka.OpponentDamageFactor, Is.EqualTo(0.85f));
+            Assert.That(brakka.HeroTechniqueIds, Does.Contain("maree_courant").Or.Contain("resonance_liberee"),
                 "les techniques gagnées sont équipées");
 
             PlayUntil(s, "final_boss");

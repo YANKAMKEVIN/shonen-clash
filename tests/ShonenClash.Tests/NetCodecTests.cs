@@ -93,7 +93,7 @@ namespace ShonenClash.Tests
             Assert.That(hello.ProtocolVersion, Is.EqualTo(1));
             Assert.That(hello.Nonce, Is.EqualTo(777u));
 
-            var rules = new NetMatchRules { RoundSeconds = 60f, RoundsToWin = 3, SuddenDeathSeconds = 10f, ArenaId = "foret_ninja" };
+            var rules = new NetMatchRules { RoundSeconds = 60f, RoundsToWin = 3, SuddenDeathSeconds = 10f, ArenaId = "val_lanternes" };
             r = RoundTripPacket(MessageType.Welcome, w => new WelcomeMessage { Slot = 1, Seed = -42, Rules = rules, HostName = "Kevin" }.Write(w), 65535);
             WelcomeMessage welcome = WelcomeMessage.Read(r);
             Assert.That(welcome.Slot, Is.EqualTo(1));
@@ -101,7 +101,7 @@ namespace ShonenClash.Tests
             Assert.That(welcome.Rules.RoundSeconds, Is.EqualTo(60f));
             Assert.That(welcome.Rules.RoundsToWin, Is.EqualTo(3));
             Assert.That(welcome.Rules.SuddenDeathSeconds, Is.EqualTo(10f));
-            Assert.That(welcome.Rules.ArenaId, Is.EqualTo("foret_ninja"));
+            Assert.That(welcome.Rules.ArenaId, Is.EqualTo("val_lanternes"));
             Assert.That(welcome.HostName, Is.EqualTo("Kevin"));
         }
 
@@ -109,7 +109,7 @@ namespace ShonenClash.Tests
         public void Lobby_messages_round_trip()
         {
             Assert.That(SelectCharacterMessage.Read(RoundTripPacket(MessageType.SelectCharacter,
-                w => new SelectCharacterMessage { CharacterId = "byakuya" }.Write(w), 1)).CharacterId, Is.EqualTo("byakuya"));
+                w => new SelectCharacterMessage { CharacterId = "liora" }.Write(w), 1)).CharacterId, Is.EqualTo("liora"));
             Assert.That(ReadyMessage.Read(RoundTripPacket(MessageType.Ready, w => new ReadyMessage { IsReady = true }.Write(w), 2)).IsReady, Is.True);
             Assert.That(ReadyMessage.Read(RoundTripPacket(MessageType.Ready, w => new ReadyMessage { IsReady = false }.Write(w), 2)).IsReady, Is.False);
             var rematch = RoundTripPacket(MessageType.Rematch, w => { }, 9);
@@ -123,15 +123,15 @@ namespace ShonenClash.Tests
         {
             var r = RoundTripPacket(MessageType.Start, w => new StartMessage
             {
-                IssuedTick = 1000, StartTick = 1180, CountdownSeconds = 3f, Seed = 5, HostCharacterId = "goku", ClientCharacterId = "luffy",
+                IssuedTick = 1000, StartTick = 1180, CountdownSeconds = 3f, Seed = 5, HostCharacterId = "sora", ClientCharacterId = "brakka",
             }.Write(w), 7);
             StartMessage start = StartMessage.Read(r);
             Assert.That(start.IssuedTick, Is.EqualTo(1000u));
             Assert.That(start.StartTick, Is.EqualTo(1180u));
             Assert.That(start.CountdownSeconds, Is.EqualTo(3f));
             Assert.That(start.Seed, Is.EqualTo(5));
-            Assert.That(start.HostCharacterId, Is.EqualTo("goku"));
-            Assert.That(start.ClientCharacterId, Is.EqualTo("luffy"));
+            Assert.That(start.HostCharacterId, Is.EqualTo("sora"));
+            Assert.That(start.ClientCharacterId, Is.EqualTo("brakka"));
 
             r = RoundTripPacket(MessageType.MatchEnd, w => new MatchEndMessage { Winner = 1, ScoreHost = 1, ScoreClient = 2 }.Write(w), 8);
             MatchEndMessage end = MatchEndMessage.Read(r);
@@ -238,12 +238,12 @@ namespace ShonenClash.Tests
                 Tick = 123456, Phase = MatchPhase.SuddenDeath, TimeLeft = 12.5f, Round = 3, ScoreA = 1, ScoreB = 1, Winner = -1,
                 SetPhase = SetPhase.Round, RoundsToWin = 2, SetWinner = -1, RoundOverTimeLeft = 0f, PhaseTime = 2.5f,
                 RoundDraw = false, RoundByKo = false, WentToSuddenDeath = true, SetDraw = false,
-                CinematicActive = true, CinematicOwner = 1, CinematicTime = 1.25f, CinematicDuration = 3.5f, CinematicTechniqueId = "naruto_ulti",
+                CinematicActive = true, CinematicOwner = 1, CinematicTime = 1.25f, CinematicDuration = 3.5f, CinematicTechniqueId = "mio_ulti",
                 Projectiles = new[]
                 {
-                    new NetProjectileState { Id = 7, Owner = 0, TechniqueId = "goku_t1", Position = new Planar(1f, 2f), Direction = new Planar(0f, 1f),
+                    new NetProjectileState { Id = 7, Owner = 0, TechniqueId = "sora_t1", Position = new Planar(1f, 2f), Direction = new Planar(0f, 1f),
                         Speed = 14f, Radius = 0.4f, Alive = true, IsUltimate = false },
-                    new NetProjectileState { Id = 8, Owner = 1, TechniqueId = "naruto_ulti", Position = new Planar(-1f, 0.5f), Direction = new Planar(1f, 0f),
+                    new NetProjectileState { Id = 8, Owner = 1, TechniqueId = "mio_ulti", Position = new Planar(-1f, 0.5f), Direction = new Planar(1f, 0f),
                         Speed = 20f, Radius = 0.8f, Alive = false, IsUltimate = true },
                 },
                 ProjectileCount = 2,
@@ -252,7 +252,7 @@ namespace ShonenClash.Tests
                     new NetMatchEvent { Id = 65535, Type = MatchEventType.Hit, Fighter = 0, Target = 1, Amount = 42.5f, Position = new Planar(0.5f, 1f),
                         TechniqueId = null, Slot = -1, ProjectileId = 0, Outcome = HitOutcome.Hit, Reason = ProjectileEndReason.None, Hits = 3, Rank = ComboRank.None },
                     new NetMatchEvent { Id = 0, Type = MatchEventType.ComboEnded, Fighter = 1, Target = 0, Amount = 180f, Position = new Planar(-2f, 3f),
-                        TechniqueId = "naruto_t2", Slot = 1, ProjectileId = 1234567, Outcome = HitOutcome.Killed, Reason = ProjectileEndReason.Clashed,
+                        TechniqueId = "mio_t2", Slot = 1, ProjectileId = 1234567, Outcome = HitOutcome.Killed, Reason = ProjectileEndReason.Clashed,
                         Hits = 9, Rank = ComboRank.A },
                 },
                 EventCount = 2,
@@ -261,7 +261,7 @@ namespace ShonenClash.Tests
                     Position = new Planar(1.5f, -2.25f), Facing = new Planar(0.6f, 0.8f), State = FighterState.Attack, Phase = AttackPhase.Active,
                     Hp = 73.5f, MaxHp = 100f, Energy = 55.5f, Stamina = 80f, StaminaMax = 100f, Ultimate = 0.75f, Combo = 7,
                     EnergyMax = 100f, GuardGauge = 33f, GuardGaugeMax = 100f, StateTime = 0.4f, ComboIndex = 2, ComboRank = ComboRank.C,
-                    TechniqueReadyMask = 5, UltimateReady = false, Invulnerable = true, PhaseTwoReached = false, ActiveTechniqueId = "goku_t2",
+                    TechniqueReadyMask = 5, UltimateReady = false, Invulnerable = true, PhaseTwoReached = false, ActiveTechniqueId = "sora_t2",
                     AuraActive = true, AuraTimeLeft = 4.25f, IsReleased = false, ReleasedTimeLeft = 0f, HasFinalForm = true,
                 },
                 B = new NetFighterState
@@ -393,11 +393,11 @@ namespace ShonenClash.Tests
             NetMatchState s = SampleState();
             s.Projectiles = new NetProjectileState[NetMatchState.MaxProjectiles + 5];
             for (int i = 0; i < s.Projectiles.Length; i++)
-                s.Projectiles[i] = new NetProjectileState { Id = i, TechniqueId = "byakuya_ulti", Alive = true };
+                s.Projectiles[i] = new NetProjectileState { Id = i, TechniqueId = "liora_ulti", Alive = true };
             s.ProjectileCount = s.Projectiles.Length;
             s.Events = new NetMatchEvent[NetMatchState.MaxEvents + 10];
             for (int i = 0; i < s.Events.Length; i++)
-                s.Events[i] = new NetMatchEvent { Id = (ushort)i, Type = MatchEventType.Hit, TechniqueId = "byakuya_ulti" };
+                s.Events[i] = new NetMatchEvent { Id = (ushort)i, Type = MatchEventType.Hit, TechniqueId = "liora_ulti" };
             s.EventCount = s.Events.Length;
             var w = new NetWriter();
             NetProtocol.WriteHeader(w, MessageType.StateFrame);
@@ -513,7 +513,7 @@ namespace ShonenClash.Tests
         public void Fighter_state_from_view_and_back()
         {
             var view = new FighterView(new Planar(1f, 2f), new Planar(0f, 1f), FighterState.Technique, AttackPhase.Active, 80f, 100f, 50f, 100f, 0.45f, 1.6f,
-                30f, 120f, 3f, true, 25f, 90f, 3, true, 0.7f, 6, "goku_t1", true, true, 5.5f, true, 6.25f, true);
+                30f, 120f, 3f, true, 25f, 90f, 3, true, 0.7f, 6, "sora_t1", true, true, 5.5f, true, 6.25f, true);
             NetFighterState s = NetFighterState.FromView(view);
             Assert.That(s.Energy, Is.EqualTo(30f));
             Assert.That(s.EnergyMax, Is.EqualTo(120f));
@@ -522,7 +522,7 @@ namespace ShonenClash.Tests
             Assert.That(s.Combo, Is.EqualTo(3));
             Assert.That(s.State, Is.EqualTo(FighterState.Technique));
             Assert.That(s.Phase, Is.EqualTo(AttackPhase.Active));
-            Assert.That(s.ActiveTechniqueId, Is.EqualTo("goku_t1"));
+            Assert.That(s.ActiveTechniqueId, Is.EqualTo("sora_t1"));
 
             // Aller-retour par le fil puis reconstruction de la vue.
             var w = new NetWriter();
@@ -544,7 +544,7 @@ namespace ShonenClash.Tests
             Assert.That(back.StateTime, Is.EqualTo(0.7f));
             Assert.That(back.TechniqueReadyMask, Is.EqualTo(6));
             Assert.That(back.TechniqueReady(1), Is.True);
-            Assert.That(back.ActiveTechniqueId, Is.EqualTo("goku_t1"));
+            Assert.That(back.ActiveTechniqueId, Is.EqualTo("sora_t1"));
             Assert.That(back.PhaseTwoReached, Is.True);
             Assert.That(back.AuraActive, Is.True);
             Assert.That(back.AuraTimeLeft, Is.EqualTo(5.5f));
@@ -556,13 +556,13 @@ namespace ShonenClash.Tests
         [Test]
         public void Fighter_state_from_model_reads_combo_chain_and_rank()
         {
-            FighterModel f = Roster.Get(Roster.Goku).CreateFighter(new Planar(0f, -3f));
+            FighterModel f = Roster.Get(Roster.Sora).CreateFighter(new Planar(0f, -3f));
             NetFighterState s = NetFighterState.FromFighter(f);
             Assert.That(s.MaxHp, Is.EqualTo(f.Stats.MaxHp));
             Assert.That(s.Energy, Is.EqualTo(f.Energy));
             Assert.That(s.ComboIndex, Is.EqualTo(f.ComboIndex));
             Assert.That(s.ComboRank, Is.EqualTo(f.ComboRank));
-            FighterView v = s.ToView(Roster.Get(Roster.Goku));
+            FighterView v = s.ToView(Roster.Get(Roster.Sora));
             Assert.That(v.Radius, Is.EqualTo(f.Stats.Radius));
             Assert.That(v.AttackReach, Is.EqualTo(f.Stats.AttackReach));
         }
@@ -570,9 +570,9 @@ namespace ShonenClash.Tests
         [Test]
         public void Rules_message_round_trip_and_set_rules_conversion()
         {
-            var rules = new NetMatchRules { RoundSeconds = 60f, RoundsToWin = 3, SuddenDeathSeconds = 10f, ArenaId = "pont_navire" };
+            var rules = new NetMatchRules { RoundSeconds = 60f, RoundsToWin = 3, SuddenDeathSeconds = 10f, ArenaId = "archipel_marees" };
             RulesMessage back = RulesMessage.Read(RoundTripPacket(MessageType.Rules, w => new RulesMessage { Rules = rules }.Write(w), 12));
-            Assert.That(back.Rules.ArenaId, Is.EqualTo("pont_navire"));
+            Assert.That(back.Rules.ArenaId, Is.EqualTo("archipel_marees"));
             Assert.That(back.Rules.RoundsToWin, Is.EqualTo(3));
             Assert.That(NetProtocol.IsReliable(MessageType.Rules), Is.True);
             SetRules set = rules.ToSetRules();

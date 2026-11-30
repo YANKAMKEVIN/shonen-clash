@@ -419,10 +419,10 @@ namespace ShonenClash.Game.Story
             switch (chapterId)
             {
                 case ChapterIds.Prologue: return "Prologue";
-                case ChapterIds.Arc1Dragonball: return "Arc 1";
-                case ChapterIds.Arc2Naruto: return "Arc 2";
-                case ChapterIds.Arc3Bleach: return "Arc 3";
-                case ChapterIds.Arc4Onepiece: return "Arc 4";
+                case ChapterIds.Arc1Ambre: return "Arc 1";
+                case ChapterIds.Arc2Lanternes: return "Arc 2";
+                case ChapterIds.Arc3Cloches: return "Arc 3";
+                case ChapterIds.Arc4Marees: return "Arc 4";
                 case ChapterIds.Final: return "Chapitre final";
                 default: return chapterId;
             }
@@ -433,10 +433,10 @@ namespace ShonenClash.Game.Story
             switch (chapterId)
             {
                 case ChapterIds.Prologue: return "Prologue · Noyau";
-                case ChapterIds.Arc1Dragonball: return "Arc 1 · Ki";
-                case ChapterIds.Arc2Naruto: return "Arc 2 · Ninjutsu";
-                case ChapterIds.Arc3Bleach: return "Arc 3 · Zanpakuto";
-                case ChapterIds.Arc4Onepiece: return "Arc 4 · Haki";
+                case ChapterIds.Arc1Ambre: return "Arc 1 · Ki";
+                case ChapterIds.Arc2Lanternes: return "Arc 2 · Ninjutsu";
+                case ChapterIds.Arc3Cloches: return "Arc 3 · Zanpakuto";
+                case ChapterIds.Arc4Marees: return "Arc 4 · Haki";
                 case ChapterIds.Final: return "Final · Forme";
                 default: return chapterId;
             }
@@ -648,7 +648,7 @@ namespace ShonenClash.Game.Story
             Button b = StoryUi.Button(_content, "Emplacement_" + slot, "", 10, TopLeft, new Vector2(slot * 450f, 0f), new Vector2(420f, 170f), bg, () =>
             {
                 _selectedSlot = captured;
-                _message = unlocked ? "" : "T3 s'ouvre à l'arc 2, ou avec les Clones de l'ombre.";
+                _message = unlocked ? "" : "T3 s'ouvre à l'arc 2, ou avec les Doubles d'encre.";
                 RefreshAll();
             });
             if (selected)
@@ -708,7 +708,7 @@ namespace ShonenClash.Game.Story
                     _message = def.DisplayName + " équipée en T" + (_selectedSlot + 1) + ".";
                     _runner.SaveAndNotify();
                     return;
-                case EquipResult.SlotLocked: _message = "T3 s'ouvre à l'arc 2, ou avec les Clones de l'ombre."; break;
+                case EquipResult.SlotLocked: _message = "T3 s'ouvre à l'arc 2, ou avec les Doubles d'encre."; break;
                 case EquipResult.SkillNotUnlocked: _message = "Technique pas encore débloquée."; break;
                 default: _message = "Impossible d'équiper cette technique ici."; break;
             }

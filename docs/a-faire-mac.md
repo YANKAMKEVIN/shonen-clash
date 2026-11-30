@@ -146,3 +146,12 @@ puis autotests Mac (voir `docs/tech/etat-projet.md`, « Commandes »).
 | `claude/idees-50` | cette branche, à relire | garder jusqu'à la fusion |
 
 Commande, une fois d'accord : `git push origin --delete claude/ultimate-at-time-up claude/ultimate-void-after-time-up claude/ci-dotnet-tests claude/ux15 claude/suite`.
+
+## Lot 1 de l'univers original (30 novembre 2026)
+
+Les licences sont retirées du code (ids, roster, compétences, arènes) ; l'histoire garde son ancien texte jusqu'au lot 2.
+
+- [ ] `tools/csc-check.sh` : le code Unity (Game, Editor) a été renommé mécaniquement sans Unity sous la main.
+- [ ] Ouvrir le projet une fois (ou `BuildScript.Setup`) : les dossiers `Resources/Characters/<id>` sont renommés
+      (`goku` → `sora`, etc.), vérifier que chaque perso charge bien son modèle.
+- [ ] Autotests combat, histoire et réseau sur le build macOS.

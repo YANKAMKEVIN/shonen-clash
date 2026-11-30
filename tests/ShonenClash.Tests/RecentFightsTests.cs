@@ -8,7 +8,7 @@ namespace ShonenClash.Tests
     {
         static FightRecord Fight(int i) => new FightRecord
         {
-            Mode = "versus", Character = "goku", Opponent = "n" + i, Outcome = i % 3 - 1, Seconds = 30.5f + i, MaxCombo = i,
+            Mode = "versus", Character = "sora", Opponent = "n" + i, Outcome = i % 3 - 1, Seconds = 30.5f + i, MaxCombo = i,
             DateUtc = FightRecord.FormatDate(new DateTime(2026, 11, 23, 20, i, 0, DateTimeKind.Utc)),
         };
 
@@ -42,7 +42,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Damaged_history_is_read_tolerantly()
         {
-            string json = "{\"version\":2,\"recent\":[5,{\"me\":\"zoro\",\"result\":7,\"seconds\":-3},{}]}";
+            string json = "{\"version\":2,\"recent\":[5,{\"me\":\"ilan\",\"result\":7,\"seconds\":-3},{}]}";
             Assert.That(ProfileSerializer.TryDeserialize(json, out PlayerProfile p), Is.True);
             Assert.That(p.Recent.Count, Is.EqualTo(2));
             Assert.That(p.Recent.Items[0].Outcome, Is.EqualTo(1));

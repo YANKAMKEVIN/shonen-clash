@@ -215,10 +215,10 @@ namespace ShonenClash.Game.Story
         {
             switch (universe)
             {
-                case StoryUniverse.DragonBall: return ToColor(Roster.UniverseColor(Universe.DragonBall));
-                case StoryUniverse.Naruto: return ToColor(Roster.UniverseColor(Universe.Naruto));
-                case StoryUniverse.Bleach: return ToColor(Roster.UniverseColor(Universe.Bleach));
-                case StoryUniverse.OnePiece: return ToColor(Roster.UniverseColor(Universe.OnePiece));
+                case StoryUniverse.Ambre: return ToColor(Roster.UniverseColor(Universe.Ambre));
+                case StoryUniverse.Lanternes: return ToColor(Roster.UniverseColor(Universe.Lanternes));
+                case StoryUniverse.Cloches: return ToColor(Roster.UniverseColor(Universe.Cloches));
+                case StoryUniverse.Marees: return ToColor(Roster.UniverseColor(Universe.Marees));
                 default: return ToColor(Roster.UniverseColor(Universe.Original));
             }
         }
@@ -227,10 +227,10 @@ namespace ShonenClash.Game.Story
         {
             switch (universe)
             {
-                case StoryUniverse.DragonBall: return "Terres du ki";
-                case StoryUniverse.Naruto: return "Forêt ninja";
-                case StoryUniverse.Bleach: return "Soul Society";
-                case StoryUniverse.OnePiece: return "Grand Large";
+                case StoryUniverse.Ambre: return "Cimes d'Ambre";
+                case StoryUniverse.Lanternes: return "Val des Lanternes";
+                case StoryUniverse.Cloches: return "Cité des Cloches";
+                case StoryUniverse.Marees: return "Archipel des Marées";
                 default: return "Le Noyau";
             }
         }

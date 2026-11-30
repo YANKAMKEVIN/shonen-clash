@@ -13,7 +13,7 @@ namespace ShonenClash.Game
     /// l'arène thématisée, les deux combattants du roster, la caméra, les effets, le HUD, puis lance le set.
     /// Tout est fait par code pour rester pilotable sans l'éditeur.
     ///
-    /// Sans configuration (<c>GameSession.IsConfigured</c> faux) : combat rapide kevin contre goku, IA Normal,
+    /// Sans configuration (<c>GameSession.IsConfigured</c> faux) : combat rapide kevin contre sora, IA Normal,
     /// modifiable par <c>-shonen-ai</c>, <c>-shonen-p1</c>, <c>-shonen-p2</c>, <c>-shonen-arena</c>.
     /// </summary>
     public sealed class GameBootstrap : MonoBehaviour
@@ -68,7 +68,7 @@ namespace ShonenClash.Game
             if (soak != null) Visual.CharacterVisualFactory.ParseModelOverrides(soak.ModelOverrides);
             bool configured = GameSession.IsConfigured && soak == null;
             string p1Id = configured ? GameSession.P1CharacterId : Arg("-shonen-p1") ?? Roster.Kevin;
-            string p2Id = configured ? GameSession.P2CharacterId : Arg("-shonen-p2") ?? Roster.Goku;
+            string p2Id = configured ? GameSession.P2CharacterId : Arg("-shonen-p2") ?? Roster.Sora;
             string arenaId = configured ? GameSession.ArenaId : Arg("-shonen-arena") ?? ArenaTheme.NoyauId;
             AiLevel level = configured ? GameSession.AiLevel : ReadAiLevel();
             if (soak != null)
@@ -79,7 +79,7 @@ namespace ShonenClash.Game
                 level = soak.Level;
             }
             CharacterData d1 = ResolveCharacter(p1Id, Roster.Kevin);
-            CharacterData d2 = ResolveCharacter(p2Id, Roster.Goku);
+            CharacterData d2 = ResolveCharacter(p2Id, Roster.Sora);
             string name1 = configured ? GameSession.P1DisplayName : null;
             string name2 = configured ? GameSession.P2DisplayName : null;
 

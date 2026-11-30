@@ -19,49 +19,49 @@ namespace ShonenClash.Core.Modes
                 "Huit combats, huit leçons. Je commence à comprendre.",
                 "Pas de fissure ce soir. Juste un ciel plein d'étoiles.",
             },
-            ["goku"] = new[]
+            ["sora"] = new[]
             {
                 "Haha ! Ce Gardien cognait vraiment fort !",
                 "Il reste des fissures ? Alors il reste des adversaires.",
                 "Je m'entraîne et je reviens. Encore plus fort !",
             },
-            ["vegeta"] = new[]
+            ["odai"] = new[]
             {
                 "Le Gardien est tombé. Personne ne m'arrête.",
                 "Ce Noyau ne m'impressionne pas. Pas encore.",
                 "La prochaine fissure, c'est moi qui l'ouvrirai.",
             },
-            ["naruto"] = new[]
+            ["mio"] = new[]
             {
                 "J'ai réussi ! Vous avez vu ça ?",
                 "Chaque monde avait quelqu'un de seul. Plus maintenant.",
                 "Bon… on fête ça avec un grand bol de ramen ?",
             },
-            ["gaara"] = new[]
+            ["tessa"] = new[]
             {
                 "Le sable s'apaise. Le Gardien aussi.",
                 "Protéger les autres, c'est ce qui m'a rendu fort.",
                 "Je rentre au village. On m'y attend.",
             },
-            ["ichigo"] = new[]
+            ["ren"] = new[]
             {
                 "Ce Gardien ne voulait pas tuer. Il voulait savoir.",
                 "Je me bats pour protéger, pas pour gagner.",
                 "Bon. Je rentre avant qu'on s'inquiète.",
             },
-            ["byakuya"] = new[]
+            ["liora"] = new[]
             {
                 "L'ordre est rétabli entre les mondes.",
                 "Le Gardien s'est battu avec honneur. Je le salue.",
                 "Les fissures seront scellées. Une à une.",
             },
-            ["luffy"] = new[]
+            ["brakka"] = new[]
             {
                 "Haha ! Ce Gardien de pierre est super costaud !",
                 "Et si on l'invitait dans l'équipage ?",
                 "Allez, cap sur la prochaine fissure ! J'ai faim !",
             },
-            ["zoro"] = new[]
+            ["ilan"] = new[]
             {
                 "Huit duels. Ma lame n'a pas tremblé.",
                 "Le Gardien était fort. Le prochain le sera plus.",

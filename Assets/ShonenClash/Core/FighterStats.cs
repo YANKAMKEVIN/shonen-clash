@@ -157,7 +157,7 @@ namespace ShonenClash.Core
         /// <summary>Ratio de PV sous lequel la phase 2 commence.</summary>
         public float PhaseTwoHpRatio = 0.5f;
 
-        // --- Substitution élargie (compétence du héros ninja_substitution, voir HeroSkillEffects) ---
+        // --- Substitution élargie (compétence du héros encre_substitution, voir HeroSkillEffects) ---
 
         /// <summary>Mémoire de l'appui de substitution ; 0 = <see cref="InputBufferSeconds"/>.</summary>
         public float SubstituteBufferSeconds = 0f;

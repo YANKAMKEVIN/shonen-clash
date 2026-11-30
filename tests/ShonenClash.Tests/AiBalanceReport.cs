@@ -97,7 +97,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Print_sample_matches()
         {
-            foreach (var id in new[] { "goku", "vegeta", "gaara", "naruto", "kevin" })
+            foreach (var id in new[] { "sora", "odai", "tessa", "mio", "kevin" })
             {
                 var a = Roster.Get(id);
                 var b = Roster.Get("kevin");

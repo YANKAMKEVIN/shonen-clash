@@ -12,12 +12,12 @@ namespace ShonenClash.Tests
     /// </summary>
     public class StoryFullPlaythroughTests
     {
-        static readonly string[] ChapterOrder = { "prologue", "arc1_dragonball", "arc2_naruto", "arc3_bleach", "arc4_onepiece", "final" };
+        static readonly string[] ChapterOrder = { "prologue", "arc1_ambre", "arc2_lanternes", "arc3_cloches", "arc4_marees", "final" };
 
         static readonly string[] StorySkills =
         {
-            "noyau_tir", "ki_teleport", "ki_aura", "ninja_clones", "ninja_substitution",
-            "zanpakuto_liberee", "haki_garde", "fruit_capacite", "noyau_forme_finale",
+            "noyau_tir", "souffle_eclair", "souffle_aura", "encre_doubles", "encre_substitution",
+            "resonance_liberee", "maree_garde", "maree_courant", "noyau_forme_finale",
         };
 
         /// <summary>Victoire correcte mais pas parfaite : rang C contre une IA facile, B sinon.</summary>

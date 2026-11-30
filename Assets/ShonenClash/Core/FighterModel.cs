@@ -104,10 +104,10 @@ namespace ShonenClash.Core
         public float DamageMultiplier { get; internal set; } = 1f;
         /// <summary>Forme finale du Noyau acquise (passif + ultime étendu).</summary>
         public bool HasFinalForm { get; internal set; }
-        /// <summary>Buff d'aura de ki actif (lancé par la technique <c>ki_aura</c> si la compétence est appliquée).</summary>
+        /// <summary>Buff d'aura de ki actif (lancé par la technique <c>souffle_aura</c> si la compétence est appliquée).</summary>
         public bool AuraActive => _auraTime > 0f;
         public float AuraTimeLeft => _auraTime;
-        /// <summary>Forme libérée active (technique <c>zanpakuto_liberee</c> si la compétence est appliquée).</summary>
+        /// <summary>Forme libérée active (technique <c>resonance_liberee</c> si la compétence est appliquée).</summary>
         public bool IsReleased => _releaseTime > 0f;
         public float ReleasedTimeLeft => _releaseTime;
         /// <summary>Multiplicateur total des dégâts infligés hors ultime : base × aura × forme libérée.</summary>

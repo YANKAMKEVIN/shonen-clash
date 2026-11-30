@@ -10,7 +10,7 @@ namespace ShonenClash.Core.Progression
     public static class ProfileSerializer
     {
         /// <summary>Version du format écrite dans le champ « version ».</summary>
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
 
         // ---------- Écriture ----------
 
@@ -123,7 +123,7 @@ namespace ShonenClash.Core.Progression
             }
             w.EndArray();
 
-            // v2 : versus par personnage { "goku": { "w":3, "l":1, "d":0, "vs": { "naruto": [2, 1, 0] } } }
+            // v2 : versus par personnage { "sora": { "w":3, "l":1, "d":0, "vs": { "mio": [2, 1, 0] } } }
             VersusRecords versus = profile.Versus;
             w.Name("versus");
             w.BeginObject();
@@ -301,6 +301,12 @@ namespace ShonenClash.Core.Progression
                         // v1 → v2 : statistiques de versus (vides : les combats d'avant n'étaient pas comptés par perso).
                         if (!root.ContainsKey("versus")) root["versus"] = new Dictionary<string, object>();
                         version = 2;
+                        break;
+                    case 2:
+                        // v2 → v3 : univers original. Les anciens ids (personnages, techniques, chapitres, compétences)
+                        // sont réécrits partout dans l'arbre, y compris dans les clés (versus, records d'arcade).
+                        LegacyIds.UpgradeTree(root);
+                        version = 3;
                         break;
                     default: version = CurrentVersion; break;
                 }

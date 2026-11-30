@@ -94,9 +94,9 @@ namespace ShonenClash.Tests
         [Test]
         public void Attach_reads_the_opponent_and_the_arena()
         {
-            var rig = new Rig("goku", AiLevel.Normal, "vegeta", 6f, 1);
+            var rig = new Rig("sora", AiLevel.Normal, "odai", 6f, 1);
             Assert.That(rig.Ai.Opponent, Is.Not.Null);
-            Assert.That(rig.Ai.Opponent.Id, Is.EqualTo("vegeta"));
+            Assert.That(rig.Ai.Opponent.Id, Is.EqualTo("odai"));
         }
 
         // ---------------------------------------------------------------------------------------------
@@ -106,7 +106,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Same_seed_gives_the_same_result()
         {
-            foreach (var pair in new[] { ("kevin", "goku"), ("gaara", "naruto"), ("vegeta", "byakuya") })
+            foreach (var pair in new[] { ("kevin", "sora"), ("tessa", "mio"), ("odai", "liora") })
             {
                 var a = Roster.Get(pair.Item1);
                 var b = Roster.Get(pair.Item2);
@@ -124,8 +124,8 @@ namespace ShonenClash.Tests
         [Test]
         public void Same_seed_gives_the_same_intents_tick_by_tick()
         {
-            var rigA = new Rig("naruto", AiLevel.Hard, "kevin", 5f, 5);
-            var rigB = new Rig("naruto", AiLevel.Hard, "kevin", 5f, 5);
+            var rigA = new Rig("mio", AiLevel.Hard, "kevin", 5f, 5);
+            var rigB = new Rig("mio", AiLevel.Hard, "kevin", 5f, 5);
             for (int i = 0; i < 1800; i++)
             {
                 FighterIntent ia = rigA.Ai.Sample(rigA.A.View, rigA.B.View, Dt);
@@ -152,21 +152,21 @@ namespace ShonenClash.Tests
         [Test]
         public void Zoneur_fires_projectiles_and_keeps_its_distance()
         {
-            foreach (var id in new[] { "gaara", "byakuya" })
+            foreach (var id in new[] { "tessa", "liora" })
             {
                 var t = AiKit.Play(Roster.Get(id), AiLevel.Normal, Roster.Get("kevin"), AiLevel.Normal, 6, 10);
                 Assert.That(t.Projectiles / (double)t.Sets, Is.GreaterThanOrEqualTo(3.0), $"{id} : tirs par set");
             }
             // Distance moyenne plus grande que celle d'un combattant de mêlée, face au même adversaire.
-            double zone = AiKit.TraceRound(Roster.Get("byakuya"), AiLevel.Normal, Roster.Get("kevin"), AiLevel.Normal, 3).AverageDistance;
-            double melee = AiKit.TraceRound(Roster.Get("vegeta"), AiLevel.Normal, Roster.Get("kevin"), AiLevel.Normal, 3).AverageDistance;
+            double zone = AiKit.TraceRound(Roster.Get("liora"), AiLevel.Normal, Roster.Get("kevin"), AiLevel.Normal, 3).AverageDistance;
+            double melee = AiKit.TraceRound(Roster.Get("odai"), AiLevel.Normal, Roster.Get("kevin"), AiLevel.Normal, 3).AverageDistance;
             Assert.That(zone, Is.GreaterThan(melee + 0.4), $"zoneur {zone:0.0} m, lourd {melee:0.0} m");
         }
 
         [Test]
         public void Zoneur_shoots_from_afar_at_a_passive_target()
         {
-            var rig = new Rig("byakuya", AiLevel.Normal, "kevin", 8f, 3);
+            var rig = new Rig("liora", AiLevel.Normal, "kevin", 8f, 3);
             var events = rig.Run(8f, Passive);
             Assert.That(Count(events, MatchEventType.ProjectileSpawned, 0), Is.GreaterThanOrEqualTo(1));
             Assert.That(Count(events, MatchEventType.Hit, 0), Is.GreaterThanOrEqualTo(1));
@@ -175,7 +175,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Zoneur_backs_off_when_the_opponent_closes_in()
         {
-            var rig = new Rig("gaara", AiLevel.Normal, "kevin", 1.6f, 4);
+            var rig = new Rig("tessa", AiLevel.Normal, "kevin", 1.6f, 4);
             rig.A.SetEnergy(0f);
             float start = rig.Match.Distance;
             // L'adversaire reste collé : le Zoneur doit au moins tenter de se dégager (dash ou recul), donc dépenser de l'endurance.
@@ -188,8 +188,8 @@ namespace ShonenClash.Tests
         [Test]
         public void Lourd_uses_heavy_attacks_more_than_a_fast_fighter()
         {
-            var heavy = AiKit.Play(Roster.Get("vegeta"), AiLevel.Normal, Roster.Get("kevin"), AiLevel.Normal, 8, 20);
-            var fast = AiKit.Play(Roster.Get("goku"), AiLevel.Normal, Roster.Get("kevin"), AiLevel.Normal, 8, 20);
+            var heavy = AiKit.Play(Roster.Get("odai"), AiLevel.Normal, Roster.Get("kevin"), AiLevel.Normal, 8, 20);
+            var fast = AiKit.Play(Roster.Get("sora"), AiLevel.Normal, Roster.Get("kevin"), AiLevel.Normal, 8, 20);
             Assert.That(heavy.Heavies / (double)heavy.Sets, Is.GreaterThanOrEqualTo(2.0));
             Assert.That(heavy.Heavies / heavy.Seconds, Is.GreaterThan(fast.Heavies / fast.Seconds));
         }
@@ -197,7 +197,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Lourd_breaks_a_turtling_guard_with_heavy_hits()
         {
-            var rig = new Rig("luffy", AiLevel.Normal, "kevin", 3f, 6);
+            var rig = new Rig("brakka", AiLevel.Normal, "kevin", 3f, 6);
             var events = rig.Run(25f, r => new FighterIntent { GuardHeld = true });
             Assert.That(Count(events, MatchEventType.HeavyStarted, 0), Is.GreaterThanOrEqualTo(2), "coups lourds contre la garde");
             Assert.That(rig.B.GuardBreaksSuffered, Is.GreaterThanOrEqualTo(1), "la garde finit par céder");
@@ -212,13 +212,13 @@ namespace ShonenClash.Tests
                 tap++;
                 return new FighterIntent { MoveY = 1f, AttackPressed = tap % 10 == 0 };
             };
-            var rig = new Rig("naruto", AiLevel.Hard, "kevin", 1.5f, 8);
+            var rig = new Rig("mio", AiLevel.Hard, "kevin", 1.5f, 8);
             rig.A.SetEnergy(100f);
             rig.Run(20f, aggressor);
             Assert.That(rig.A.Substitutions, Is.GreaterThanOrEqualTo(2));
 
             tap = 0;
-            var easy = new Rig("naruto", AiLevel.Easy, "kevin", 1.5f, 8);
+            var easy = new Rig("mio", AiLevel.Easy, "kevin", 1.5f, 8);
             easy.A.SetEnergy(100f);
             easy.Run(20f, aggressor);
             Assert.That(easy.A.Substitutions, Is.EqualTo(0), "Facile : jamais de substitution");
@@ -227,9 +227,9 @@ namespace ShonenClash.Tests
         [Test]
         public void Technique_archetype_substitutes_more_than_a_fast_fighter()
         {
-            var tech = AiKit.Play(Roster.Get("naruto"), AiLevel.Normal, Roster.Get("kevin"), AiLevel.Normal, 8, 30);
-            var fast = AiKit.Play(Roster.Get("goku"), AiLevel.Normal, Roster.Get("kevin"), AiLevel.Normal, 8, 30);
-            var heavy = AiKit.Play(Roster.Get("vegeta"), AiLevel.Normal, Roster.Get("kevin"), AiLevel.Normal, 8, 30);
+            var tech = AiKit.Play(Roster.Get("mio"), AiLevel.Normal, Roster.Get("kevin"), AiLevel.Normal, 8, 30);
+            var fast = AiKit.Play(Roster.Get("sora"), AiLevel.Normal, Roster.Get("kevin"), AiLevel.Normal, 8, 30);
+            var heavy = AiKit.Play(Roster.Get("odai"), AiLevel.Normal, Roster.Get("kevin"), AiLevel.Normal, 8, 30);
             Assert.That(tech.Substitutions / tech.Seconds, Is.GreaterThan(fast.Substitutions / fast.Seconds));
             Assert.That(tech.Techniques / tech.Seconds, Is.GreaterThan(heavy.Techniques / heavy.Seconds), "techniques en cancel");
         }
@@ -243,7 +243,7 @@ namespace ShonenClash.Tests
                 int dodges = 0;
                 for (int seed = 1; seed <= 40; seed++)
                 {
-                    var rig = new Rig(id, AiLevel.Hard, "luffy", 2f, seed);
+                    var rig = new Rig(id, AiLevel.Hard, "brakka", 2f, seed);
                     rig.Ai.Settings.Aggression = 0f;
                     rig.Ai.Style.MeleeEngage = 0f;
                     rig.Ai.Style.TechniqueChance = 0f;
@@ -262,8 +262,8 @@ namespace ShonenClash.Tests
                 return dodges;
             }
 
-            int fast = Dodges("goku");
-            int heavy = Dodges("vegeta");
+            int fast = Dodges("sora");
+            int heavy = Dodges("odai");
             Assert.That(fast, Is.GreaterThanOrEqualTo(8), "le Rapide esquive");
             Assert.That(fast, Is.GreaterThan(heavy), $"esquives : Rapide {fast}, Lourd {heavy}");
         }
@@ -271,14 +271,14 @@ namespace ShonenClash.Tests
         [Test]
         public void Rapide_chains_long_combos()
         {
-            var t = AiKit.Play(Roster.Get("goku"), AiLevel.Normal, Roster.Get("kevin"), AiLevel.Normal, 6, 40);
+            var t = AiKit.Play(Roster.Get("sora"), AiLevel.Normal, Roster.Get("kevin"), AiLevel.Normal, 6, 40);
             Assert.That(t.MaxCombo, Is.GreaterThanOrEqualTo(4), "chaîne de 4 coups");
         }
 
         [Test]
         public void Rapide_closes_the_distance_with_a_dash()
         {
-            var rig = new Rig("ichigo", AiLevel.Hard, "kevin", 9f, 11);
+            var rig = new Rig("ren", AiLevel.Hard, "kevin", 9f, 11);
             int dashTicks = 0;
             rig.Run(3f, r => { if (r.A.State == FighterState.Dash) dashTicks++; return FighterIntent.None; });
             Assert.That(dashTicks, Is.GreaterThan(0));
@@ -288,7 +288,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Polyvalent_mixes_melee_and_techniques()
         {
-            var t = AiKit.Play(Roster.Get("kevin"), AiLevel.Normal, Roster.Get("goku"), AiLevel.Normal, 10, 50);
+            var t = AiKit.Play(Roster.Get("kevin"), AiLevel.Normal, Roster.Get("sora"), AiLevel.Normal, 10, 50);
             Assert.That(t.Hits, Is.GreaterThan(0));
             Assert.That(t.Techniques, Is.GreaterThanOrEqualTo(5));
             Assert.That(t.Heavies, Is.GreaterThanOrEqualTo(1));
@@ -297,9 +297,9 @@ namespace ShonenClash.Tests
         [Test]
         public void Ai_approaches_a_distant_passive_target_and_hits_it()
         {
-            foreach (var id in new[] { "kevin", "vegeta", "goku", "naruto" })
+            foreach (var id in new[] { "kevin", "odai", "sora", "mio" })
             {
-                var rig = new Rig(id, AiLevel.Normal, "zoro", 9f, 2);
+                var rig = new Rig(id, AiLevel.Normal, "ilan", 9f, 2);
                 var events = rig.Run(8f, Passive);
                 Assert.That(Count(events, MatchEventType.Hit, 0), Is.GreaterThanOrEqualTo(1), id);
             }
@@ -343,7 +343,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Easy_has_no_perfect_guard_skill_and_hard_has_more_than_normal()
         {
-            var kevin = Roster.Get("vegeta");
+            var kevin = Roster.Get("odai");
             var easy = AiKit.Play(kevin, AiLevel.Easy, kevin, AiLevel.Normal, 10, 60);
             Assert.That(AiLevelSettings.For(AiLevel.Easy).PerfectGuard, Is.EqualTo(0f));
             var normal = AiKit.Play(kevin, AiLevel.Normal, kevin, AiLevel.Normal, 10, 60);
@@ -371,7 +371,7 @@ namespace ShonenClash.Tests
                 var times = new System.Collections.Generic.List<double>();
                 for (int seed = 1; seed <= 40; seed++)
                 {
-                    var rig = new Rig("vegeta", level, "luffy", 1.6f, seed);
+                    var rig = new Rig("odai", level, "brakka", 1.6f, seed);
                     var settings = rig.Ai.Settings;
                     settings.Mistake = 0f;
                     settings.GuardSkill = 1f;
@@ -411,7 +411,7 @@ namespace ShonenClash.Tests
                 int total = 0;
                 for (int seed = 1; seed <= 6; seed++)
                 {
-                    var rig = new Rig("kevin", level, "byakuya", 8f, seed);
+                    var rig = new Rig("kevin", level, "liora", 8f, seed);
                     rig.B.SetEnergy(100f);
                     int n = 0;
                     var events = rig.Run(30f, r =>
@@ -421,7 +421,7 @@ namespace ShonenClash.Tests
                         return new FighterIntent { Technique2Pressed = n % 70 == 0 };
                     });
                     foreach (var e in events)
-                        if (e.Type == MatchEventType.Hit && e.Fighter == 1 && e.TechniqueId == "byakuya_t2") total++;
+                        if (e.Type == MatchEventType.Hit && e.Fighter == 1 && e.TechniqueId == "liora_t2") total++;
                 }
                 return total;
             }
@@ -436,7 +436,7 @@ namespace ShonenClash.Tests
         {
             foreach (var level in new[] { AiLevel.Normal, AiLevel.Hard })
             {
-                var rig = new Rig("goku", level, "kevin", 3f, 12);
+                var rig = new Rig("sora", level, "kevin", 3f, 12);
                 rig.A.SetUltimateGauge(3f);
                 var events = rig.Run(12f, Passive);
                 Assert.That(Count(events, MatchEventType.UltimateStarted, 0), Is.GreaterThanOrEqualTo(1), level.ToString());
@@ -489,7 +489,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Non_boss_never_telegraphs_with_the_boss_pose()
         {
-            var rig = new Rig("kevin", AiLevel.Normal, "goku", 6f, 21);
+            var rig = new Rig("kevin", AiLevel.Normal, "sora", 6f, 21);
             rig.A.SetEnergy(100f);
             rig.Run(15f, Passive);
             Assert.That(rig.MaxGuardRunBeforeT2, Is.LessThan((int)(0.55f / Dt)));
@@ -551,8 +551,8 @@ namespace ShonenClash.Tests
         [Test]
         public void Sample_does_not_allocate_per_tick()
         {
-            var rig = new Rig("gaara", AiLevel.Hard, "goku", 6f, 3);
-            var other = new ArchetypeAi(Roster.Get("goku"), AiLevel.Hard, 4);
+            var rig = new Rig("tessa", AiLevel.Hard, "sora", 6f, 3);
+            var other = new ArchetypeAi(Roster.Get("sora"), AiLevel.Hard, 4);
             other.Attach(rig.Match, 1);
             // Échauffement : JIT, tables de la classe Roster, historique.
             for (int i = 0; i < 600; i++)
@@ -574,7 +574,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Reset_can_be_called_at_any_time()
         {
-            var rig = new Rig("zoro", AiLevel.Hard, "luffy", 4f, 9);
+            var rig = new Rig("ilan", AiLevel.Hard, "brakka", 4f, 9);
             for (int i = 0; i < 20; i++)
             {
                 rig.Run(1.3f, Passive);

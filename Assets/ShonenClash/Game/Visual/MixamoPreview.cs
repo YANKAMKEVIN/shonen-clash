@@ -141,7 +141,7 @@ namespace ShonenClash.Game.Visual
         }
 
         /// <summary>Têtes du plan « visages Mixamo » (tête du mannequin posée sur le modèle).</summary>
-        public static readonly string[] DefaultFaceIds = { "kevin", "naruto", "gaara" };
+        public static readonly string[] DefaultFaceIds = { "kevin", "mio", "tessa" };
 
         /// <summary>Trio de modèles côte à côte (0,9 m) pour cadrer les visages posés ; ceux sans tête posée sont ignorés.</summary>
         public static MixamoPreview[] SpawnFaceTrio(Material baseMaterial, Vector3 position, string[] ids = null)

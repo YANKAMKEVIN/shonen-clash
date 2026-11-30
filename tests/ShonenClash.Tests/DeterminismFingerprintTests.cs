@@ -63,7 +63,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Simulation_is_repeatable_within_a_run()
         {
-            CharacterData a = Roster.Get("ichigo"), b = Roster.Get("byakuya");
+            CharacterData a = Roster.Get("ren"), b = Roster.Get("liora");
             uint h1 = Hash(MatchSimulator.Run(a, AiLevel.Hard, b, AiLevel.Hard, SetRules.Versus, 77, 400f));
             uint h2 = Hash(MatchSimulator.Run(a, AiLevel.Hard, b, AiLevel.Hard, SetRules.Versus, 77, 400f));
             Assert.That(h2, Is.EqualTo(h1));

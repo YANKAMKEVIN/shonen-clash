@@ -23,17 +23,17 @@ namespace ShonenClash.EditorTools
             // Héros : modèle VRoid de Kevin (tools/vrm-to-fbx.py sur ~/dev/shonen-clash-vrm/kevin_hoshino.vrm). Le Y Bot reste la
             // source des clips partagés (Import/YBot/YBot@*.fbx) mais n'est plus un personnage.
             ("VRoid/kevin", "kevin", new[] { "kevin" }),
-            // Goku : modèle VRoid (~/dev/shonen-clash-vrm/goku_aluria.vrm), remplace le Mixamo hybride.
-            ("VRoid/goku", "goku", new[] { "goku" }),
+            // Modèles provisoires (lot 3 : remplacés par les modèles originaux des champions, dossiers renommés).
+            ("VRoid/goku", "goku", new[] { "sora" }),
             // Personnages Mixamo de la bibliothèque (T-pose seule : les clips humanoïdes du Y Bot sont partagés), en attendant
             // leur modèle VRoid : remplacer "<id>" par "VRoid/<id>" dans le dossier quand Import/VRoid/<id>/ existe.
-            ("vegeta", "vegeta", new[] { "vegeta" }),
-            ("naruto", "naruto", new[] { "naruto" }),
-            ("gaara", "gaara", new[] { "gaara" }),
-            ("ichigo", "ichigo", new[] { "ichigo" }),
-            ("byakuya", "byakuya", new[] { "byakuya" }),
-            ("luffy", "luffy", new[] { "luffy" }),
-            ("zoro", "zoro", new[] { "zoro" }),
+            ("vegeta", "vegeta", new[] { "odai" }),
+            ("naruto", "naruto", new[] { "mio" }),
+            ("gaara", "gaara", new[] { "tessa" }),
+            ("ichigo", "ichigo", new[] { "ren" }),
+            ("byakuya", "byakuya", new[] { "liora" }),
+            ("luffy", "luffy", new[] { "brakka" }),
+            ("zoro", "zoro", new[] { "ilan" }),
             ("gardien_noyau", "gardien_noyau", new[] { "gardien_noyau" }),
             ("ombre_noyau", "ombre_noyau", new[] { "ombre_noyau" }),
             // Modèle d'essai de la chaîne VRoid (substitution -shonen-model kevin=vroid_seed), hors roster.

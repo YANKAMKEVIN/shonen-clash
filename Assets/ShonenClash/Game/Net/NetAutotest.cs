@@ -22,8 +22,8 @@ namespace ShonenClash.Game.Net
     /// mots séparés par des espaces : <c>host</c> ou <c>join</c> ou <c>join:IP</c>, puis <c>rematch</c> et <c>out:dossier</c> facultatifs.
     /// La ligne de commande l'emporte sur le fichier.</para>
     ///
-    /// <para><b>Déroulé</b> : hôte « Autotest » (perso kevin, arène terres_ki, 1 manche gagnante) prêt dès qu'un client est
-    /// au lobby ; client (perso goku) prêt dès le lobby ; dans l'arène le joueur local est remplacé par
+    /// <para><b>Déroulé</b> : hôte « Autotest » (perso kevin, arène cimes_ambre, 1 manche gagnante) prêt dès qu'un client est
+    /// au lobby ; client (perso sora) prêt dès le lobby ; dans l'arène le joueur local est remplacé par
     /// <see cref="GameBootstrap.AiFactory"/> (IA Normal). Fin du set → <c>net-results.json</c> puis
     /// <c>Application.Quit(ok ? 0 : 1)</c> 3 s plus tard ; avec revanche, après le 2e set. Déconnexion ou délai global
     /// dépassé (<see cref="TimeoutSeconds"/>) → résultat en échec et sortie.</para>
@@ -196,11 +196,11 @@ namespace ShonenClash.Game.Net
             if (_role == Role.Host)
             {
                 var rules = NetMatchRules.Versus;
-                rules.ArenaId = "terres_ki";
+                rules.ArenaId = "cimes_ambre";
                 rules.RoundsToWin = 1;
                 if (!_runner.StartHost("Autotest", rules)) { Fail("hébergement impossible : " + _runner.LastError); return; }
                 _runner.Session.SelectCharacter(Roster.Kevin);
-                Log($"salon ouvert, IP {_runner.LocalIpText ?? "inconnue"}, perso kevin, arène terres_ki, 1 manche gagnante");
+                Log($"salon ouvert, IP {_runner.LocalIpText ?? "inconnue"}, perso kevin, arène cimes_ambre, 1 manche gagnante");
                 _started = true;
                 return;
             }
@@ -249,7 +249,7 @@ namespace ShonenClash.Game.Net
                 _loggedLobby = true;
                 Log($"lobby : {s.LocalPlayerName} contre {s.RemotePlayerName}");
             }
-            if (_role == Role.Join && string.IsNullOrEmpty(s.LocalCharacter)) s.SelectCharacter(Roster.Goku);
+            if (_role == Role.Join && string.IsNullOrEmpty(s.LocalCharacter)) s.SelectCharacter(Roster.Sora);
             if (_role == Role.Host && string.IsNullOrEmpty(s.LocalCharacter)) s.SelectCharacter(Roster.Kevin);
             // Hôte : prêt dès que le client est là (et a choisi) ; client : prêt dès le lobby.
             bool canReady = _role == Role.Join || !string.IsNullOrEmpty(s.RemoteCharacter);

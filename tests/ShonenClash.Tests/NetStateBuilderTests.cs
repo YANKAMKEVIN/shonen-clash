@@ -12,8 +12,8 @@ namespace ShonenClash.Tests
 
         static SetModel NewSet(SetRules rules = null)
         {
-            var a = Roster.Get(Roster.Goku).CreateFighter(new Planar(0f, -3f));
-            var b = Roster.Get(Roster.Naruto).CreateFighter(new Planar(0f, 3f));
+            var a = Roster.Get(Roster.Sora).CreateFighter(new Planar(0f, -3f));
+            var b = Roster.Get(Roster.Mio).CreateFighter(new Planar(0f, 3f));
             return new SetModel(a, b, rules ?? new SetRules { RoundSeconds = 30f });
         }
 
@@ -147,18 +147,18 @@ namespace ShonenClash.Tests
             NetMatchRules seen = default;
             int changes = 0;
             rig.Client.RulesChanged += r => { seen = r; changes++; };
-            var rules = new NetMatchRules { RoundSeconds = 60f, RoundsToWin = 3, SuddenDeathSeconds = 15f, ArenaId = "foret_ninja" };
+            var rules = new NetMatchRules { RoundSeconds = 60f, RoundsToWin = 3, SuddenDeathSeconds = 15f, ArenaId = "val_lanternes" };
             Assert.That(rig.Host.SetRules(rules), Is.True);
-            Assert.That(rig.Host.Rules.ArenaId, Is.EqualTo("foret_ninja"));
+            Assert.That(rig.Host.Rules.ArenaId, Is.EqualTo("val_lanternes"));
             Assert.That(rig.StepUntil(() => changes > 0, 5f), Is.True);
-            Assert.That(seen.ArenaId, Is.EqualTo("foret_ninja"));
+            Assert.That(seen.ArenaId, Is.EqualTo("val_lanternes"));
             Assert.That(rig.Client.Rules.RoundsToWin, Is.EqualTo(3));
             Assert.That(rig.Client.Rules.RoundSeconds, Is.EqualTo(60f));
 
             // Changement juste avant de se déclarer prêts : l'ordre fiable garantit Rules avant Start.
-            rig.Host.SetRules(new NetMatchRules { RoundSeconds = 45f, RoundsToWin = 1, SuddenDeathSeconds = 10f, ArenaId = "soul_society" });
+            rig.Host.SetRules(new NetMatchRules { RoundSeconds = 45f, RoundsToWin = 1, SuddenDeathSeconds = 10f, ArenaId = "cite_cloches" });
             Assert.That(rig.StartMatch(), Is.True);
-            Assert.That(rig.Client.Rules.ArenaId, Is.EqualTo("soul_society"));
+            Assert.That(rig.Client.Rules.ArenaId, Is.EqualTo("cite_cloches"));
             Assert.That(rig.Client.Rules.RoundsToWin, Is.EqualTo(1));
             Assert.That(rig.Host.SetRules(rules), Is.False, "règles figées hors lobby");
         }
@@ -167,9 +167,9 @@ namespace ShonenClash.Tests
         public void Rules_set_before_a_client_joins_are_sent_in_welcome()
         {
             var rig = new NetRig();
-            rig.Host.SetRules(new NetMatchRules { RoundSeconds = 90f, RoundsToWin = 3, SuddenDeathSeconds = 15f, ArenaId = "terres_ki" });
+            rig.Host.SetRules(new NetMatchRules { RoundSeconds = 90f, RoundsToWin = 3, SuddenDeathSeconds = 15f, ArenaId = "cimes_ambre" });
             Assert.That(rig.Connect(), Is.True);
-            Assert.That(rig.Client.Rules.ArenaId, Is.EqualTo("terres_ki"));
+            Assert.That(rig.Client.Rules.ArenaId, Is.EqualTo("cimes_ambre"));
             Assert.That(rig.Client.Rules.RoundsToWin, Is.EqualTo(3));
         }
     }

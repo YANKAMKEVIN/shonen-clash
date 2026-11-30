@@ -11,7 +11,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Print_pairs()
         {
-            foreach (var (a, b) in new[] { ("zoro", "kevin"), ("luffy", "goku"), ("zoro", "ichigo"), ("kevin", "naruto"), ("kevin", "goku"), ("luffy", "byakuya") })
+            foreach (var (a, b) in new[] { ("ilan", "kevin"), ("brakka", "sora"), ("ilan", "ren"), ("kevin", "mio"), ("kevin", "sora"), ("brakka", "liora") })
             {
                 int wins = 0, n = 400;
                 for (int k = 0; k < n; k++)

@@ -92,7 +92,7 @@ namespace ShonenClash.Core.Story
                 // 8. Fin de chapitre
                 new ChapterEndNode("prologue_end", "Prologue terminé",
                     "Le Gardien s'efface en poussière d'étoile. Derrière lui,\nune fissure s'ouvre sur un ciel doré, vibrant de ki.",
-                    "arc1_dragonball"),
+                    "arc1_ambre"),
             };
 
             return new Chapter(ChapterId, "Prologue : l'éveil du Noyau", StoryUniverse.Original, Arena, 5,

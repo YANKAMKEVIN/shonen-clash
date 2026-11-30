@@ -90,7 +90,7 @@ namespace ShonenClash.Tests
             eval.Tick(NoEvents, View(FighterState.Attack, combo: 3), Dt);
             Assert.That(eval.StepIndex, Is.EqualTo(3), "le compteur de combo de la vue suffit aussi");
 
-            eval.Tick(new List<MatchEvent> { Ev(MatchEventType.TechniqueStarted, 0, -1, "ki_aura") }, idle, Dt);
+            eval.Tick(new List<MatchEvent> { Ev(MatchEventType.TechniqueStarted, 0, -1, "souffle_aura") }, idle, Dt);
             Assert.That(eval.Completed, Is.False, "mauvaise technique");
             eval.Tick(new List<MatchEvent> { Ev(MatchEventType.TechniqueStarted, 1, -1, "noyau_tir") }, idle, Dt);
             Assert.That(eval.Completed, Is.False, "technique de l'adversaire");
@@ -214,7 +214,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Arc3_tutorial_teaches_the_perfect_dodge_after_the_blade()
         {
-            TutorialNode tutorial = (TutorialNode)StoryCatalog.GetNode("arc3_bleach", StoryCatalog.IndexOfNode("arc3_bleach", "arc3_t1"));
+            TutorialNode tutorial = (TutorialNode)StoryCatalog.GetNode("arc3_cloches", StoryCatalog.IndexOfNode("arc3_cloches", "arc3_t1"));
             Assert.That(tutorial.Steps.Count, Is.EqualTo(2));
             TutorialStep dodge = tutorial.Steps[1];
             Assert.That(dodge.Condition.Kind, Is.EqualTo(TutorialConditionKind.PerfectDodge));
@@ -228,14 +228,14 @@ namespace ShonenClash.Tests
                 foreach (StoryNode node in chapter.Nodes)
                     if (node is TutorialNode t)
                         foreach (TutorialStep s in t.Steps)
-                            if (s.Condition.Kind == TutorialConditionKind.PerfectDodge) { found++; Assert.That(chapter.Id, Is.EqualTo("arc3_bleach")); }
+                            if (s.Condition.Kind == TutorialConditionKind.PerfectDodge) { found++; Assert.That(chapter.Id, Is.EqualTo("arc3_cloches")); }
             Assert.That(found, Is.EqualTo(1));
         }
 
         [Test]
         public void Arc3_perfect_dodge_step_is_completed_against_the_real_dummy_in_a_match()
         {
-            TutorialNode tutorial = (TutorialNode)StoryCatalog.GetNode("arc3_bleach", StoryCatalog.IndexOfNode("arc3_bleach", "arc3_t1"));
+            TutorialNode tutorial = (TutorialNode)StoryCatalog.GetNode("arc3_cloches", StoryCatalog.IndexOfNode("arc3_cloches", "arc3_t1"));
             TutorialStep step = tutorial.Steps[1];
 
             var hero = Roster.Get(Roster.Kevin).CreateFighter(new Planar(0f, -2f));
@@ -300,7 +300,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Substitution_tutorial_step_is_completed_by_a_real_substitution_in_a_match()
         {
-            TutorialNode tutorial = (TutorialNode)StoryCatalog.GetNode("arc2_naruto", StoryCatalog.IndexOfNode("arc2_naruto", "arc2_t2"));
+            TutorialNode tutorial = (TutorialNode)StoryCatalog.GetNode("arc2_lanternes", StoryCatalog.IndexOfNode("arc2_lanternes", "arc2_t2"));
             TutorialStep step = tutorial.Steps[0];
             Assert.That(step.Condition.Kind, Is.EqualTo(TutorialConditionKind.SubstituteTimes));
 

@@ -36,28 +36,28 @@ namespace ShonenClash.Tests
         {
             Assert.That(HeroTechniques.Get("noyau_tir"), Is.SameAs(Roster.FindTechnique("noyau_tir")));
             Assert.That(HeroTechniques.Get("noyau_frappe"), Is.SameAs(Roster.FindTechnique("noyau_frappe")));
-            foreach (string id in new[] { "ki_teleport", "ki_aura", "ninja_clones", "zanpakuto_liberee", "fruit_capacite" })
+            foreach (string id in new[] { "souffle_eclair", "souffle_aura", "encre_doubles", "resonance_liberee", "maree_courant" })
                 Assert.That(Roster.FindTechnique(id), Is.Null, id);
         }
 
         [Test]
         public void Kinds_match_the_design()
         {
-            TechniqueDef teleport = HeroTechniques.Get("ki_teleport");
+            TechniqueDef teleport = HeroTechniques.Get("souffle_eclair");
             Assert.That(teleport.Kind, Is.EqualTo(TechniqueKind.Rush));
             Assert.That(teleport.Teleport, Is.True);
 
-            TechniqueDef aura = HeroTechniques.Get("ki_aura");
+            TechniqueDef aura = HeroTechniques.Get("souffle_aura");
             Assert.That(aura.Kind, Is.EqualTo(TechniqueKind.Zone));
             Assert.That(aura.Range, Is.LessThan(3f), "zone courte autour de soi");
 
-            TechniqueDef clones = HeroTechniques.Get("ninja_clones");
+            TechniqueDef clones = HeroTechniques.Get("encre_doubles");
             Assert.That(clones.Kind, Is.EqualTo(TechniqueKind.Zone));
             Assert.That(clones.Startup, Is.GreaterThan(aura.Startup), "zone à délai");
 
-            Assert.That(HeroTechniques.Get("zanpakuto_liberee").Kind, Is.EqualTo(TechniqueKind.Projectile));
+            Assert.That(HeroTechniques.Get("resonance_liberee").Kind, Is.EqualTo(TechniqueKind.Projectile));
 
-            TechniqueDef fruit = HeroTechniques.Get("fruit_capacite");
+            TechniqueDef fruit = HeroTechniques.Get("maree_courant");
             Assert.That(fruit.Kind, Is.EqualTo(TechniqueKind.Rush));
             Assert.That(fruit.Teleport, Is.False);
             Assert.That(fruit.Range, Is.GreaterThan(teleport.Range), "ruée longue");
@@ -84,9 +84,9 @@ namespace ShonenClash.Tests
             Assert.That(none.Length, Is.EqualTo(3));
             Assert.That(none, Is.All.Null);
 
-            TechniqueDef[] slots = HeroTechniques.Resolve(new[] { "ki_teleport", null, "inconnu", "ki_aura" });
+            TechniqueDef[] slots = HeroTechniques.Resolve(new[] { "souffle_eclair", null, "inconnu", "souffle_aura" });
             Assert.That(slots.Length, Is.EqualTo(3));
-            Assert.That(slots[0].Id, Is.EqualTo("ki_teleport"));
+            Assert.That(slots[0].Id, Is.EqualTo("souffle_eclair"));
             Assert.That(slots[1], Is.Null);
             Assert.That(slots[2], Is.Null);
 
@@ -94,16 +94,16 @@ namespace ShonenClash.Tests
             Assert.That(shortList[0].Id, Is.EqualTo("noyau_tir"));
             Assert.That(shortList[1], Is.Null);
 
-            Assert.That(HeroTechniques.Resolve(new[] { "goku_t1" })[0], Is.Null, "pas de technique de roster étrangère");
+            Assert.That(HeroTechniques.Resolve(new[] { "sora_t1" })[0], Is.Null, "pas de technique de roster étrangère");
         }
 
         [Test]
         public void Equip_replaces_the_hero_slots_and_the_technique_fires_in_a_match()
         {
             var hero = Roster.Get(Roster.Kevin).CreateFighter(new Planar(0f, -3f));
-            var foe = Roster.Get(Roster.Goku).CreateFighter(new Planar(0f, 3f));
-            HeroTechniques.Equip(hero, new[] { "noyau_tir", "ki_teleport", null });
-            Assert.That(hero.Equipped[1].Id, Is.EqualTo("ki_teleport"));
+            var foe = Roster.Get(Roster.Sora).CreateFighter(new Planar(0f, 3f));
+            HeroTechniques.Equip(hero, new[] { "noyau_tir", "souffle_eclair", null });
+            Assert.That(hero.Equipped[1].Id, Is.EqualTo("souffle_eclair"));
             Assert.That(hero.Equipped[2], Is.Null);
 
             var m = Fighting(hero, foe);
@@ -114,7 +114,7 @@ namespace ShonenClash.Tests
             Run(m, FighterIntent.None, FighterIntent.None, 0.6f, events);
             MatchEvent started = First(events, MatchEventType.TechniqueStarted);
             Assert.That(started.Type, Is.EqualTo(MatchEventType.TechniqueStarted));
-            Assert.That(started.TechniqueId, Is.EqualTo("ki_teleport"));
+            Assert.That(started.TechniqueId, Is.EqualTo("souffle_eclair"));
             Assert.That(Count(events, MatchEventType.RushStarted), Is.GreaterThanOrEqualTo(1));
         }
 

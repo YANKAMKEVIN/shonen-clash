@@ -55,30 +55,30 @@ namespace ShonenClash.Tests
         public void Simultaneous_light_hits_trade_the_same_way_on_both_slots()
         {
             var jab = new FighterIntent { AttackPressed = true };
-            AssertMirror("goku", "naruto", At(5, jab), At(5, jab), (a, b) => { a.SetHp(20f); b.SetHp(20f); });
+            AssertMirror("sora", "mio", At(5, jab), At(5, jab), (a, b) => { a.SetHp(20f); b.SetHp(20f); });
         }
 
         [Test]
         public void Simultaneous_zone_techniques_both_land()
         {
-            // Gatling (Luffy) et Tatsumaki (Zoro) partent sur le même tick : chacun doit toucher l'autre, quel que soit son slot.
+            // Gatling (Brakka) et Tatsumaki (Ilan) partent sur le même tick : chacun doit toucher l'autre, quel que soit son slot.
             var t2 = new FighterIntent { Technique2Pressed = true };
-            AssertMirror("luffy", "luffy", At(5, t2), At(5, t2), (a, b) => { a.SetEnergy(100f); b.SetEnergy(100f); });
-            Outcome o = Play("luffy", "luffy", At(5, t2), At(5, t2), false, (a, b) => { a.SetEnergy(100f); b.SetEnergy(100f); }, 120);
+            AssertMirror("brakka", "brakka", At(5, t2), At(5, t2), (a, b) => { a.SetEnergy(100f); b.SetEnergy(100f); });
+            Outcome o = Play("brakka", "brakka", At(5, t2), At(5, t2), false, (a, b) => { a.SetEnergy(100f); b.SetEnergy(100f); }, 120);
             Assert.That(o.HpFirst, Is.EqualTo(o.HpSecond), "échange égal");
-            Assert.That(o.HpFirst, Is.LessThan(Roster.Get("luffy").Stats.MaxHp), "les deux zones ont touché");
+            Assert.That(o.HpFirst, Is.LessThan(Roster.Get("brakka").Stats.MaxHp), "les deux zones ont touché");
         }
 
         [Test]
         public void Zone_against_ultimate_on_the_same_tick_does_not_depend_on_the_slot()
         {
-            // Zoro (ultime Asura, ruée) contre Gaara (Tsunami de sable, zone) réglés pour s'ouvrir sur le même tick.
+            // Ilan (ultime Asura, ruée) contre Tessa (Tsunami de sable, zone) réglés pour s'ouvrir sur le même tick.
             var ulti = new FighterIntent { UltimatePressed = true };
             var zone = new FighterIntent { Technique2Pressed = true };
             for (int off = -3; off <= 3; off++)
             {
                 int o = off;
-                AssertMirror("zoro", "gaara", At(10, ulti), At(10 + o, zone),
+                AssertMirror("ilan", "tessa", At(10, ulti), At(10 + o, zone),
                     (a, b) => { a.SetUltimateGauge(FighterModel.UltimateBarsMax); b.SetEnergy(100f); }, $"décalage {o}");
             }
         }
@@ -87,7 +87,7 @@ namespace ShonenClash.Tests
         public void Two_ultimates_connecting_on_the_same_tick_favour_nobody()
         {
             var ulti = new FighterIntent { UltimatePressed = true };
-            AssertMirror("zoro", "zoro", At(5, ulti), At(5, ulti),
+            AssertMirror("ilan", "ilan", At(5, ulti), At(5, ulti),
                 (a, b) => { a.SetUltimateGauge(FighterModel.UltimateBarsMax); b.SetUltimateGauge(FighterModel.UltimateBarsMax); });
         }
 
