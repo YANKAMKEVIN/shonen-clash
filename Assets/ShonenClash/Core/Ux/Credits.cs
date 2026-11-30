@@ -10,7 +10,7 @@ namespace ShonenClash.Core.Ux
         public string Author { get; }
         public string License { get; }
         public string Url { get; }
-        /// <summary>Dossier de modèle crédité (<c>CharacterModels.All</c>, ex. « VRoid/goku »), vide sinon.</summary>
+        /// <summary>Dossier de modèle crédité (<c>CharacterModels.All</c>, ex. « VRoid/kevin »), vide sinon.</summary>
         public string ModelFolder { get; }
 
         public CreditEntry(string section, string title, string author, string license, string url = "", string modelFolder = "")
@@ -39,13 +39,12 @@ namespace ShonenClash.Core.Ux
         public const string SectionAnimations = "Animations";
         public const string SectionFonts = "Polices";
         public const string SectionTools = "Outils";
-        public const string SectionLicences = "Univers";
-
+        
         static readonly CreditEntry[] _all =
         {
-            new CreditEntry(SectionGame, "Shonen Clash", "Kevin", "fan game personnel, non commercial, non distribué"),
+            new CreditEntry(SectionGame, "Shonen Clash", "Kevin", "univers et personnages originaux"),
             new CreditEntry(SectionModels, "Kevin Hoshino", "Kevin (VRoid Studio)", "modèle original", "", "VRoid/kevin"),
-            new CreditEntry(SectionModels, "Goku [dragon ball]", "Aluria Casoru", "VRoid Hub, attribution requise",
+            new CreditEntry(SectionModels, "Modèle provisoire de Sora", "Aluria Casoru", "VRoid Hub, attribution requise",
                 "https://hub.vroid.com/en/characters/4878225170159878895/models/8251722306431448087", "VRoid/goku"),
             new CreditEntry(SectionModels, "Seed-san (modèle d'essai)", "VirtualCast, Inc.", "VRM Public License 1.0",
                 "https://github.com/vrm-c/vrm-specification", "VRoid/seed"),
@@ -56,10 +55,6 @@ namespace ShonenClash.Core.Ux
                 "https://github.com/google/fonts/tree/main/ofl/bangers"),
             new CreditEntry(SectionTools, "Moteur", "Unity Technologies", "Unity 6"),
             new CreditEntry(SectionTools, "Musique et effets sonores", "synthétisés par le jeu", ""),
-            new CreditEntry(SectionLicences, "Dragon Ball", "Akira Toriyama, Bird Studio / Shueisha", "personnages utilisés sans affiliation"),
-            new CreditEntry(SectionLicences, "Naruto", "Masashi Kishimoto / Shueisha", "personnages utilisés sans affiliation"),
-            new CreditEntry(SectionLicences, "Bleach", "Tite Kubo / Shueisha", "personnages utilisés sans affiliation"),
-            new CreditEntry(SectionLicences, "One Piece", "Eiichiro Oda / Shueisha", "personnages utilisés sans affiliation"),
         };
 
         public static IReadOnlyList<CreditEntry> All => _all;

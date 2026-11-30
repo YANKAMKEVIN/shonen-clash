@@ -37,7 +37,7 @@ namespace ShonenClash.Tests
         {
             var sections = Credits.Sections();
             Assert.That(sections[0].Key, Is.EqualTo(Credits.SectionGame));
-            Assert.That(sections.Count, Is.EqualTo(6));
+            Assert.That(sections.Count, Is.EqualTo(5));
             Assert.That(Credits.ForModel("VRoid/goku").Line, Does.Contain("Aluria Casoru"));
             foreach (var c in Credits.All) Assert.That(c.Line.Length, Is.LessThan(140), c.Title);
         }

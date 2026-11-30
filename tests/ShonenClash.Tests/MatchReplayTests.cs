@@ -40,8 +40,8 @@ namespace ShonenClash.Tests
             return (recorder.Recording, log, set);
         }
 
-        [TestCase("goku", "naruto", 3)]
-        [TestCase("ichigo", "luffy", 11)]
+        [TestCase("sora", "mio", 3)]
+        [TestCase("ren", "brakka", 11)]
         [TestCase("kevin", "gardien_noyau", 7)]
         public void Replay_finds_the_same_winner_and_the_same_events(string a, string b, int seed)
         {
@@ -63,7 +63,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Recording_text_is_compact_and_round_trips_exactly()
         {
-            var (rec, _, _) = PlayAndRecord("vegeta", "zoro", 5);
+            var (rec, _, _) = PlayAndRecord("odai", "ilan", 5);
             string text = rec.Serialize();
             Assert.That(MatchRecording.TryParse(text, out MatchRecording back), Is.True);
             Assert.That(back.Serialize(), Is.EqualTo(text));
@@ -74,7 +74,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Changed_settings_are_detected_as_unfaithful()
         {
-            var (rec, _, _) = PlayAndRecord("goku", "gaara", 2);
+            var (rec, _, _) = PlayAndRecord("sora", "tessa", 2);
             rec.StartFingerprint ^= 1u; // comme si les réglages avaient changé depuis l'enregistrement
             Assert.That(MatchReplayer.Run(rec, out bool faithful), Is.Not.Null);
             Assert.That(faithful, Is.False);
@@ -83,7 +83,7 @@ namespace ShonenClash.Tests
         [TestCase("")]
         [TestCase("autre chose")]
         [TestCase("shonen-replay 99\n")]
-        [TestCase("shonen-replay 1\na goku 0 0\n")]
+        [TestCase("shonen-replay 1\na sora 0 0\n")]
         public void Garbage_is_refused(string text)
         {
             Assert.That(MatchRecording.TryParse(text, out _), Is.False);
@@ -92,7 +92,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Unknown_character_cannot_be_rebuilt()
         {
-            var rec = new MatchRecording { CharacterA = "inconnu", CharacterB = "goku" };
+            var rec = new MatchRecording { CharacterA = "inconnu", CharacterB = "sora" };
             Assert.That(MatchReplayer.CreateSet(rec), Is.Null);
         }
     }

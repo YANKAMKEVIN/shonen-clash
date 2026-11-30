@@ -7,7 +7,7 @@ namespace ShonenClash.Core.Ai
     /// du niveau, puis produit des <see cref="FighterIntent"/>. Aucune triche : pas de lecture des entrées du joueur,
     /// pas de statistiques cachées. Déterministe (<see cref="System.Random"/> seedé), sans allocation par tick.
     /// <para>
-    /// Instanciation : <c>new ArchetypeAi(Roster.Get("goku"), AiLevel.Normal, seed)</c>. Pour que l'IA voie les projectiles en vol,
+    /// Instanciation : <c>new ArchetypeAi(Roster.Get("sora"), AiLevel.Normal, seed)</c>. Pour que l'IA voie les projectiles en vol,
     /// appeler <see cref="Attach"/> avec le <see cref="MatchModel"/> ; sans cela elle infère les tirs de la technique en cours
     /// de l'adversaire (voir README.md).
     /// </para>

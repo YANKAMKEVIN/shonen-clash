@@ -158,7 +158,7 @@ namespace ShonenClash.Game.Audio
         private static bool Usable => enabledFlag && !AudioDirector.Muted;
 
         /// <summary>
-        /// Joue un thème (ids de <see cref="MusicThemes"/> : menu, noyau, terres_ki, foret_ninja, soul_society, pont_navire,
+        /// Joue un thème (ids de <see cref="MusicThemes"/> : menu, noyau, cimes_ambre, val_lanternes, cite_cloches, archipel_marees,
         /// final, victoire, defaite) avec un fondu enchaîné depuis le thème en cours. Sans effet si ce thème joue déjà.
         /// Remet l'intensité à 0. Le thème démarre dès que la génération (quelques dizaines de ms en tâche de fond) est terminée.
         /// </summary>

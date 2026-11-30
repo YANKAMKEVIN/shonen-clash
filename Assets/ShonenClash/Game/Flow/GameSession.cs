@@ -22,7 +22,7 @@ namespace ShonenClash.Game.Flow
 
         // Combattants (ids du roster, voir docs/tech/plan-p1-p4.md).
         public static string P1CharacterId = "kevin";
-        public static string P2CharacterId = "goku";
+        public static string P2CharacterId = "sora";
         public static string P1DisplayName;          // null = nom du roster
         public static string P2DisplayName;
         public static string[] HeroEquippedTechniqueIds; // null = techniques par défaut du roster
@@ -64,7 +64,7 @@ namespace ShonenClash.Game.Flow
         public static void ResetToQuick()
         {
             Mode = GameMode.Quick; IsConfigured = false;
-            P1CharacterId = "kevin"; P2CharacterId = "goku"; P1DisplayName = null; P2DisplayName = null;
+            P1CharacterId = "kevin"; P2CharacterId = "sora"; P1DisplayName = null; P2DisplayName = null;
             HeroEquippedTechniqueIds = null; AiLevel = AiLevel.Normal; ArenaId = "noyau";
             RoundsToWin = 2; RoundSeconds = 90f; OpponentHpFactor = 1f; OpponentDamageFactor = 1f; HeroHpCapped = true;
             StoryChapterId = null; StoryNodeId = null; NetSession = null; P1StartHpRatio = 1f;

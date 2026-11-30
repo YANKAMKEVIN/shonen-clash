@@ -32,19 +32,19 @@ namespace ShonenClash.Game.Art
 
     /// <summary>
     /// Données d'une arène thématisée. Les ids correspondent au contrat de docs/tech/plan-p1-p4.md :
-    /// noyau, terres_ki, foret_ninja, soul_society, pont_navire, noyau_final. Les champs sont publics et modifiables avant Build().
+    /// noyau, cimes_ambre, val_lanternes, cite_cloches, archipel_marees, noyau_final. Les champs sont publics et modifiables avant Build().
     /// </summary>
     public sealed class ArenaTheme
     {
         public const string NoyauId = "noyau";
-        public const string TerresKiId = "terres_ki";
-        public const string ForetNinjaId = "foret_ninja";
-        public const string SoulSocietyId = "soul_society";
-        public const string PontNavireId = "pont_navire";
+        public const string CimesAmbreId = "cimes_ambre";
+        public const string ValLanternesId = "val_lanternes";
+        public const string CiteClochesId = "cite_cloches";
+        public const string ArchipelMareesId = "archipel_marees";
         public const string NoyauFinalId = "noyau_final";
 
         /// <summary>Tous les ids d'arène connus, dans l'ordre du contrat.</summary>
-        public static readonly string[] Ids = { NoyauId, TerresKiId, ForetNinjaId, SoulSocietyId, PontNavireId, NoyauFinalId };
+        public static readonly string[] Ids = { NoyauId, CimesAmbreId, ValLanternesId, CiteClochesId, ArchipelMareesId, NoyauFinalId };
 
         public string Id;
         public string DisplayName;
@@ -89,12 +89,12 @@ namespace ShonenClash.Game.Art
         /// <summary>Renvoie le thème d'un id d'arène ; un id inconnu donne l'arène « noyau ».</summary>
         public static ArenaTheme ForId(string id)
         {
-            switch (id)
+            switch (ShonenClash.Core.Progression.LegacyIds.Upgrade(id))
             {
-                case TerresKiId: return TerresKi();
-                case ForetNinjaId: return ForetNinja();
-                case SoulSocietyId: return SoulSociety();
-                case PontNavireId: return PontNavire();
+                case CimesAmbreId: return CimesAmbre();
+                case ValLanternesId: return ValLanternes();
+                case CiteClochesId: return CiteCloches();
+                case ArchipelMareesId: return ArchipelMarees();
                 case NoyauFinalId: return NoyauFinal();
                 default: return Noyau();
             }
@@ -156,12 +156,12 @@ namespace ShonenClash.Game.Art
             return t;
         }
 
-        public static ArenaTheme TerresKi()
+        public static ArenaTheme CimesAmbre()
         {
             return new ArenaTheme
             {
-                Id = TerresKiId,
-                DisplayName = "Terres du Ki",
+                Id = CimesAmbreId,
+                DisplayName = "Terrasse des Vents",
                 Pattern = GroundPattern.Sand,
                 GroundA = new Color(0.78f, 0.55f, 0.28f),
                 GroundB = new Color(0.93f, 0.74f, 0.42f),
@@ -186,12 +186,12 @@ namespace ShonenClash.Game.Art
             };
         }
 
-        public static ArenaTheme ForetNinja()
+        public static ArenaTheme ValLanternes()
         {
             return new ArenaTheme
             {
-                Id = ForetNinjaId,
-                DisplayName = "Forêt ninja",
+                Id = ValLanternesId,
+                DisplayName = "Pont des Lanternes",
                 Pattern = GroundPattern.Grass,
                 GroundA = new Color(0.13f, 0.32f, 0.12f),
                 GroundB = new Color(0.32f, 0.52f, 0.2f),
@@ -216,12 +216,12 @@ namespace ShonenClash.Game.Art
             };
         }
 
-        public static ArenaTheme SoulSociety()
+        public static ArenaTheme CiteCloches()
         {
             return new ArenaTheme
             {
-                Id = SoulSocietyId,
-                DisplayName = "Soul Society",
+                Id = CiteClochesId,
+                DisplayName = "Beffroi de Cristal",
                 Pattern = GroundPattern.Tiles,
                 GroundA = new Color(0.88f, 0.9f, 0.95f),
                 GroundB = new Color(0.68f, 0.76f, 0.9f),
@@ -247,12 +247,12 @@ namespace ShonenClash.Game.Art
             };
         }
 
-        public static ArenaTheme PontNavire()
+        public static ArenaTheme ArchipelMarees()
         {
             return new ArenaTheme
             {
-                Id = PontNavireId,
-                DisplayName = "Pont du navire",
+                Id = ArchipelMareesId,
+                DisplayName = "Pont du Vent-Libre",
                 Pattern = GroundPattern.Planks,
                 GroundA = new Color(0.45f, 0.28f, 0.14f),
                 GroundB = new Color(0.66f, 0.45f, 0.24f),

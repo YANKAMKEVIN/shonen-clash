@@ -11,10 +11,10 @@ namespace ShonenClash.Core.Story
         static readonly IReadOnlyList<Chapter> ChapterList = new List<Chapter>
         {
             PrologueContent.Build(),
-            Arc1DragonBallContent.Build(),
-            Arc2NarutoContent.Build(),
-            Arc3BleachContent.Build(),
-            Arc4OnePieceContent.Build(),
+            Arc1AmbreContent.Build(),
+            Arc2LanternesContent.Build(),
+            Arc3ClochesContent.Build(),
+            Arc4MareesContent.Build(),
             FinalContent.Build(),
         };
 

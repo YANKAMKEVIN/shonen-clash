@@ -10,22 +10,22 @@ namespace ShonenClash.Tests
         static PlayerProfile RichProfile()
         {
             var p = PlayerProfile.CreateNew();
-            p.Story.CurrentChapter = ChapterIds.Arc2Naruto;
+            p.Story.CurrentChapter = ChapterIds.Arc2Lanternes;
             p.GrantXp(XpCurve.TotalXpForLevel(18) + 13);
             p.TryUnlockSkill("noyau_frappe");
             p.TryUnlockSkill("esquive");
-            p.TryUnlockSkill("ki_aura");
-            p.TryUnlockSkill("ninja_clones");
+            p.TryUnlockSkill("souffle_aura");
+            p.TryUnlockSkill("encre_doubles");
             p.TryUnlockSkill("pv_plus_1");
-            p.GrantSkill("ki_teleport");
-            p.GrantSkill("haki_garde");
-            p.EquipTechnique(2, "ki_aura");
+            p.GrantSkill("souffle_eclair");
+            p.GrantSkill("maree_garde");
+            p.EquipTechnique(2, "souffle_aura");
             p.Story.SetNextNodeIndex(3);
             p.Story.RecordVictory("prologue_c1", ComboGrade.S);
             p.Story.RecordVictory("prologue_boss", ComboGrade.C);
-            p.Story.RecordVictory("arc1_dragonball_c1", ComboGrade.A);
+            p.Story.RecordVictory("arc1_ambre_c1", ComboGrade.A);
             p.Story.Completed = true;
-            p.RecordBattle("arc2_naruto_c1", new BattleResult(false, ComboGrade.D, 0f, AiLevel.Hard, 9));
+            p.RecordBattle("arc2_lanternes_c1", new BattleResult(false, ComboGrade.D, 0f, AiLevel.Hard, 9));
             p.Options.VibrationEnabled = false;
             p.Options.ButtonScale = 1.15f;
             p.Options.SfxVolume = 0.35f;
@@ -69,7 +69,7 @@ namespace ShonenClash.Tests
             string json = ProfileSerializer.Serialize(original);
             Assert.That(ProfileSerializer.TryDeserialize(json, out PlayerProfile copy), Is.True);
             AssertSameProfile(original, copy);
-            Assert.That(copy.EquippedTechniques[2], Is.EqualTo("ki_aura"));
+            Assert.That(copy.EquippedTechniques[2], Is.EqualTo("souffle_aura"));
             Assert.That(copy.Story.GetBestRank("prologue_boss"), Is.EqualTo(ComboGrade.C));
         }
 
@@ -96,8 +96,8 @@ namespace ShonenClash.Tests
         public void Json_carries_a_version_field()
         {
             string json = ProfileSerializer.Serialize(PlayerProfile.CreateNew());
-            Assert.That(json, Does.Contain("\"version\":2"));
-            Assert.That(ProfileSerializer.CurrentVersion, Is.EqualTo(2), "v2 : statistiques de versus");
+            Assert.That(json, Does.Contain("\"version\":3"));
+            Assert.That(ProfileSerializer.CurrentVersion, Is.EqualTo(3), "v3 : univers original");
         }
 
         [Test]
@@ -134,10 +134,10 @@ namespace ShonenClash.Tests
         public void Unknown_fields_are_ignored_at_every_level()
         {
             const string json = "{\"version\":1,\"futur\":{\"a\":[1,2,{\"b\":null}]},\"level\":1,\"totalXp\":0,"
-                + "\"story\":{\"chapter\":\"arc1_dragonball\",\"nouveau\":true,\"bestRanks\":{\"x\":\"A\"}},"
+                + "\"story\":{\"chapter\":\"arc1_ambre\",\"nouveau\":true,\"bestRanks\":{\"x\":\"A\"}},"
                 + "\"options\":{\"vibration\":false,\"inconnu\":\"?\"}}";
             Assert.That(ProfileSerializer.TryDeserialize(json, out PlayerProfile p), Is.True);
-            Assert.That(p.Story.CurrentChapter, Is.EqualTo(ChapterIds.Arc1Dragonball));
+            Assert.That(p.Story.CurrentChapter, Is.EqualTo(ChapterIds.Arc1Ambre));
             Assert.That(p.Story.GetBestRank("x"), Is.EqualTo(ComboGrade.A));
             Assert.That(p.Options.VibrationEnabled, Is.False);
         }
@@ -185,11 +185,11 @@ namespace ShonenClash.Tests
         [Test]
         public void Invalid_skills_and_equipment_are_cleaned_up()
         {
-            const string json = "{\"unlockedSkills\":[\"esquive\",\"esquive\",\"magie_noire\",42,null,\"ki_aura\"],"
-                + "\"equipped\":[\"ki_aura\",\"esquive\",\"noyau_tir\"],\"story\":{\"chapter\":\"prologue\"}}";
+            const string json = "{\"unlockedSkills\":[\"esquive\",\"esquive\",\"magie_noire\",42,null,\"souffle_aura\"],"
+                + "\"equipped\":[\"souffle_aura\",\"esquive\",\"noyau_tir\"],\"story\":{\"chapter\":\"prologue\"}}";
             Assert.That(ProfileSerializer.TryDeserialize(json, out PlayerProfile p), Is.True);
-            Assert.That(p.UnlockedSkills, Is.EqualTo(new[] { "noyau_tir", "esquive", "ki_aura" }), "doublons, inconnues et non-chaînes retirés, noyau_tir garantie");
-            Assert.That(p.GetEquippedTechnique(0), Is.EqualTo("ki_aura"));
+            Assert.That(p.UnlockedSkills, Is.EqualTo(new[] { "noyau_tir", "esquive", "souffle_aura" }), "doublons, inconnues et non-chaînes retirés, noyau_tir garantie");
+            Assert.That(p.GetEquippedTechnique(0), Is.EqualTo("souffle_aura"));
             Assert.That(p.GetEquippedTechnique(1), Is.Null, "esquive est un passif");
             Assert.That(p.GetEquippedTechnique(2), Is.Null, "3e emplacement encore verrouillé");
         }

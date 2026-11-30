@@ -12,7 +12,7 @@ namespace ShonenClash.Tests
         {
             var ids = new List<string>();
             foreach (var c in Roster.Playable) ids.Add(c.Id);
-            Assert.That(ids, Is.EqualTo(new[] { "kevin", "goku", "vegeta", "naruto", "gaara", "ichigo", "byakuya", "luffy", "zoro" }));
+            Assert.That(ids, Is.EqualTo(new[] { "kevin", "sora", "odai", "mio", "tessa", "ren", "liora", "brakka", "ilan" }));
             Assert.That(Roster.Bosses.Count, Is.EqualTo(2));
             Assert.That(Roster.Get("gardien_noyau").IsBoss, Is.True);
             Assert.That(Roster.Get("ombre_noyau").IsBoss, Is.True);
@@ -65,18 +65,18 @@ namespace ShonenClash.Tests
         [Test]
         public void Universes_and_archetypes_match_the_gdd()
         {
-            Assert.That(Roster.Get("goku").Archetype, Is.EqualTo(Archetype.Rapide));
-            Assert.That(Roster.Get("ichigo").Archetype, Is.EqualTo(Archetype.Rapide));
-            Assert.That(Roster.Get("vegeta").Archetype, Is.EqualTo(Archetype.Lourd));
-            Assert.That(Roster.Get("luffy").Archetype, Is.EqualTo(Archetype.Lourd));
-            Assert.That(Roster.Get("gaara").Archetype, Is.EqualTo(Archetype.Zoneur));
-            Assert.That(Roster.Get("byakuya").Archetype, Is.EqualTo(Archetype.Zoneur));
-            Assert.That(Roster.Get("naruto").Archetype, Is.EqualTo(Archetype.Technique));
-            Assert.That(Roster.Get("zoro").Archetype, Is.EqualTo(Archetype.Technique));
-            Assert.That(Roster.Get("luffy").Universe, Is.EqualTo(Universe.OnePiece));
-            Assert.That(Roster.Get("byakuya").Universe, Is.EqualTo(Universe.Bleach));
-            Assert.That(Roster.Get("gaara").Universe, Is.EqualTo(Universe.Naruto));
-            Assert.That(Roster.Get("vegeta").Universe, Is.EqualTo(Universe.DragonBall));
+            Assert.That(Roster.Get("sora").Archetype, Is.EqualTo(Archetype.Rapide));
+            Assert.That(Roster.Get("ren").Archetype, Is.EqualTo(Archetype.Rapide));
+            Assert.That(Roster.Get("odai").Archetype, Is.EqualTo(Archetype.Lourd));
+            Assert.That(Roster.Get("brakka").Archetype, Is.EqualTo(Archetype.Lourd));
+            Assert.That(Roster.Get("tessa").Archetype, Is.EqualTo(Archetype.Zoneur));
+            Assert.That(Roster.Get("liora").Archetype, Is.EqualTo(Archetype.Zoneur));
+            Assert.That(Roster.Get("mio").Archetype, Is.EqualTo(Archetype.Technique));
+            Assert.That(Roster.Get("ilan").Archetype, Is.EqualTo(Archetype.Technique));
+            Assert.That(Roster.Get("brakka").Universe, Is.EqualTo(Universe.Marees));
+            Assert.That(Roster.Get("liora").Universe, Is.EqualTo(Universe.Cloches));
+            Assert.That(Roster.Get("tessa").Universe, Is.EqualTo(Universe.Lanternes));
+            Assert.That(Roster.Get("odai").Universe, Is.EqualTo(Universe.Ambre));
         }
 
         [Test]
@@ -114,9 +114,9 @@ namespace ShonenClash.Tests
             Assert.That(boss.View.PhaseTwoReached, Is.True);
             Assert.That(m.Events, Is.Not.Null);
 
-            var goku = Roster.Get(Roster.Goku).CreateFighter(Planar.Zero);
-            goku.SetHp(10f);
-            Assert.That(goku.PhaseTwoReached, Is.False, "un perso normal n'a pas de phase 2");
+            var sora = Roster.Get(Roster.Sora).CreateFighter(Planar.Zero);
+            sora.SetHp(10f);
+            Assert.That(sora.PhaseTwoReached, Is.False, "un perso normal n'a pas de phase 2");
         }
 
         [Test]
@@ -133,8 +133,8 @@ namespace ShonenClash.Tests
             Assert.That(f.Equipped.Length, Is.EqualTo(3));
             Assert.That(f.Equipped[0].Id, Is.EqualTo("noyau_tir"));
             Assert.That(f.Equipped[2], Is.Null);
-            f.SetTechnique(2, Roster.FindTechnique("goku_t1"));
-            Assert.That(f.Equipped[2].Id, Is.EqualTo("goku_t1"));
+            f.SetTechnique(2, Roster.FindTechnique("sora_t1"));
+            Assert.That(f.Equipped[2].Id, Is.EqualTo("sora_t1"));
             Assert.That(f.Ultimate.Id, Is.EqualTo("kevin_ulti"));
         }
 
@@ -157,8 +157,8 @@ namespace ShonenClash.Tests
         [Test]
         public void Roster_ai_matches_finish_use_techniques_and_are_deterministic()
         {
-            var m1 = RunRosterMatch("goku", "vegeta", AiLevel.Normal, AiLevel.Normal, 5);
-            var m2 = RunRosterMatch("goku", "vegeta", AiLevel.Normal, AiLevel.Normal, 5);
+            var m1 = RunRosterMatch("sora", "odai", AiLevel.Normal, AiLevel.Normal, 5);
+            var m2 = RunRosterMatch("sora", "odai", AiLevel.Normal, AiLevel.Normal, 5);
             Assert.That(m1.Phase, Is.EqualTo(MatchPhase.Finished));
             Assert.That(m1.A.TechniquesUsed + m1.B.TechniquesUsed, Is.GreaterThan(0));
             Assert.That(m2.A.Hp, Is.EqualTo(m1.A.Hp));

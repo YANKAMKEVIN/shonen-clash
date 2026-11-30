@@ -65,10 +65,10 @@ namespace ShonenClash.Tests
         public void Caps_match_the_design_per_chapter()
         {
             Assert.That(LevelCaps.ForChapter(ChapterIds.Prologue), Is.EqualTo(5));
-            Assert.That(LevelCaps.ForChapter(ChapterIds.Arc1Dragonball), Is.EqualTo(12));
-            Assert.That(LevelCaps.ForChapter(ChapterIds.Arc2Naruto), Is.EqualTo(20));
-            Assert.That(LevelCaps.ForChapter(ChapterIds.Arc3Bleach), Is.EqualTo(28));
-            Assert.That(LevelCaps.ForChapter(ChapterIds.Arc4Onepiece), Is.EqualTo(36));
+            Assert.That(LevelCaps.ForChapter(ChapterIds.Arc1Ambre), Is.EqualTo(12));
+            Assert.That(LevelCaps.ForChapter(ChapterIds.Arc2Lanternes), Is.EqualTo(20));
+            Assert.That(LevelCaps.ForChapter(ChapterIds.Arc3Cloches), Is.EqualTo(28));
+            Assert.That(LevelCaps.ForChapter(ChapterIds.Arc4Marees), Is.EqualTo(36));
             Assert.That(LevelCaps.ForChapter(ChapterIds.Final), Is.EqualTo(40));
             Assert.That(LevelCaps.ForChapter("inconnu"), Is.EqualTo(5), "chapitre inconnu = plafond du prologue");
         }
@@ -94,7 +94,7 @@ namespace ShonenClash.Tests
             Assert.That(p.Level, Is.EqualTo(5));
 
             LevelUpResult r = p.AdvanceChapter();
-            Assert.That(p.Story.CurrentChapter, Is.EqualTo(ChapterIds.Arc1Dragonball));
+            Assert.That(p.Story.CurrentChapter, Is.EqualTo(ChapterIds.Arc1Ambre));
             Assert.That(p.Level, Is.EqualTo(12), "plafonné par le nouveau chapitre");
             Assert.That(r.OldLevel, Is.EqualTo(5));
             Assert.That(r.LevelsGained, Is.EqualTo(7));
@@ -123,7 +123,7 @@ namespace ShonenClash.Tests
         [Test]
         public void One_reward_can_raise_several_levels_and_give_skill_points()
         {
-            var p = InChapter(ChapterIds.Arc1Dragonball);
+            var p = InChapter(ChapterIds.Arc1Ambre);
             LevelUpResult r = p.GrantXp(XpCurve.TotalXpForLevel(9));
             Assert.That(r.OldLevel, Is.EqualTo(1));
             Assert.That(r.NewLevel, Is.EqualTo(9));
@@ -136,7 +136,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Progress_inside_a_level_is_tracked()
         {
-            var p = InChapter(ChapterIds.Arc1Dragonball);
+            var p = InChapter(ChapterIds.Arc1Ambre);
             int need = XpCurve.XpToNext(1);
             p.GrantXp(need + 7);
             Assert.That(p.Level, Is.EqualTo(2));

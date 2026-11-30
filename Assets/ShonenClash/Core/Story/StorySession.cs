@@ -370,7 +370,7 @@ namespace ShonenClash.Core.Story
             return list;
         }
 
-        /// <summary>Libellé court d'un nœud pour le bouton « Continuer » (« Combat : Goku »…).</summary>
+        /// <summary>Libellé court d'un nœud pour le bouton « Continuer » (« Combat : Sora »…).</summary>
         public static string Describe(StoryNode node)
         {
             switch (node)

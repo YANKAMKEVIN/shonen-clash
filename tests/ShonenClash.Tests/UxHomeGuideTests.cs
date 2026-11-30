@@ -28,7 +28,7 @@ namespace ShonenClash.Tests
         public void StoryInProgress_ShowsTheCurrentChapter()
         {
             Assert.That(HomeGuide.For(4, ChapterIds.Prologue, 3, false).StoryTag, Is.EqualTo("CONTINUER : PROLOGUE"));
-            HomeGuideInfo arc2 = HomeGuide.For(20, ChapterIds.Arc2Naruto, 0, false);
+            HomeGuideInfo arc2 = HomeGuide.For(20, ChapterIds.Arc2Lanternes, 0, false);
             Assert.That(arc2.StoryTag, Is.EqualTo("CONTINUER : ARC 2"));
             Assert.That(arc2.StoryFirst, Is.False);
             Assert.That(HomeGuide.For(60, ChapterIds.Final, 2, false).StoryTag, Is.EqualTo("CONTINUER : FINAL"));
@@ -55,8 +55,8 @@ namespace ShonenClash.Tests
         public void ChapterNames_FollowTheStoryOrder()
         {
             Assert.That(HomeGuide.ChapterName(ChapterIds.Prologue), Is.EqualTo("PROLOGUE"));
-            Assert.That(HomeGuide.ChapterName(ChapterIds.Arc1Dragonball), Is.EqualTo("ARC 1"));
-            Assert.That(HomeGuide.ChapterName(ChapterIds.Arc4Onepiece), Is.EqualTo("ARC 4"));
+            Assert.That(HomeGuide.ChapterName(ChapterIds.Arc1Ambre), Is.EqualTo("ARC 1"));
+            Assert.That(HomeGuide.ChapterName(ChapterIds.Arc4Marees), Is.EqualTo("ARC 4"));
             Assert.That(HomeGuide.ChapterName(ChapterIds.Final), Is.EqualTo("FINAL"));
             Assert.That(HomeGuide.ChapterName("inconnu"), Is.EqualTo("PROLOGUE"));
         }

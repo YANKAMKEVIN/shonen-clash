@@ -28,11 +28,11 @@ namespace ShonenClash.Tests
         [Test]
         public void Run_returns_a_consistent_result()
         {
-            var a = Roster.Get("goku");
-            var b = Roster.Get("vegeta");
+            var a = Roster.Get("sora");
+            var b = Roster.Get("odai");
             SimResult r = MatchSimulator.Run(a, AiLevel.Normal, b, AiLevel.Normal, SetRules.Versus, 5, 400f);
-            Assert.That(r.IdA, Is.EqualTo("goku"));
-            Assert.That(r.IdB, Is.EqualTo("vegeta"));
+            Assert.That(r.IdA, Is.EqualTo("sora"));
+            Assert.That(r.IdB, Is.EqualTo("odai"));
             Assert.That(r.TimedOut, Is.False);
             Assert.That(r.Winner, Is.AnyOf(0, 1), "un set versus a toujours un vainqueur à ces niveaux");
             Assert.That(Math.Max(r.RoundsA, r.RoundsB), Is.EqualTo(SetRules.Versus.RoundsToWin));
@@ -42,7 +42,7 @@ namespace ShonenClash.Tests
             Assert.That(r.HpB, Is.InRange(0f, b.Stats.MaxHp));
             Assert.That(r.A.Hits + r.B.Hits, Is.GreaterThan(0));
             Assert.That(r.A.Damage + r.B.Damage, Is.GreaterThan(0f));
-            Assert.That(r.WinnerId, Is.EqualTo(r.Winner == 0 ? "goku" : "vegeta"));
+            Assert.That(r.WinnerId, Is.EqualTo(r.Winner == 0 ? "sora" : "odai"));
         }
 
         [Test]
@@ -51,7 +51,7 @@ namespace ShonenClash.Tests
             int tech = 0, ult = 0, combo = 0;
             for (int s = 0; s < 6; s++)
             {
-                SimResult r = MatchSimulator.Run(Roster.Get("naruto"), AiLevel.Hard, Roster.Get("kevin"), AiLevel.Hard, SetRules.Versus, s, 400f);
+                SimResult r = MatchSimulator.Run(Roster.Get("mio"), AiLevel.Hard, Roster.Get("kevin"), AiLevel.Hard, SetRules.Versus, s, 400f);
                 tech += r.A.Techniques + r.B.Techniques;
                 ult += r.A.Ultimates + r.B.Ultimates;
                 combo = Math.Max(combo, Math.Max(r.A.MaxCombo, r.B.MaxCombo));
@@ -64,7 +64,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Run_stops_at_the_time_limit()
         {
-            SimResult r = MatchSimulator.Run(Roster.Get("kevin"), AiLevel.Normal, Roster.Get("goku"), AiLevel.Normal, SetRules.Versus, 1, 6f);
+            SimResult r = MatchSimulator.Run(Roster.Get("kevin"), AiLevel.Normal, Roster.Get("sora"), AiLevel.Normal, SetRules.Versus, 1, 6f);
             Assert.That(r.TimedOut, Is.True);
             Assert.That(r.Winner, Is.EqualTo(-1));
             Assert.That(r.Duration, Is.EqualTo(6f).Within(0.05f));
@@ -74,12 +74,12 @@ namespace ShonenClash.Tests
         public void Run_accepts_custom_sources_and_defaults_to_normal_ai()
         {
             // Sources nulles : deux IA Normal graînées par `seed`.
-            SimResult r = MatchSimulator.Run(Roster.Get("kevin"), null, Roster.Get("zoro"), null, null, 3, 400f);
+            SimResult r = MatchSimulator.Run(Roster.Get("kevin"), null, Roster.Get("ilan"), null, null, 3, 400f);
             Assert.That(r.LevelA, Is.EqualTo(AiLevel.Normal));
             Assert.That(r.Duration, Is.GreaterThan(0f));
             // SimpleAi (repli) contre ArchetypeAi.
-            SimResult mixed = MatchSimulator.Run(Roster.Get("kevin"), new SimpleAi(AiLevel.Normal, 1), Roster.Get("zoro"),
-                new ArchetypeAi(Roster.Get("zoro"), AiLevel.Hard, 2), SetRules.Story, 3, 400f);
+            SimResult mixed = MatchSimulator.Run(Roster.Get("kevin"), new SimpleAi(AiLevel.Normal, 1), Roster.Get("ilan"),
+                new ArchetypeAi(Roster.Get("ilan"), AiLevel.Hard, 2), SetRules.Story, 3, 400f);
             Assert.That(mixed.RoundsA + mixed.RoundsB, Is.GreaterThanOrEqualTo(1));
         }
 
@@ -98,7 +98,7 @@ namespace ShonenClash.Tests
         [Test]
         public void RunBatch_plays_every_pair_at_every_level()
         {
-            var three = new[] { Roster.Get("kevin"), Roster.Get("goku"), Roster.Get("gaara") };
+            var three = new[] { Roster.Get("kevin"), Roster.Get("sora"), Roster.Get("tessa") };
             BatchReport report = MatchSimulator.RunBatch(three, new[] { AiLevel.Easy, AiLevel.Hard }, 4, SetRules.Versus, 1, 400f);
             Assert.That(report.Results.Count, Is.EqualTo(3 * 4 * 2), "3 paires x 4 sets x 2 niveaux");
             Assert.That(report.Count(AiLevel.Easy), Is.EqualTo(12));
@@ -111,7 +111,7 @@ namespace ShonenClash.Tests
         [Test]
         public void RunBatch_can_include_mirror_matches()
         {
-            var two = new[] { Roster.Get("kevin"), Roster.Get("goku") };
+            var two = new[] { Roster.Get("kevin"), Roster.Get("sora") };
             var withMirror = MatchSimulator.RunBatch(two, new[] { AiLevel.Normal }, 2, SetRules.Versus, 1, 400f, includeMirror: true);
             Assert.That(withMirror.Results.Count, Is.EqualTo(3 * 2));
         }
@@ -233,10 +233,10 @@ namespace ShonenClash.Tests
         [Test]
         public void Zoneurs_fire_at_least_eight_techniques_per_round()
         {
-            foreach (var id in new[] { "gaara", "byakuya" })
+            foreach (var id in new[] { "tessa", "liora" })
             {
                 int techniques = 0, rounds = 0;
-                foreach (var vs in new[] { "kevin", "goku", "vegeta", "naruto", "zoro" })
+                foreach (var vs in new[] { "kevin", "sora", "odai", "mio", "ilan" })
                 {
                     var t = AiKit.Play(Roster.Get(id), AiLevel.Normal, Roster.Get(vs), AiLevel.Normal, 6, 1500);
                     techniques += t.Techniques;

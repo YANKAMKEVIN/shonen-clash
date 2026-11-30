@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace ShonenClash.Core
 {
     /// <summary>
-    /// Roster V1 (GDD 4.2) : 9 personnages jouables + 2 boss créés pour le jeu. Valeurs d'équilibrage initiales,
+    /// Roster : Kevin, 8 champions originaux des quatre Éclats et 2 boss, tous créés pour le jeu. Valeurs d'équilibrage initiales,
     /// à régler en playtest. Les noms de techniques sont des références de travail.
     /// Les fiches et techniques sont partagées : ne pas les modifier (utiliser <see cref="CharacterData.CreateFighter"/>
     /// et <see cref="TechniqueDef"/> clonés si le mode histoire doit les altérer).
@@ -12,14 +12,14 @@ namespace ShonenClash.Core
     public static class Roster
     {
         public const string Kevin = "kevin";
-        public const string Goku = "goku";
-        public const string Vegeta = "vegeta";
-        public const string Naruto = "naruto";
-        public const string Gaara = "gaara";
-        public const string Ichigo = "ichigo";
-        public const string Byakuya = "byakuya";
-        public const string Luffy = "luffy";
-        public const string Zoro = "zoro";
+        public const string Sora = "sora";
+        public const string Odai = "odai";
+        public const string Mio = "mio";
+        public const string Tessa = "tessa";
+        public const string Ren = "ren";
+        public const string Liora = "liora";
+        public const string Brakka = "brakka";
+        public const string Ilan = "ilan";
         public const string GardienNoyau = "gardien_noyau";
         public const string OmbreNoyau = "ombre_noyau";
 
@@ -51,7 +51,7 @@ namespace ShonenClash.Core
             return id != null && _byId.TryGetValue(id, out data);
         }
 
-        /// <summary>Technique par id (<c>goku_t1</c>, <c>noyau_tir</c>…), null si inconnue.</summary>
+        /// <summary>Technique par id (<c>sora_t1</c>, <c>noyau_tir</c>…), null si inconnue.</summary>
         public static TechniqueDef FindTechnique(string id) =>
             id != null && _techniques.TryGetValue(id, out var t) ? t : null;
 
@@ -60,10 +60,10 @@ namespace ShonenClash.Core
         {
             switch (u)
             {
-                case Universe.DragonBall: return new RgbColor(1f, 0.85f, 0.25f);
-                case Universe.Naruto: return new RgbColor(0.3f, 0.9f, 0.45f);
-                case Universe.Bleach: return new RgbColor(0.35f, 0.6f, 1f);
-                case Universe.OnePiece: return new RgbColor(1f, 0.42f, 0.2f);
+                case Universe.Ambre: return new RgbColor(1f, 0.85f, 0.25f);
+                case Universe.Lanternes: return new RgbColor(0.3f, 0.9f, 0.45f);
+                case Universe.Cloches: return new RgbColor(0.35f, 0.6f, 1f);
+                case Universe.Marees: return new RgbColor(1f, 0.42f, 0.2f);
                 default: return new RgbColor(0.62f, 0.35f, 1f);
             }
         }
@@ -228,52 +228,52 @@ namespace ShonenClash.Core
                 Ulti("kevin_ulti", "Éclat de Noyau", TechniqueKind.Rush, 0.45f, 320f, 6f, 22f, 0.5f),
                 new RgbColor(0.62f, 0.35f, 1f));   // réglages Polyvalent de base : le héros est équilibré par l'histoire (PV 1000)
 
-            var goku = Make(Goku, "Goku", Universe.DragonBall, Archetype.Rapide,
-                Projectile("goku_t1", "Kaméhaméha", 35f, 0.40f, 115f, 16f, 22f, 0.6f, 6f),
-                Rush("goku_t2", "Téléportation + coup", 30f, 0.20f, 50f, 9f, 30f, 5f, teleport: true, recovery: 0.35f),
-                Ulti("goku_ulti", "Kaméhaméha amplifié", TechniqueKind.Projectile, 0.60f, 380f, 18f, 26f, 0.9f),
+            var sora = Make(Sora, "Sora Kazane", Universe.Ambre, Archetype.Rapide,
+                Projectile("sora_t1", "Souffle ardent", 35f, 0.40f, 115f, 16f, 22f, 0.6f, 6f),
+                Rush("sora_t2", "Pas de braise", 30f, 0.20f, 50f, 9f, 30f, 5f, teleport: true, recovery: 0.35f),
+                Ulti("sora_ulti", "Tempête de braises", TechniqueKind.Projectile, 0.60f, 380f, 18f, 26f, 0.9f),
                 new RgbColor(1f, 0.85f, 0.25f), Tuned(Archetype.Rapide, 870f, 1.0475f));
 
-            var vegeta = Make(Vegeta, "Vegeta", Universe.DragonBall, Archetype.Lourd,
-                Projectile("vegeta_t1", "Big Bang Attack", 35f, 0.35f, 120f, 14f, 17f, 0.7f, 7f, knockdown: true, recovery: 0.45f),
-                Projectile("vegeta_t2", "Galick Gun", 40f, 0.45f, 120f, 16f, 24f, 0.6f, 6f, recovery: 0.45f),
-                Ulti("vegeta_ulti", "Final Flash", TechniqueKind.Projectile, 0.70f, 320f, 18f, 24f, 1.0f),
+            var odai = Make(Odai, "Maîtresse Odaï", Universe.Ambre, Archetype.Lourd,
+                Projectile("odai_t1", "Paume du sommet", 35f, 0.35f, 120f, 14f, 17f, 0.7f, 7f, knockdown: true, recovery: 0.45f),
+                Projectile("odai_t2", "Colonne d'ambre", 40f, 0.45f, 120f, 16f, 24f, 0.6f, 6f, recovery: 0.45f),
+                Ulti("odai_ulti", "Effondrement des cimes", TechniqueKind.Projectile, 0.70f, 320f, 18f, 24f, 1.0f),
                 new RgbColor(0.35f, 0.55f, 1f), Tuned(Archetype.Lourd, 1150f, 0.995f));
 
-            var naruto = Make(Naruto, "Naruto", Universe.Naruto, Archetype.Technique,
-                Zone("naruto_t1", "Multiclonage : assaut", 30f, 0.35f, 70f, 3.2f, 5f, fill: 20f),
-                Rush("naruto_t2", "Rasengan", 35f, 0.30f, 105f, 6f, 18f, 8f, pierce: 0.3f, knockdown: true),
-                Ulti("naruto_ulti", "Rasenshuriken", TechniqueKind.Projectile, 0.60f, 310f, 16f, 18f, 1.0f),
+            var mio = Make(Mio, "Mio Sumika", Universe.Lanternes, Archetype.Technique,
+                Zone("mio_t1", "Doubles d'encre : assaut", 30f, 0.35f, 70f, 3.2f, 5f, fill: 20f),
+                Rush("mio_t2", "Sceau-tourbillon", 35f, 0.30f, 105f, 6f, 18f, 8f, pierce: 0.3f, knockdown: true),
+                Ulti("mio_ulti", "Grand sceau tournoyant", TechniqueKind.Projectile, 0.60f, 310f, 16f, 18f, 1.0f),
                 new RgbColor(0.3f, 0.9f, 0.45f), Tuned(Archetype.Technique, 930f, 1.1025f));
 
-            var gaara = Make(Gaara, "Gaara", Universe.Naruto, Archetype.Zoneur,
-                Projectile("gaara_t1", "Sable offensif", 25f, 0.30f, 85f, 15f, 22f, 0.7f, 3f, fill: 20f, recovery: 0.35f),
-                Zone("gaara_t2", "Tsunami de sable", 30f, 0.50f, 110f, 4.5f, 7f, pierce: 0.3f, knockdown: true),
-                Ulti("gaara_ulti", "Funérailles du désert", TechniqueKind.Zone, 0.70f, 400f, 6f, 0f, 6f),
+            var tessa = Make(Tessa, "Tessa Kuro", Universe.Lanternes, Archetype.Zoneur,
+                Projectile("tessa_t1", "Trait d'encre", 25f, 0.30f, 85f, 15f, 22f, 0.7f, 3f, fill: 20f, recovery: 0.35f),
+                Zone("tessa_t2", "Mur de papier", 30f, 0.50f, 110f, 4.5f, 7f, pierce: 0.3f, knockdown: true),
+                Ulti("tessa_ulti", "Calligraphie finale", TechniqueKind.Zone, 0.70f, 400f, 6f, 0f, 6f),
                 new RgbColor(0.6f, 0.85f, 0.4f), Tuned(Archetype.Zoneur, 1100f, 1.1f));
 
-            var ichigo = Make(Ichigo, "Ichigo", Universe.Bleach, Archetype.Rapide,
-                Projectile("ichigo_t1", "Getsuga Tenshō", 30f, 0.30f, 100f, 14f, 24f, 0.6f, 5f, pierce: 0.2f),
-                Rush("ichigo_t2", "Shunpo + coup", 30f, 0.20f, 80f, 9f, 30f, 5f, teleport: true, recovery: 0.35f),
-                Ulti("ichigo_ulti", "Mugetsu", TechniqueKind.Rush, 0.50f, 350f, 9f, 30f, 0.5f, teleport: true),
+            var ren = Make(Ren, "Ren Akashi", Universe.Cloches, Archetype.Rapide,
+                Projectile("ren_t1", "Écho tranchant", 30f, 0.30f, 100f, 14f, 24f, 0.6f, 5f, pierce: 0.2f),
+                Rush("ren_t2", "Pas du diapason", 30f, 0.20f, 80f, 9f, 30f, 5f, teleport: true, recovery: 0.35f),
+                Ulti("ren_ulti", "Dernier carillon", TechniqueKind.Rush, 0.50f, 350f, 9f, 30f, 0.5f, teleport: true),
                 new RgbColor(0.35f, 0.6f, 1f), Tuned(Archetype.Rapide, 970f, 1.1025f));
 
-            var byakuya = Make(Byakuya, "Byakuya", Universe.Bleach, Archetype.Zoneur,
-                Projectile("byakuya_t1", "Senbonzakura", 30f, 0.35f, 90f, 16f, 14f, 0.9f, 3f, fill: 25f, recovery: 0.35f),
-                Projectile("byakuya_t2", "Kidō : Byakurai", 25f, 0.25f, 90f, 18f, 22f, 0.3f, 4f, pierce: 0.2f, active: 0.08f, recovery: 0.3f),
-                Ulti("byakuya_ulti", "Senbonzakura Kageyoshi", TechniqueKind.Zone, 0.60f, 370f, 6.5f, 0f, 6.5f),
+            var liora = Make(Liora, "Dame Liora Vey", Universe.Cloches, Archetype.Zoneur,
+                Projectile("liora_t1", "Éclats chantants", 30f, 0.35f, 90f, 16f, 14f, 0.9f, 3f, fill: 25f, recovery: 0.35f),
+                Projectile("liora_t2", "Note perçante", 25f, 0.25f, 90f, 18f, 22f, 0.3f, 4f, pierce: 0.2f, active: 0.08f, recovery: 0.3f),
+                Ulti("liora_ulti", "Chœur de verre", TechniqueKind.Zone, 0.60f, 370f, 6.5f, 0f, 6.5f),
                 new RgbColor(0.55f, 0.7f, 1f), Tuned(Archetype.Zoneur, 960f, 1.0475f));
 
-            var luffy = Make(Luffy, "Luffy", Universe.OnePiece, Archetype.Lourd,
-                Projectile("luffy_t1", "Pistol", 25f, 0.25f, 70f, 8f, 28f, 0.5f, 6f, recovery: 0.35f),
-                Zone("luffy_t2", "Gatling", 35f, 0.30f, 110f, 3f, 5f, fill: 30f),
-                Ulti("luffy_ulti", "Gear Fourth : Kong Gun", TechniqueKind.Rush, 0.55f, 350f, 7f, 22f, 0.5f),
+            var brakka = Make(Brakka, "Brakka Grand-Ancre", Universe.Marees, Archetype.Lourd,
+                Projectile("brakka_t1", "Ancre lancée", 25f, 0.25f, 70f, 8f, 28f, 0.5f, 6f, recovery: 0.35f),
+                Zone("brakka_t2", "Moulinet de chaîne", 35f, 0.30f, 110f, 3f, 5f, fill: 30f),
+                Ulti("brakka_ulti", "Abordage du colosse", TechniqueKind.Rush, 0.55f, 350f, 7f, 22f, 0.5f),
                 new RgbColor(1f, 0.42f, 0.2f), Tuned(Archetype.Lourd, 1150f, 1.1025f));
 
-            var zoro = Make(Zoro, "Zoro", Universe.OnePiece, Archetype.Technique,
-                Rush("zoro_t1", "Oni Giri", 30f, 0.25f, 100f, 7f, 24f, 6f, pierce: 0.35f, fill: 25f),
-                Zone("zoro_t2", "Tatsumaki", 35f, 0.40f, 110f, 3.5f, 8f, knockdown: true),
-                Ulti("zoro_ulti", "Asura", TechniqueKind.Rush, 0.50f, 350f, 6f, 22f, 0.5f),
+            var ilan = Make(Ilan, "Ilan Morvoile", Universe.Marees, Archetype.Technique,
+                Rush("ilan_t1", "Harpon-boussole", 30f, 0.25f, 100f, 7f, 24f, 6f, pierce: 0.35f, fill: 25f),
+                Zone("ilan_t2", "Dérive de marée", 35f, 0.40f, 110f, 3.5f, 8f, knockdown: true),
+                Ulti("ilan_ulti", "Grand courant", TechniqueKind.Rush, 0.50f, 350f, 6f, 22f, 0.5f),
                 new RgbColor(0.95f, 0.35f, 0.25f), Tuned(Archetype.Technique, 980f, 1.13f));
 
             // Boss : barre de vie en deux phases (FighterModel.PhaseTwoReached sous 50 % de PV).
@@ -304,7 +304,7 @@ namespace ShonenClash.Core
                 Ulti("ombre_noyau_ulti", "Éclipse du Noyau", TechniqueKind.Projectile, 0.65f, 350f, 18f, 24f, 1.0f),
                 new RgbColor(0.4f, 0.15f, 0.6f), ombreStats, boss: true);
 
-            _playable = new[] { kevin, goku, vegeta, naruto, gaara, ichigo, byakuya, luffy, zoro };
+            _playable = new[] { kevin, sora, odai, mio, tessa, ren, liora, brakka, ilan };
             _bosses = new[] { gardien, ombre };
             _all = new CharacterData[_playable.Length + _bosses.Length];
             Array.Copy(_playable, _all, _playable.Length);

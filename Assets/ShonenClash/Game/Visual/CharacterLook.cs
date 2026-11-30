@@ -12,7 +12,7 @@ namespace ShonenClash.Game.Visual
         /// <summary>Tous les identifiants connus, dans l'ordre du roster puis les boss.</summary>
         public static readonly string[] Ids =
         {
-            "kevin", "goku", "vegeta", "naruto", "gaara", "ichigo", "byakuya", "luffy", "zoro", "gardien_noyau", "ombre_noyau",
+            "kevin", "sora", "odai", "mio", "tessa", "ren", "liora", "brakka", "ilan", "gardien_noyau", "ombre_noyau",
         };
 
         /// <summary>Silhouette de l'identifiant demandé ; un identifiant inconnu donne un mannequin neutre.</summary>
@@ -21,14 +21,14 @@ namespace ShonenClash.Game.Visual
             switch (id)
             {
                 case "kevin": return Kevin();
-                case "goku": return Goku();
-                case "vegeta": return Vegeta();
-                case "naruto": return Naruto();
-                case "gaara": return Gaara();
-                case "ichigo": return Ichigo();
-                case "byakuya": return Byakuya();
-                case "luffy": return Luffy();
-                case "zoro": return Zoro();
+                case "sora": return Sora();
+                case "odai": return Odai();
+                case "mio": return Mio();
+                case "tessa": return Tessa();
+                case "ren": return Ren();
+                case "liora": return Liora();
+                case "brakka": return Brakka();
+                case "ilan": return Ilan();
                 case "gardien_noyau": return GardienNoyau();
                 case "ombre_noyau": return OmbreNoyau();
                 default: return new MannequinLook { Id = id ?? "default" };
@@ -63,7 +63,7 @@ namespace ShonenClash.Game.Visual
         /// </summary>
         public static class HeroForms
         {
-            // --- Buff d'aura (ki_aura) : aura dorée / violette, plus intense que l'aura d'énergie ---
+            // --- Buff d'aura (souffle_aura) : aura dorée / violette, plus intense que l'aura d'énergie ---
             public static readonly Color AuraGold = new Color(1f, 0.78f, 0.25f);
             public static readonly Color AuraViolet = new Color(0.72f, 0.38f, 1f);
             /// <summary>Intensité de l'aura pendant le buff (l'aura d'énergie plafonne vers 1).</summary>
@@ -73,7 +73,7 @@ namespace ShonenClash.Game.Visual
             public const float AuraMoteRate = 16f;
             public const float AuraFadeSeconds = 0.7f;
 
-            // --- Forme libérée (zanpakuto_liberee) : lame émissive bleue, énergie bleu spirituel, contour plus épais ---
+            // --- Forme libérée (resonance_liberee) : lame émissive bleue, énergie bleu spirituel, contour plus épais ---
             public static readonly Color SpiritBlue = new Color(0.32f, 0.62f, 1f);
             public static readonly Color SpiritIce = new Color(0.72f, 0.92f, 1f);
             /// <summary>Aura de fond en forme libérée.</summary>
@@ -114,9 +114,9 @@ namespace ShonenClash.Game.Visual
         };
 
         // Rapide : grandes pointes noires rayonnantes, tenue orange, ceinture nouée, bracelets et bottes bleus.
-        static MannequinLook Goku() => new MannequinLook
+        static MannequinLook Sora() => new MannequinLook
         {
-            Id = "goku", Height = 1.75f, Build = 1.05f, Archetype = Archetype.Rapide,
+            Id = "sora", Height = 1.75f, Build = 1.05f, Archetype = Archetype.Rapide,
             Hair = HairStyle.Wild, HairScale = 1.2f, Sleeves = SleeveStyle.None,
             Accessories = MannequinAccessory.Trim | MannequinAccessory.Sash | MannequinAccessory.Wristbands | MannequinAccessory.Boots,
             HairColor = C(0.05f, 0.05f, 0.07f), Outfit = C(1f, 0.46f, 0.05f), Pants = C(0.95f, 0.42f, 0.05f),
@@ -125,9 +125,9 @@ namespace ShonenClash.Game.Visual
 
         // Lourd : plus petit et massif, flamme de pointes très hautes, combinaison bleue, plastron blanc à épaulettes dorées,
         // gants et bottes blancs.
-        static MannequinLook Vegeta() => new MannequinLook
+        static MannequinLook Odai() => new MannequinLook
         {
-            Id = "vegeta", Height = 1.68f, Build = 1.15f, Archetype = Archetype.Lourd,
+            Id = "odai", Height = 1.68f, Build = 1.15f, Archetype = Archetype.Lourd,
             Hair = HairStyle.Flame, HairScale = 1.25f, Sleeves = SleeveStyle.Long,
             Accessories = MannequinAccessory.Gloves | MannequinAccessory.Armor | MannequinAccessory.Boots,
             HairColor = C(0.05f, 0.05f, 0.08f), Outfit = C(0.1f, 0.2f, 0.68f), Pants = C(0.1f, 0.2f, 0.68f),
@@ -136,9 +136,9 @@ namespace ShonenClash.Game.Visual
         };
 
         // Technique : pointes blondes et mèches de front, veste orange à empiècement sombre, bandeau, sandales, marques de joues.
-        static MannequinLook Naruto() => new MannequinLook
+        static MannequinLook Mio() => new MannequinLook
         {
-            Id = "naruto", Height = 1.7f, Build = 0.98f, Archetype = Archetype.Technique,
+            Id = "mio", Height = 1.7f, Build = 0.98f, Archetype = Archetype.Technique,
             Hair = HairStyle.Spiky, HairScale = 1.0f, Sleeves = SleeveStyle.Long,
             Accessories = MannequinAccessory.Headband | MannequinAccessory.Trim | MannequinAccessory.Jacket | MannequinAccessory.Sandals,
             FaceMarks = MannequinFaceMark.Whiskers,
@@ -147,9 +147,9 @@ namespace ShonenClash.Game.Visual
         };
 
         // Zoneur : cheveux roux en bataille, long manteau terre, gourde de sable dans le dos, cernes marqués.
-        static MannequinLook Gaara() => new MannequinLook
+        static MannequinLook Tessa() => new MannequinLook
         {
-            Id = "gaara", Height = 1.66f, Build = 0.9f, Archetype = Archetype.Zoneur,
+            Id = "tessa", Height = 1.66f, Build = 0.9f, Archetype = Archetype.Zoneur,
             Hair = HairStyle.Messy, HairScale = 1.1f, Sleeves = SleeveStyle.Long,
             Accessories = MannequinAccessory.GourdBack | MannequinAccessory.Trim | MannequinAccessory.LongCoat | MannequinAccessory.Sandals,
             FaceMarks = MannequinFaceMark.EyeRings,
@@ -159,9 +159,9 @@ namespace ShonenClash.Game.Visual
         };
 
         // Rapide : hérissé orange vif, tenue noire et pantalon large, grande lame dans le dos, sandales.
-        static MannequinLook Ichigo() => new MannequinLook
+        static MannequinLook Ren() => new MannequinLook
         {
-            Id = "ichigo", Height = 1.8f, Build = 1.0f, Archetype = Archetype.Rapide,
+            Id = "ren", Height = 1.8f, Build = 1.0f, Archetype = Archetype.Rapide,
             Hair = HairStyle.Shaggy, HairScale = 1.1f, Sleeves = SleeveStyle.Long,
             Accessories = MannequinAccessory.BladeBack | MannequinAccessory.Trim | MannequinAccessory.WidePants | MannequinAccessory.Sandals,
             HairColor = C(1f, 0.52f, 0.12f), Outfit = C(0.07f, 0.07f, 0.09f), Pants = C(0.06f, 0.06f, 0.08f),
@@ -169,9 +169,9 @@ namespace ShonenClash.Game.Visual
         };
 
         // Zoneur : longs cheveux noirs lisses à barrettes claires, tenue sombre et pans de manteau, écharpe claire, katana en main.
-        static MannequinLook Byakuya() => new MannequinLook
+        static MannequinLook Liora() => new MannequinLook
         {
-            Id = "byakuya", Height = 1.82f, Build = 0.9f, Archetype = Archetype.Zoneur,
+            Id = "liora", Height = 1.82f, Build = 0.9f, Archetype = Archetype.Zoneur,
             Hair = HairStyle.Long, HairScale = 1.0f, Sleeves = SleeveStyle.Long,
             Accessories = MannequinAccessory.BladeHand | MannequinAccessory.Scarf | MannequinAccessory.Trim | MannequinAccessory.WidePants
                           | MannequinAccessory.Sandals | MannequinAccessory.HairClips | MannequinAccessory.LongCoat,
@@ -180,9 +180,9 @@ namespace ShonenClash.Game.Visual
         };
 
         // Lourd : chapeau de paille sur cheveux en bataille, gilet rouge ouvert, short bleu, sandales, bras longs, cicatrice sous l'œil.
-        static MannequinLook Luffy() => new MannequinLook
+        static MannequinLook Brakka() => new MannequinLook
         {
-            Id = "luffy", Height = 1.72f, Build = 1.0f, ArmLength = 1.15f, Archetype = Archetype.Lourd,
+            Id = "brakka", Height = 1.72f, Build = 1.0f, ArmLength = 1.15f, Archetype = Archetype.Lourd,
             Hair = HairStyle.Messy, HairScale = 1.0f, Sleeves = SleeveStyle.None,
             Accessories = MannequinAccessory.StrawHat | MannequinAccessory.OpenVest | MannequinAccessory.Shorts | MannequinAccessory.Sandals,
             FaceMarks = MannequinFaceMark.Scar,
@@ -192,9 +192,9 @@ namespace ShonenClash.Game.Visual
         };
 
         // Technique : cheveux verts très courts, gilet sombre ouvert, ceinture verte et trois lames à la hanche, brassard, bottes.
-        static MannequinLook Zoro() => new MannequinLook
+        static MannequinLook Ilan() => new MannequinLook
         {
-            Id = "zoro", Height = 1.82f, Build = 1.12f, Archetype = Archetype.Technique,
+            Id = "ilan", Height = 1.82f, Build = 1.12f, Archetype = Archetype.Technique,
             Hair = HairStyle.Crop, HairScale = 1.0f, Sleeves = SleeveStyle.None,
             Accessories = MannequinAccessory.TripleBlades | MannequinAccessory.OpenVest | MannequinAccessory.Boots | MannequinAccessory.Armband,
             HairColor = C(0.25f, 0.68f, 0.28f), Outfit = C(0.14f, 0.28f, 0.2f), Pants = C(0.1f, 0.1f, 0.12f),

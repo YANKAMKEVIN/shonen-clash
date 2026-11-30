@@ -17,8 +17,8 @@ namespace ShonenClash.Tests
 
         static readonly string[] PlanSkillIds =
         {
-            "noyau_tir", "noyau_frappe", "esquive", "ki_teleport", "ki_aura", "ninja_clones", "ninja_substitution",
-            "zanpakuto_liberee", "haki_garde", "fruit_capacite", "noyau_forme_finale",
+            "noyau_tir", "noyau_frappe", "esquive", "souffle_eclair", "souffle_aura", "encre_doubles", "encre_substitution",
+            "resonance_liberee", "maree_garde", "maree_courant", "noyau_forme_finale",
             "pv_plus_1", "pv_plus_2", "pv_plus_3", "energie_plus_1", "energie_plus_2", "energie_plus_3",
             "degats_plus_1", "degats_plus_2", "degats_plus_3",
         };
@@ -144,18 +144,18 @@ namespace ShonenClash.Tests
         {
             var p = Profile(ChapterIds.Prologue, 5);
             p.GrantXp(XpCurve.TotalXpForLevel(30));
-            Assert.That(p.TryUnlockSkill("ki_aura"), Is.EqualTo(SkillUnlockStatus.ArcNotReached), "le niveau seul ne suffit pas");
+            Assert.That(p.TryUnlockSkill("souffle_aura"), Is.EqualTo(SkillUnlockStatus.ArcNotReached), "le niveau seul ne suffit pas");
             p.AdvanceChapter();
-            Assert.That(p.TryUnlockSkill("ki_aura"), Is.EqualTo(SkillUnlockStatus.Ok));
+            Assert.That(p.TryUnlockSkill("souffle_aura"), Is.EqualTo(SkillUnlockStatus.Ok));
         }
 
         [Test]
         public void Unlock_requires_prerequisites()
         {
-            var p = Profile(ChapterIds.Arc2Naruto, 20);
-            Assert.That(p.TryUnlockSkill("ki_teleport"), Is.EqualTo(SkillUnlockStatus.PrerequisiteMissing));
+            var p = Profile(ChapterIds.Arc2Lanternes, 20);
+            Assert.That(p.TryUnlockSkill("souffle_eclair"), Is.EqualTo(SkillUnlockStatus.PrerequisiteMissing));
             Assert.That(p.TryUnlockSkill("esquive"), Is.EqualTo(SkillUnlockStatus.Ok));
-            Assert.That(p.TryUnlockSkill("ki_teleport"), Is.EqualTo(SkillUnlockStatus.Ok));
+            Assert.That(p.TryUnlockSkill("souffle_eclair"), Is.EqualTo(SkillUnlockStatus.Ok));
             Assert.That(p.TryUnlockSkill("pv_plus_2"), Is.EqualTo(SkillUnlockStatus.PrerequisiteMissing));
             Assert.That(p.TryUnlockSkill("pv_plus_1"), Is.EqualTo(SkillUnlockStatus.Ok));
             Assert.That(p.TryUnlockSkill("pv_plus_2"), Is.EqualTo(SkillUnlockStatus.Ok));
@@ -166,7 +166,7 @@ namespace ShonenClash.Tests
         {
             var p = Profile(ChapterIds.Final, 40);
             Assert.That(p.TryUnlockSkill("noyau_forme_finale"), Is.EqualTo(SkillUnlockStatus.PrerequisiteMissing));
-            foreach (string id in new[] { "noyau_frappe", "esquive", "ki_aura", "ninja_clones", "zanpakuto_liberee", "haki_garde" })
+            foreach (string id in new[] { "noyau_frappe", "esquive", "souffle_aura", "encre_doubles", "resonance_liberee", "maree_garde" })
                 Assert.That(p.TryUnlockSkill(id), Is.EqualTo(SkillUnlockStatus.Ok), id);
             Assert.That(p.TryUnlockSkill("noyau_forme_finale"), Is.EqualTo(SkillUnlockStatus.Ok));
         }
@@ -188,14 +188,14 @@ namespace ShonenClash.Tests
             foreach (SkillNode n in SkillTree.GetAvailable(p)) ids.Add(n.Id);
             Assert.That(ids, Is.EquivalentTo(new[] { "noyau_frappe", "esquive", "pv_plus_1", "energie_plus_1" }));
 
-            p.Story.CurrentChapter = ChapterIds.Arc1Dragonball;
+            p.Story.CurrentChapter = ChapterIds.Arc1Ambre;
             ids.Clear();
             foreach (SkillNode n in SkillTree.GetAvailable(p)) ids.Add(n.Id);
-            Assert.That(ids, Does.Contain("ki_aura"));
+            Assert.That(ids, Does.Contain("souffle_aura"));
             Assert.That(ids, Does.Not.Contain("energie_plus_2"), "energie_plus_1 manque");
             Assert.That(ids, Does.Contain("degats_plus_1"));
-            Assert.That(ids, Does.Not.Contain("ki_teleport"), "esquive manque");
-            Assert.That(ids, Does.Not.Contain("ninja_clones"), "arc 2 pas atteint");
+            Assert.That(ids, Does.Not.Contain("souffle_eclair"), "esquive manque");
+            Assert.That(ids, Does.Not.Contain("encre_doubles"), "arc 2 pas atteint");
             Assert.That(ids, Does.Not.Contain("noyau_tir"), "déjà débloquée");
         }
 
@@ -246,21 +246,21 @@ namespace ShonenClash.Tests
         [Test]
         public void Third_slot_is_locked_until_the_ninja_arc()
         {
-            var p = Profile(ChapterIds.Arc1Dragonball, 12);
+            var p = Profile(ChapterIds.Arc1Ambre, 12);
             Assert.That(p.IsSlotUnlocked(0), Is.True);
             Assert.That(p.IsSlotUnlocked(1), Is.True);
             Assert.That(p.IsSlotUnlocked(2), Is.False);
             p.TryUnlockSkill("noyau_frappe");
             p.TryUnlockSkill("esquive");
-            p.TryUnlockSkill("ki_aura");
-            Assert.That(p.EquipTechnique(2, "ki_aura"), Is.EqualTo(EquipResult.SlotLocked));
+            p.TryUnlockSkill("souffle_aura");
+            Assert.That(p.EquipTechnique(2, "souffle_aura"), Is.EqualTo(EquipResult.SlotLocked));
             Assert.That(p.GetEquippedTechnique(2), Is.Null);
 
             p.GrantXp(XpCurve.TotalXpForLevel(15));
             p.AdvanceChapter();
             Assert.That(p.IsSlotUnlocked(2), Is.True);
-            Assert.That(p.EquipTechnique(2, "ki_aura"), Is.EqualTo(EquipResult.Ok));
-            Assert.That(p.GetEquippedTechnique(2), Is.EqualTo("ki_aura"));
+            Assert.That(p.EquipTechnique(2, "souffle_aura"), Is.EqualTo(EquipResult.Ok));
+            Assert.That(p.GetEquippedTechnique(2), Is.EqualTo("souffle_aura"));
         }
 
         // ---------- Compétences offertes par l'histoire ----------
@@ -270,18 +270,18 @@ namespace ShonenClash.Tests
         {
             var p = PlayerProfile.CreateNew();
             Assert.That(p.SkillPointsAvailable, Is.EqualTo(0));
-            Assert.That(p.GrantSkill("ki_teleport"), Is.True, "arc 1 pas atteint, prérequis esquive absent, 0 point");
-            Assert.That(p.IsSkillUnlocked("ki_teleport"), Is.True);
+            Assert.That(p.GrantSkill("souffle_eclair"), Is.True, "arc 1 pas atteint, prérequis esquive absent, 0 point");
+            Assert.That(p.IsSkillUnlocked("souffle_eclair"), Is.True);
             Assert.That(p.SkillPointsSpent, Is.EqualTo(0));
             Assert.That(p.SkillPointsAvailable, Is.EqualTo(0));
-            Assert.That(p.GrantedSkills, Does.Contain("ki_teleport"));
+            Assert.That(p.GrantedSkills, Does.Contain("souffle_eclair"));
         }
 
         [Test]
         public void Granted_skill_leaves_earned_points_available_for_purchases()
         {
             var p = Profile(ChapterIds.Prologue, 5);
-            p.GrantSkill("ki_teleport");
+            p.GrantSkill("souffle_eclair");
             Assert.That(p.SkillPointsAvailable, Is.EqualTo(4));
             Assert.That(p.TryUnlockSkill("esquive"), Is.EqualTo(SkillUnlockStatus.Ok));
             Assert.That(p.SkillPointsAvailable, Is.EqualTo(3));
@@ -290,20 +290,20 @@ namespace ShonenClash.Tests
         [Test]
         public void Granted_skill_satisfies_prerequisites_of_other_skills()
         {
-            var p = Profile(ChapterIds.Arc1Dragonball, 12);
+            var p = Profile(ChapterIds.Arc1Ambre, 12);
             p.GrantSkill("esquive");
-            Assert.That(p.TryUnlockSkill("ki_teleport"), Is.EqualTo(SkillUnlockStatus.Ok));
+            Assert.That(p.TryUnlockSkill("souffle_eclair"), Is.EqualTo(SkillUnlockStatus.Ok));
         }
 
         [Test]
         public void Granting_twice_or_an_unknown_skill_changes_nothing()
         {
             var p = PlayerProfile.CreateNew();
-            Assert.That(p.GrantSkill("ki_aura"), Is.True);
-            Assert.That(p.GrantSkill("ki_aura"), Is.False);
+            Assert.That(p.GrantSkill("souffle_aura"), Is.True);
+            Assert.That(p.GrantSkill("souffle_aura"), Is.False);
             Assert.That(p.GrantSkill("magie_noire"), Is.False);
             Assert.That(p.GrantSkill(null), Is.False);
-            Assert.That(p.UnlockedSkills, Is.EqualTo(new[] { "noyau_tir", "ki_aura" }));
+            Assert.That(p.UnlockedSkills, Is.EqualTo(new[] { "noyau_tir", "souffle_aura" }));
         }
 
         [Test]
@@ -321,8 +321,8 @@ namespace ShonenClash.Tests
         public void Granted_technique_equips_itself_and_stat_skill_applies()
         {
             var p = PlayerProfile.CreateNew();
-            p.GrantSkill("ki_teleport");
-            Assert.That(p.GetEquippedTechnique(1), Is.EqualTo("ki_teleport"));
+            p.GrantSkill("souffle_eclair");
+            Assert.That(p.GetEquippedTechnique(1), Is.EqualTo("souffle_eclair"));
             p.GrantSkill("pv_plus_1");
             Assert.That(p.ComputeModifiers().HpMultiplier, Is.EqualTo(1.08f).Within(1e-5f));
         }
@@ -330,11 +330,11 @@ namespace ShonenClash.Tests
         [Test]
         public void Equip_validates_slot_and_skill()
         {
-            var p = Profile(ChapterIds.Arc2Naruto, 20);
+            var p = Profile(ChapterIds.Arc2Lanternes, 20);
             p.TryUnlockSkill("esquive");
             Assert.That(p.EquipTechnique(-1, "noyau_tir"), Is.EqualTo(EquipResult.InvalidSlot));
             Assert.That(p.EquipTechnique(3, "noyau_tir"), Is.EqualTo(EquipResult.InvalidSlot));
-            Assert.That(p.EquipTechnique(1, "ki_aura"), Is.EqualTo(EquipResult.SkillNotUnlocked));
+            Assert.That(p.EquipTechnique(1, "souffle_aura"), Is.EqualTo(EquipResult.SkillNotUnlocked));
             Assert.That(p.EquipTechnique(1, "esquive"), Is.EqualTo(EquipResult.NotATechnique));
             Assert.That(p.EquipTechnique(1, "pv_plus_1"), Is.EqualTo(EquipResult.SkillNotUnlocked));
             Assert.That(p.EquipTechnique(1, null), Is.EqualTo(EquipResult.SkillNotUnlocked));
@@ -343,7 +343,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Equipping_a_technique_already_equipped_swaps_slots()
         {
-            var p = Profile(ChapterIds.Arc2Naruto, 20);
+            var p = Profile(ChapterIds.Arc2Lanternes, 20);
             p.TryUnlockSkill("noyau_frappe");
             Assert.That(p.EquippedTechniques[0], Is.EqualTo("noyau_tir"));
             Assert.That(p.EquippedTechniques[1], Is.EqualTo("noyau_frappe"));

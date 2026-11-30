@@ -3,8 +3,8 @@ using System.Collections.Generic;
 
 namespace ShonenClash.Core.Progression
 {
-    /// <summary>Branche de l'arbre de compétences (GDD 2.2 : ki, ninjutsu, zanpakutō, haki).</summary>
-    public enum SkillBranch { Noyau, Ki, Ninjutsu, Zanpakuto, Haki, Forme, Stats }
+    /// <summary>Branche de l'arbre de compétences (Souffle, Encre, Résonance, Marée : une branche par Éclat).</summary>
+    public enum SkillBranch { Noyau, Souffle, Encre, Resonance, Maree, Forme, Stats }
 
     /// <summary>Résultat d'une demande de déblocage (ou d'une évaluation de déblocage).</summary>
     public enum SkillUnlockStatus
@@ -101,43 +101,43 @@ namespace ShonenClash.Core.Progression
                 new SkillNode("esquive", "Esquive", "Un pas de côté rapide pour éviter une attaque au dernier moment.",
                     SkillBranch.Noyau, ChapterIds.Prologue, none, 1, false),
 
-                // Arc 1 : ki.
-                new SkillNode("ki_teleport", "Téléportation ki", "Disparais dans un éclair et réapparais derrière ton adversaire.",
-                    SkillBranch.Ki, ChapterIds.Arc1Dragonball, new[] { "esquive" }, 2, true),
-                new SkillNode("ki_aura", "Aura de ki", "Concentre ton ki : dégâts et vitesse augmentés pendant un court instant.",
-                    SkillBranch.Ki, ChapterIds.Arc1Dragonball, new[] { "noyau_tir" }, 2, true),
+                // Arc 1 : le Souffle (Cimes d'Ambre).
+                new SkillNode("souffle_eclair", "Éclair de Souffle", "Disparais dans un souffle de braises et réapparais derrière ton adversaire.",
+                    SkillBranch.Souffle, ChapterIds.Arc1Ambre, new[] { "esquive" }, 2, true),
+                new SkillNode("souffle_aura", "Aura de Souffle", "Concentre ton Souffle : dégâts et vitesse augmentés pendant un court instant.",
+                    SkillBranch.Souffle, ChapterIds.Arc1Ambre, new[] { "noyau_tir" }, 2, true),
 
-                // Arc 2 : ninjutsu.
-                new SkillNode("ninja_clones", "Clones de l'ombre", "Crée des clones qui attaquent en même temps que toi.",
-                    SkillBranch.Ninjutsu, ChapterIds.Arc2Naruto, new[] { "noyau_frappe" }, 2, true),
-                new SkillNode("ninja_substitution", "Substitution améliorée", "Remplace-toi par une bûche en pleine attaque, puis contre-attaque.",
-                    SkillBranch.Ninjutsu, ChapterIds.Arc2Naruto, new[] { "esquive" }, 2, false),
+                // Arc 2 : l'Encre (Val des Lanternes).
+                new SkillNode("encre_doubles", "Doubles d'encre", "Trace des doubles d'encre qui attaquent en même temps que toi.",
+                    SkillBranch.Encre, ChapterIds.Arc2Lanternes, new[] { "noyau_frappe" }, 2, true),
+                new SkillNode("encre_substitution", "Substitution améliorée", "Laisse une silhouette d'encre à ta place en pleine attaque, puis contre-attaque.",
+                    SkillBranch.Encre, ChapterIds.Arc2Lanternes, new[] { "esquive" }, 2, false),
 
-                // Arc 3 : zanpakutō.
-                new SkillNode("zanpakuto_liberee", "Lame libérée", "Libère ta lame : une forme temporaire plus rapide et plus dévastatrice.",
-                    SkillBranch.Zanpakuto, ChapterIds.Arc3Bleach, new[] { "noyau_frappe" }, 3, true),
+                // Arc 3 : la Résonance (Cité des Cloches).
+                new SkillNode("resonance_liberee", "Lame accordée", "Accorde ta lame à ton âme : une forme temporaire plus rapide et plus dévastatrice.",
+                    SkillBranch.Resonance, ChapterIds.Arc3Cloches, new[] { "noyau_frappe" }, 3, true),
 
-                // Arc 4 : haki et fruit du démon.
-                new SkillNode("haki_garde", "Haki de garde", "Ta garde parfaite devient plus généreuse et repousse l'adversaire.",
-                    SkillBranch.Haki, ChapterIds.Arc4Onepiece, new[] { "esquive" }, 3, false),
-                new SkillNode("fruit_capacite", "Capacité du fruit", "Une capacité unique, née d'un fruit du démon, qui déforme le combat.",
-                    SkillBranch.Haki, ChapterIds.Arc4Onepiece, new[] { "haki_garde" }, 3, true),
+                // Arc 4 : la Marée (Archipel des Marées).
+                new SkillNode("maree_garde", "Garde de marée", "Ta garde parfaite devient plus généreuse et repousse l'adversaire comme une vague.",
+                    SkillBranch.Maree, ChapterIds.Arc4Marees, new[] { "esquive" }, 3, false),
+                new SkillNode("maree_courant", "Grand courant", "Ta volonté soulève un courant qui déforme le combat autour de toi.",
+                    SkillBranch.Maree, ChapterIds.Arc4Marees, new[] { "maree_garde" }, 3, true),
 
                 // Final : forme finale.
                 new SkillNode("noyau_forme_finale", "Forme finale du Noyau", "Le Noyau s'éveille pleinement : passif puissant et ultime étendu.",
-                    SkillBranch.Forme, ChapterIds.Final, new[] { "ki_aura", "ninja_clones", "zanpakuto_liberee", "haki_garde" }, 4, false),
+                    SkillBranch.Forme, ChapterIds.Final, new[] { "souffle_aura", "encre_doubles", "resonance_liberee", "maree_garde" }, 4, false),
 
                 // Stats (3 paliers chacune, chaque palier exige le précédent).
                 new SkillNode("pv_plus_1", "Vitalité I", "PV maximum +8 %.", SkillBranch.Stats, ChapterIds.Prologue, none, 1, false, hpPercent: 8),
-                new SkillNode("pv_plus_2", "Vitalité II", "PV maximum +8 %.", SkillBranch.Stats, ChapterIds.Arc2Naruto, new[] { "pv_plus_1" }, 1, false, hpPercent: 8),
-                new SkillNode("pv_plus_3", "Vitalité III", "PV maximum +10 %.", SkillBranch.Stats, ChapterIds.Arc4Onepiece, new[] { "pv_plus_2" }, 2, false, hpPercent: 10),
+                new SkillNode("pv_plus_2", "Vitalité II", "PV maximum +8 %.", SkillBranch.Stats, ChapterIds.Arc2Lanternes, new[] { "pv_plus_1" }, 1, false, hpPercent: 8),
+                new SkillNode("pv_plus_3", "Vitalité III", "PV maximum +10 %.", SkillBranch.Stats, ChapterIds.Arc4Marees, new[] { "pv_plus_2" }, 2, false, hpPercent: 10),
 
                 new SkillNode("energie_plus_1", "Réserve d'énergie I", "Énergie maximum +10 %.", SkillBranch.Stats, ChapterIds.Prologue, none, 1, false, energyPercent: 10),
-                new SkillNode("energie_plus_2", "Réserve d'énergie II", "Énergie maximum +10 %.", SkillBranch.Stats, ChapterIds.Arc1Dragonball, new[] { "energie_plus_1" }, 1, false, energyPercent: 10),
-                new SkillNode("energie_plus_3", "Réserve d'énergie III", "Énergie maximum +15 %.", SkillBranch.Stats, ChapterIds.Arc3Bleach, new[] { "energie_plus_2" }, 2, false, energyPercent: 15),
+                new SkillNode("energie_plus_2", "Réserve d'énergie II", "Énergie maximum +10 %.", SkillBranch.Stats, ChapterIds.Arc1Ambre, new[] { "energie_plus_1" }, 1, false, energyPercent: 10),
+                new SkillNode("energie_plus_3", "Réserve d'énergie III", "Énergie maximum +15 %.", SkillBranch.Stats, ChapterIds.Arc3Cloches, new[] { "energie_plus_2" }, 2, false, energyPercent: 15),
 
-                new SkillNode("degats_plus_1", "Puissance I", "Dégâts infligés +5 %.", SkillBranch.Stats, ChapterIds.Arc1Dragonball, none, 1, false, damagePercent: 5),
-                new SkillNode("degats_plus_2", "Puissance II", "Dégâts infligés +5 %.", SkillBranch.Stats, ChapterIds.Arc3Bleach, new[] { "degats_plus_1" }, 1, false, damagePercent: 5),
+                new SkillNode("degats_plus_1", "Puissance I", "Dégâts infligés +5 %.", SkillBranch.Stats, ChapterIds.Arc1Ambre, none, 1, false, damagePercent: 5),
+                new SkillNode("degats_plus_2", "Puissance II", "Dégâts infligés +5 %.", SkillBranch.Stats, ChapterIds.Arc3Cloches, new[] { "degats_plus_1" }, 1, false, damagePercent: 5),
                 new SkillNode("degats_plus_3", "Puissance III", "Dégâts infligés +8 %.", SkillBranch.Stats, ChapterIds.Final, new[] { "degats_plus_2" }, 2, false, damagePercent: 8),
             };
 

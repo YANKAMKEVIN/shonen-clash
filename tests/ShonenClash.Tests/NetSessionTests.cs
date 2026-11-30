@@ -41,11 +41,11 @@ namespace ShonenClash.Tests
             var hostStates = new List<SessionState>();
             rig.Host.StateChanged += hostStates.Add;
 
-            rig.Host.SelectCharacter("goku");
-            rig.Client.SelectCharacter("naruto");
+            rig.Host.SelectCharacter("sora");
+            rig.Client.SelectCharacter("mio");
             rig.Step(10);
-            Assert.That(rig.Host.RemoteCharacter, Is.EqualTo("naruto"));
-            Assert.That(rig.Client.RemoteCharacter, Is.EqualTo("goku"));
+            Assert.That(rig.Host.RemoteCharacter, Is.EqualTo("mio"));
+            Assert.That(rig.Client.RemoteCharacter, Is.EqualTo("sora"));
             Assert.That(rig.Client.SetReady(true), Is.True);
             rig.Step(10);
             Assert.That(rig.Host.RemoteReady, Is.True);
@@ -70,14 +70,14 @@ namespace ShonenClash.Tests
         {
             var rig = new NetRig();
             Assert.That(rig.Connect(), Is.True);
-            rig.Host.SelectCharacter("goku");
-            rig.Client.SelectCharacter("naruto");
+            rig.Host.SelectCharacter("sora");
+            rig.Client.SelectCharacter("mio");
             rig.Client.SetReady(true);
             rig.Step(5);
             Assert.That(rig.Host.RemoteReady, Is.True);
-            rig.Client.SelectCharacter("gaara");
+            rig.Client.SelectCharacter("tessa");
             rig.Step(5);
-            Assert.That(rig.Host.RemoteCharacter, Is.EqualTo("gaara"));
+            Assert.That(rig.Host.RemoteCharacter, Is.EqualTo("tessa"));
             Assert.That(rig.Host.RemoteReady, Is.False);
             rig.Host.SetReady(true);
             rig.Step(5);
@@ -89,11 +89,11 @@ namespace ShonenClash.Tests
         {
             var rig = new NetRig();
             rig.Host.Open();
-            Assert.That(rig.Host.SelectCharacter("vegeta"), Is.True);
+            Assert.That(rig.Host.SelectCharacter("odai"), Is.True);
             Assert.That(rig.Host.SetReady(true), Is.False, "pas prêt sans adversaire");
             rig.Client.Connect(rig.HostChannel.LocalAddress);
             rig.Step(10);
-            Assert.That(rig.Client.RemoteCharacter, Is.EqualTo("vegeta"));
+            Assert.That(rig.Client.RemoteCharacter, Is.EqualTo("odai"));
         }
 
         [Test]
@@ -308,7 +308,7 @@ namespace ShonenClash.Tests
             Assert.That(rig.Host.State, Is.EqualTo(SessionState.Lobby));
             Assert.That(rig.StepUntil(() => rig.Client.State == SessionState.Lobby, 2f), Is.True);
             Assert.That(rig.Host.LocalReady || rig.Host.RemoteReady || rig.Client.LocalReady, Is.False, "prêts remis à zéro");
-            Assert.That(rig.Client.LocalCharacter, Is.EqualTo("naruto"), "persos conservés");
+            Assert.That(rig.Client.LocalCharacter, Is.EqualTo("mio"), "persos conservés");
 
             uint firstMatchLast = rig.Client.LatestState.Tick;
             rig.Host.SetReady(true);

@@ -4,7 +4,7 @@ namespace ShonenClash.Core.Story
     /// Univers d'un chapitre. Miroir local de l'enum <c>Universe</c> du plan P1-P4 (les noms sont identiques) :
     /// le mode histoire ne dépend ainsi pas de l'ordre de fusion des branches.
     /// </summary>
-    public enum StoryUniverse { Original, DragonBall, Naruto, Bleach, OnePiece }
+    public enum StoryUniverse { Original, Ambre, Lanternes, Cloches, Marees }
 
     /// <summary>Émotion affichée sur le portrait d'un locuteur.</summary>
     public enum DialogueEmotion { Neutral, Anger, Joy, Surprise, Determination, Pain }

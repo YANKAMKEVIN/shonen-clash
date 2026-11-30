@@ -9,7 +9,7 @@ namespace ShonenClash.Core.Story
         public string Id { get; }
         public string Title { get; }
         public StoryUniverse Universe { get; }
-        /// <summary>Identifiant d'arène par défaut (<c>noyau</c>, <c>terres_ki</c>, ...).</summary>
+        /// <summary>Identifiant d'arène par défaut (<c>noyau</c>, <c>cimes_ambre</c>, ...).</summary>
         public string ArenaId { get; }
         /// <summary>Niveau maximal du héros dans ce chapitre (GDD 5.2 : le niveau plafonne par chapitre).</summary>
         public int LevelCap { get; }
@@ -97,7 +97,7 @@ namespace ShonenClash.Core.Story
 
         public override StoryNodeKind Kind => StoryNodeKind.Battle;
 
-        /// <summary>Id du personnage de roster qui sert de modèle (<c>goku</c>, <c>gardien_noyau</c>, ...).</summary>
+        /// <summary>Id du personnage de roster qui sert de modèle (<c>sora</c>, <c>gardien_noyau</c>, ...).</summary>
         public string OpponentId { get; }
         /// <summary>Nom affiché ; différent de l'id pour les soldats et les échos.</summary>
         public string OpponentName { get; }
@@ -120,7 +120,7 @@ namespace ShonenClash.Core.Story
         public string Phase2Banner { get; internal set; } = "";
         /// <summary>
         /// Boss uniquement : emplacement (0 à 2) de la technique du roster qui joue l'attaque signature en phase 2
-        /// (Gardien : 1 = « Onde du Noyau » ; Vegeta : 0 = sa technique 1, lancée plus souvent). -1 hors boss.
+        /// (Gardien : 1 = « Onde du Noyau » ; Odai : 0 = sa technique 1, lancée plus souvent). -1 hors boss.
         /// </summary>
         public int Phase2SignatureSlot { get; internal set; } = -1;
         /// <summary>Boss uniquement : conseils affichés en phase 2.</summary>

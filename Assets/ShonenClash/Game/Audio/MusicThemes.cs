@@ -4,7 +4,7 @@ namespace ShonenClash.Game.Audio
 {
     /// <summary>
     /// Les thèmes musicaux du jeu, écrits comme une partition : un seul leitmotif (celui de Kevin Hoshino, voir <see cref="MusicScore"/>)
-    /// décliné dans chaque morceau. Les ids des arènes sont ceux d'<c>ArenaTheme</c> (noyau, terres_ki, foret_ninja, soul_society, pont_navire),
+    /// décliné dans chaque morceau. Les ids des arènes sont ceux d'<c>ArenaTheme</c> (noyau, cimes_ambre, val_lanternes, cite_cloches, archipel_marees),
     /// donc <c>MusicDirector.Play(arenaId)</c> suffit. Pur C# (aucun appel Unity) : exécutable sur un thread de fond.
     /// <para>
     /// Forme des boucles de 8 mesures : A (mesures 1–2) · A' (3–4) · B (5–6, contre-chant, filtre qui s'ouvre) · A (7–8).
@@ -18,10 +18,10 @@ namespace ShonenClash.Game.Audio
     {
         public const string Menu = "menu";
         public const string Noyau = "noyau";
-        public const string TerresKi = "terres_ki";
-        public const string ForetNinja = "foret_ninja";
-        public const string SoulSociety = "soul_society";
-        public const string PontNavire = "pont_navire";
+        public const string CimesAmbre = "cimes_ambre";
+        public const string ValLanternes = "val_lanternes";
+        public const string CiteCloches = "cite_cloches";
+        public const string ArchipelMarees = "archipel_marees";
         public const string Final = "final";
         public const string Victory = "victoire";
         public const string Defeat = "defaite";
@@ -29,7 +29,7 @@ namespace ShonenClash.Game.Audio
         /// <summary>Tous les ids de thèmes, dans l'ordre d'écoute conseillé.</summary>
         public static readonly string[] Ids =
         {
-            Menu, Noyau, TerresKi, ForetNinja, SoulSociety, PontNavire, Final, Victory, Defeat
+            Menu, Noyau, CimesAmbre, ValLanternes, CiteCloches, ArchipelMarees, Final, Victory, Defeat
         };
 
         /// <summary>Vrai si l'id correspond à un thème connu.</summary>
@@ -50,10 +50,10 @@ namespace ShonenClash.Game.Audio
             {
                 case Menu: return BuildMenu();
                 case Noyau: return BuildNoyau();
-                case TerresKi: return BuildTerresKi();
-                case ForetNinja: return BuildForetNinja();
-                case SoulSociety: return BuildSoulSociety();
-                case PontNavire: return BuildPontNavire();
+                case CimesAmbre: return BuildTerresKi();
+                case ValLanternes: return BuildForetNinja();
+                case CiteCloches: return BuildSoulSociety();
+                case ArchipelMarees: return BuildPontNavire();
                 case Final: return BuildFinal();
                 case Victory: return BuildVictory();
                 case Defeat: return BuildDefeat();
@@ -259,7 +259,7 @@ namespace ShonenClash.Game.Audio
             };
         }
 
-        // ------------------------------------------------------------------ terres_ki : mi majeur, énergique, taiko, 140 BPM
+        // ------------------------------------------------------------------ cimes_ambre : mi majeur, énergique, taiko, 140 BPM
 
         private static MusicMotif BuildTerresKi()
         {
@@ -267,7 +267,7 @@ namespace ShonenClash.Game.Audio
             JingleNote[] lead = MusicScore.Join(N(MusicScore.LeitmotifHook, sc), N(NtTerresAnswer, sc, 8f), N(NtTerresB, sc, 16f), N(MusicScore.LeitmotifHook, sc, 24f));
             return new MusicMotif
             {
-                Id = TerresKi, Bpm = 140f, Bars = 8, KeyRoot = 64, Scale = sc,
+                Id = CimesAmbre, Bpm = 140f, Bars = 8, KeyRoot = 64, Scale = sc,
                 // I · vi · IV · V  |  vi · IV · I · V
                 Chords = new[]
                 {
@@ -326,14 +326,14 @@ namespace ShonenClash.Game.Audio
             };
         }
 
-        // ------------------------------------------------------------------ foret_ninja : la mineur, flûte, percussions bois, 108 BPM
+        // ------------------------------------------------------------------ val_lanternes : la mineur, flûte, percussions bois, 108 BPM
 
         private static MusicMotif BuildForetNinja()
         {
             int[] sc = MusicScales.NaturalMinor;
             return new MusicMotif
             {
-                Id = ForetNinja, Bpm = 108f, Bars = 8, KeyRoot = 57, Scale = sc, DrumTrimDb = 3.5f,
+                Id = ValLanternes, Bpm = 108f, Bars = 8, KeyRoot = 57, Scale = sc, DrumTrimDb = 3.5f,
                 // i · VI · III · i  |  iv · V7 · i · VI
                 Chords = new[]
                 {
@@ -389,14 +389,14 @@ namespace ShonenClash.Game.Audio
             };
         }
 
-        // ------------------------------------------------------------------ soul_society : ré mineur, lent et solennel, cloches, 98 BPM
+        // ------------------------------------------------------------------ cite_cloches : ré mineur, lent et solennel, cloches, 98 BPM
 
         private static MusicMotif BuildSoulSociety()
         {
             int[] sc = MusicScales.NaturalMinor;
             return new MusicMotif
             {
-                Id = SoulSociety, Bpm = 98f, Bars = 8, KeyRoot = 62, Scale = sc,
+                Id = CiteCloches, Bpm = 98f, Bars = 8, KeyRoot = 62, Scale = sc,
                 // i · VI · iv · i  |  VI · v · i · VI
                 Chords = new[]
                 {
@@ -448,14 +448,14 @@ namespace ShonenClash.Game.Audio
             };
         }
 
-        // ------------------------------------------------------------------ pont_navire : sol majeur, accordéon, swing, 120 BPM
+        // ------------------------------------------------------------------ archipel_marees : sol majeur, accordéon, swing, 120 BPM
 
         private static MusicMotif BuildPontNavire()
         {
             int[] sc = MusicScales.Major;
             return new MusicMotif
             {
-                Id = PontNavire, Bpm = 120f, Bars = 8, KeyRoot = 67, Scale = sc, Swing = 0.18f, DrumTrimDb = 3.5f, PadTrimDb = 6f,
+                Id = ArchipelMarees, Bpm = 120f, Bars = 8, KeyRoot = 67, Scale = sc, Swing = 0.18f, DrumTrimDb = 3.5f, PadTrimDb = 6f,
                 // I · IV · I · V  |  vi · IV · I · V
                 Chords = new[]
                 {

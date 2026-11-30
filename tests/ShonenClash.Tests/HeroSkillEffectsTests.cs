@@ -121,7 +121,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Apply_is_idempotent_and_removes_effects_of_missing_skills()
         {
-            var all = new[] { "esquive", "ninja_substitution", "haki_garde", "fruit_capacite", "noyau_forme_finale", "pv_plus_1", "degats_plus_1" };
+            var all = new[] { "esquive", "encre_substitution", "maree_garde", "maree_courant", "noyau_forme_finale", "pv_plus_1", "degats_plus_1" };
             FighterModel h = Hero();
             StatModifiers mods = SkillTree.ComputeModifiers(all);
             HeroSkillEffects.Apply(h, all, mods);
@@ -173,15 +173,15 @@ namespace ShonenClash.Tests
         [Test]
         public void Ninja_substitution_cuts_cost_by_40_percent_and_stacks_with_dodge()
         {
-            Assert.That(Hero("ninja_substitution").Stats.SubstituteEnergyCost, Is.EqualTo(25f * 0.6f).Within(1e-4f));
-            Assert.That(Hero("esquive", "ninja_substitution").Stats.SubstituteEnergyCost, Is.EqualTo(25f * 0.75f * 0.6f).Within(1e-4f));
+            Assert.That(Hero("encre_substitution").Stats.SubstituteEnergyCost, Is.EqualTo(25f * 0.6f).Within(1e-4f));
+            Assert.That(Hero("esquive", "encre_substitution").Stats.SubstituteEnergyCost, Is.EqualTo(25f * 0.75f * 0.6f).Within(1e-4f));
         }
 
         [Test]
         public void Substitution_cost_has_a_floor_of_8()
         {
             var h = new FighterModel(new FighterStats { SubstituteEnergyCost = 12f }, "T", new Planar(0f, 0f));
-            var skills = new[] { "esquive", "ninja_substitution" };
+            var skills = new[] { "esquive", "encre_substitution" };
             HeroSkillEffects.Apply(h, skills, StatModifiers.Identity);
             Assert.That(h.Stats.SubstituteEnergyCost, Is.EqualTo(8f));
 
@@ -209,7 +209,7 @@ namespace ShonenClash.Tests
         public void Cheaper_substitution_is_actually_paid_in_a_match()
         {
             Assert.That(SubstituteWithLowEnergy(Hero()).substituted, Is.False, "25 d'énergie exigés");
-            var (ok, spent) = SubstituteWithLowEnergy(Hero("esquive", "ninja_substitution"));
+            var (ok, spent) = SubstituteWithLowEnergy(Hero("esquive", "encre_substitution"));
             Assert.That(ok, Is.True);
             Assert.That(spent, Is.EqualTo(11.25f).Within(1e-3f));
         }
@@ -232,7 +232,7 @@ namespace ShonenClash.Tests
         public void Ninja_substitution_widens_the_substitution_window()
         {
             Assert.That(EarlySubstitution(Hero()), Is.False);
-            Assert.That(EarlySubstitution(Hero("ninja_substitution")), Is.True);
+            Assert.That(EarlySubstitution(Hero("encre_substitution")), Is.True);
         }
 
         static bool SubstituteFromGuardBreak(FighterModel hero)
@@ -251,7 +251,7 @@ namespace ShonenClash.Tests
         public void Ninja_substitution_also_works_out_of_a_guard_break()
         {
             Assert.That(SubstituteFromGuardBreak(Hero()), Is.False);
-            Assert.That(SubstituteFromGuardBreak(Hero("ninja_substitution")), Is.True);
+            Assert.That(SubstituteFromGuardBreak(Hero("encre_substitution")), Is.True);
         }
 
         // ---------- Haki de garde ----------
@@ -266,10 +266,10 @@ namespace ShonenClash.Tests
         [Test]
         public void Haki_widens_the_perfect_guard_window_from_120_to_200_ms()
         {
-            Assert.That(Hero("haki_garde").Stats.PerfectGuardWindow, Is.EqualTo(0.20f));
+            Assert.That(Hero("maree_garde").Stats.PerfectGuardWindow, Is.EqualTo(0.20f));
             Assert.That(GuardAfter(Hero(), 0.16f), Is.EqualTo(HitOutcome.Blocked));
-            Assert.That(GuardAfter(Hero("haki_garde"), 0.16f), Is.EqualTo(HitOutcome.PerfectGuard));
-            Assert.That(GuardAfter(Hero("haki_garde"), 0.25f), Is.EqualTo(HitOutcome.Blocked));
+            Assert.That(GuardAfter(Hero("maree_garde"), 0.16f), Is.EqualTo(HitOutcome.PerfectGuard));
+            Assert.That(GuardAfter(Hero("maree_garde"), 0.25f), Is.EqualTo(HitOutcome.Blocked));
         }
 
         /// <summary>B frappe, A garde juste avant l'impact : recul et étourdissement de B.</summary>
@@ -300,7 +300,7 @@ namespace ShonenClash.Tests
         public void Haki_pushes_and_staggers_the_attacker_harder()
         {
             var plain = PerfectGuardPush(Hero());
-            var haki = PerfectGuardPush(Hero("haki_garde"));
+            var haki = PerfectGuardPush(Hero("maree_garde"));
             Assert.That(haki.pushed, Is.GreaterThan(plain.pushed * 1.3f));
             Assert.That(haki.stunTicks, Is.GreaterThan(plain.stunTicks));
         }
@@ -310,7 +310,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Fruit_ability_makes_the_heavy_attack_launch_further()
         {
-            FighterModel h = Hero("fruit_capacite");
+            FighterModel h = Hero("maree_courant");
             FighterStats basis = Roster.Get(Roster.Kevin).Stats;
             Assert.That(h.Stats.HeavyAttack.Knockback, Is.EqualTo(basis.HeavyAttack.Knockback * 1.5f).Within(1e-4f));
             Assert.That(h.Stats.HeavyAttack.Damage, Is.EqualTo(basis.HeavyAttack.Damage));
@@ -321,7 +321,7 @@ namespace ShonenClash.Tests
 
         static (MatchModel m, List<MatchEvent> events) CastAura(FighterModel hero)
         {
-            hero.SetTechnique(0, HeroTechniques.Get(HeroTechniques.KiAura));
+            hero.SetTechnique(0, HeroTechniques.Get(HeroTechniques.SouffleAura));
             MatchModel m = Duel(hero, 6f);
             hero.SetEnergy(100f);
             var events = new List<MatchEvent>();
@@ -343,11 +343,11 @@ namespace ShonenClash.Tests
         [Test]
         public void Aura_buff_lasts_six_seconds_with_start_and_end_events()
         {
-            var (m, events) = CastAura(Hero("ki_aura"));
+            var (m, events) = CastAura(Hero("souffle_aura"));
             MatchEvent start = First(events, MatchEventType.BuffStarted);
             Assert.That(start.Type, Is.EqualTo(MatchEventType.BuffStarted));
             Assert.That(start.Fighter, Is.EqualTo(0));
-            Assert.That(start.TechniqueId, Is.EqualTo("ki_aura"));
+            Assert.That(start.TechniqueId, Is.EqualTo("souffle_aura"));
             Assert.That(start.Amount, Is.EqualTo(6f));
             Assert.That(m.A.AuraActive, Is.True);
             Assert.That(m.A.View.AuraActive, Is.True);
@@ -366,7 +366,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Aura_buff_adds_15_percent_damage()
         {
-            var (m, _) = CastAura(Hero("ki_aura"));
+            var (m, _) = CastAura(Hero("souffle_aura"));
             m.B.SetPosition(new Planar(0f, 1.5f));
             Assert.That(LightStrike(m), Is.EqualTo(BaseLight * 1.15f).Within(1e-3f));
         }
@@ -375,7 +375,7 @@ namespace ShonenClash.Tests
         public void Aura_buff_regenerates_energy_one_and_a_half_times_faster()
         {
             var (plainMatch, _) = CastAura(Hero());
-            var (auraMatch, _) = CastAura(Hero("ki_aura"));
+            var (auraMatch, _) = CastAura(Hero("souffle_aura"));
             plainMatch.A.SetEnergy(10f);
             auraMatch.A.SetEnergy(10f);
             Run(plainMatch, FighterIntent.None, FighterIntent.None, 1f);
@@ -419,7 +419,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Release_costs_45_energy_and_opens_the_released_form()
         {
-            FighterModel h = Hero("zanpakuto_liberee");
+            FighterModel h = Hero("resonance_liberee");
             h.SetTechnique(0, HeroTechniques.Get(HeroTechniques.ReleasedBlade));
             Assert.That(h.EffectiveTechnique(0), Is.SameAs(HeroTechniques.BladeRelease));
             Assert.That(HeroTechniques.BladeRelease.Validate(), Is.Null);
@@ -428,11 +428,11 @@ namespace ShonenClash.Tests
             Assert.That(h.IsReleased, Is.True);
             Assert.That(h.View.IsReleased, Is.True);
             Assert.That(h.Energy, Is.EqualTo(55f).Within(1e-3f));
-            Assert.That(First(events, MatchEventType.TechniqueStarted).TechniqueId, Is.EqualTo("zanpakuto_liberee"));
+            Assert.That(First(events, MatchEventType.TechniqueStarted).TechniqueId, Is.EqualTo("resonance_liberee"));
             MatchEvent form = First(events, MatchEventType.FormReleased);
             Assert.That(form.Fighter, Is.EqualTo(0));
             Assert.That(form.Amount, Is.EqualTo(8f));
-            Assert.That(form.TechniqueId, Is.EqualTo("zanpakuto_liberee"));
+            Assert.That(form.TechniqueId, Is.EqualTo("resonance_liberee"));
             Assert.That(Count(events, MatchEventType.ProjectileSpawned), Is.Zero, "la libération n'est pas l'onde");
             Assert.That(h.EffectiveTechnique(0), Is.SameAs(h.Equipped[0]));
         }
@@ -440,21 +440,21 @@ namespace ShonenClash.Tests
         [Test]
         public void Released_form_turns_the_slot_into_the_blade_wave()
         {
-            var (m, _) = Release(Hero("zanpakuto_liberee"));
+            var (m, _) = Release(Hero("resonance_liberee"));
             Run(m, FighterIntent.None, FighterIntent.None, 0.6f);
             Assert.That(m.A.State, Is.EqualTo(FighterState.Neutral));
             m.A.SetEnergy(100f);
             var events = Press(m, T1, 0.5f);
             MatchEvent shot = First(events, MatchEventType.ProjectileSpawned);
             Assert.That(shot.Type, Is.EqualTo(MatchEventType.ProjectileSpawned));
-            Assert.That(shot.TechniqueId, Is.EqualTo("zanpakuto_liberee"));
+            Assert.That(shot.TechniqueId, Is.EqualTo("resonance_liberee"));
             Assert.That(Count(events, MatchEventType.FormReleased), Is.Zero);
         }
 
         [Test]
         public void Released_form_is_faster_and_hits_harder()
         {
-            var (m, _) = Release(Hero("zanpakuto_liberee"));
+            var (m, _) = Release(Hero("resonance_liberee"));
             Run(m, FighterIntent.None, FighterIntent.None, 0.6f);
             m.Tick(new FighterIntent { MoveY = 1f }, FighterIntent.None, Dt);
             Assert.That(m.A.Velocity.Magnitude, Is.EqualTo(m.A.Stats.MoveSpeed * 1.12f).Within(1e-3f));
@@ -468,11 +468,11 @@ namespace ShonenClash.Tests
         public void Released_light_chain_pierces_a_quarter_of_the_guard()
         {
             // Hors forme libérée : garde normale (30 % des dégâts).
-            MatchModel plain = Duel(Hero("zanpakuto_liberee"));
+            MatchModel plain = Duel(Hero("resonance_liberee"));
             Run(plain, FighterIntent.None, Guard, 0.3f);
             Assert.That(LightStrike(plain, Guard), Is.EqualTo(BaseLight * 0.3f).Within(1e-3f));
 
-            var (m, _) = Release(Hero("zanpakuto_liberee"));
+            var (m, _) = Release(Hero("resonance_liberee"));
             Run(m, FighterIntent.None, FighterIntent.None, 0.6f);
             m.B.SetPosition(new Planar(m.A.Position.X, m.A.Position.Z + 1.5f));
             Run(m, FighterIntent.None, Guard, 0.3f);
@@ -483,7 +483,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Released_form_ends_after_eight_seconds()
         {
-            var (m, events) = Release(Hero("zanpakuto_liberee"));
+            var (m, events) = Release(Hero("resonance_liberee"));
             float left = m.A.ReleasedTimeLeft;
             Assert.That(left, Is.InRange(7.8f, 8f));
             Run(m, FighterIntent.None, FighterIntent.None, left - 0.05f, events);
@@ -491,7 +491,7 @@ namespace ShonenClash.Tests
             Run(m, FighterIntent.None, FighterIntent.None, 0.1f, events);
             Assert.That(m.A.IsReleased, Is.False);
             Assert.That(Count(events, MatchEventType.FormEnded), Is.EqualTo(1));
-            Assert.That(First(events, MatchEventType.FormEnded).TechniqueId, Is.EqualTo("zanpakuto_liberee"));
+            Assert.That(First(events, MatchEventType.FormEnded).TechniqueId, Is.EqualTo("resonance_liberee"));
             Assert.That(m.A.SpeedScale, Is.EqualTo(1f));
             Assert.That(m.A.EffectiveTechnique(0), Is.SameAs(HeroTechniques.BladeRelease), "à relibérer");
         }
@@ -499,7 +499,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Temporary_forms_end_on_round_reset()
         {
-            var (m, _) = Release(Hero("zanpakuto_liberee"));
+            var (m, _) = Release(Hero("resonance_liberee"));
             Assert.That(m.A.IsReleased, Is.True);
             m.ResetRound(true);
             Assert.That(m.A.IsReleased, Is.False);
@@ -558,8 +558,8 @@ namespace ShonenClash.Tests
         [Test]
         public void Damage_multipliers_stack_multiplicatively()
         {
-            FighterModel h = Hero("ki_aura", "zanpakuto_liberee", "degats_plus_1", "degats_plus_2", "degats_plus_3");
-            h.SetTechnique(1, HeroTechniques.Get(HeroTechniques.KiAura));
+            FighterModel h = Hero("souffle_aura", "resonance_liberee", "degats_plus_1", "degats_plus_2", "degats_plus_3");
+            h.SetTechnique(1, HeroTechniques.Get(HeroTechniques.SouffleAura));
             var (m, events) = Release(h);
             Run(m, FighterIntent.None, FighterIntent.None, 0.6f, events);
             m.A.SetEnergy(100f);
@@ -581,21 +581,21 @@ namespace ShonenClash.Tests
             var all = new List<string>();
             foreach (SkillNode n in SkillTree.All) all.Add(n.Id);
             FighterModel h = Hero(all.ToArray());
-            h.SetTechnique(0, HeroTechniques.Get(HeroTechniques.KiAura));
+            h.SetTechnique(0, HeroTechniques.Get(HeroTechniques.SouffleAura));
 
-            FighterModel goku = Roster.Get(Roster.Goku).CreateFighter(new Planar(0f, 6f));
-            FighterModel freshGoku = Roster.Get(Roster.Goku).CreateFighter(new Planar(0f, 6f));
-            MatchModel m = Fighting(h, goku);
+            FighterModel sora = Roster.Get(Roster.Sora).CreateFighter(new Planar(0f, 6f));
+            FighterModel freshGoku = Roster.Get(Roster.Sora).CreateFighter(new Planar(0f, 6f));
+            MatchModel m = Fighting(h, sora);
             h.SetEnergy(100f);
             Press(m, T1, 0.6f);
             Assert.That(h.AuraActive, Is.True);
 
-            Assert.That(goku.OutgoingDamageScale, Is.EqualTo(1f));
-            Assert.That(goku.SpeedScale, Is.EqualTo(1f));
-            Assert.That(goku.View.AuraActive || goku.View.IsReleased || goku.View.HasFinalForm, Is.False);
-            Assert.That(goku.Stats.SubstituteEnergyCost, Is.EqualTo(freshGoku.Stats.SubstituteEnergyCost));
-            Assert.That(goku.Stats.PerfectGuardWindow, Is.EqualTo(freshGoku.Stats.PerfectGuardWindow));
-            Assert.That(goku.Ultimate, Is.SameAs(freshGoku.Ultimate));
+            Assert.That(sora.OutgoingDamageScale, Is.EqualTo(1f));
+            Assert.That(sora.SpeedScale, Is.EqualTo(1f));
+            Assert.That(sora.View.AuraActive || sora.View.IsReleased || sora.View.HasFinalForm, Is.False);
+            Assert.That(sora.Stats.SubstituteEnergyCost, Is.EqualTo(freshGoku.Stats.SubstituteEnergyCost));
+            Assert.That(sora.Stats.PerfectGuardWindow, Is.EqualTo(freshGoku.Stats.PerfectGuardWindow));
+            Assert.That(sora.Ultimate, Is.SameAs(freshGoku.Ultimate));
 
             Assert.That(Roster.Get(Roster.Kevin).Stats.MaxHp, Is.EqualTo(kevinHp));
             Assert.That(Roster.Get(Roster.Kevin).Stats.SubstituteEnergyCost, Is.EqualTo(kevinSub));
@@ -605,9 +605,9 @@ namespace ShonenClash.Tests
 
         static string Scripted()
         {
-            FighterModel h = Hero("ki_aura", "zanpakuto_liberee", "esquive", "haki_garde", "degats_plus_1");
+            FighterModel h = Hero("souffle_aura", "resonance_liberee", "esquive", "maree_garde", "degats_plus_1");
             h.SetTechnique(0, HeroTechniques.Get(HeroTechniques.ReleasedBlade));
-            h.SetTechnique(1, HeroTechniques.Get(HeroTechniques.KiAura));
+            h.SetTechnique(1, HeroTechniques.Get(HeroTechniques.SouffleAura));
             MatchModel m = Duel(h, 2f);
             var events = new List<MatchEvent>();
             var ai = new SimpleAi(AiLevel.Normal, 7);
@@ -632,7 +632,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Skill_state_survives_the_network_round_trip()
         {
-            var (m, _) = Release(Hero("zanpakuto_liberee", "noyau_forme_finale"));
+            var (m, _) = Release(Hero("resonance_liberee", "noyau_forme_finale"));
             NetFighterState s = NetFighterState.FromFighter(m.A);
             var w = new NetWriter();
             s.Write(w);

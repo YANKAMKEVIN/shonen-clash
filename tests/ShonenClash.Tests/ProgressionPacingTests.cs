@@ -134,7 +134,7 @@ namespace ShonenClash.Tests
         {
             List<ChapterLog> logs = Play(0, 0.5f, out PlayerProfile profile);
             // Après AdvanceChapter, l'XP conservée du prologue (récompense de 150 XP comprise) ne doit pas faire sauter de plusieurs niveaux.
-            Assert.That(profile.Story.CurrentChapter, Is.EqualTo(ChapterIds.Arc1Dragonball));
+            Assert.That(profile.Story.CurrentChapter, Is.EqualTo(ChapterIds.Arc1Ambre));
             Assert.That(profile.Level - logs[0].LevelAfterChapter, Is.InRange(0, 2));
             Assert.That(profile.Level, Is.LessThanOrEqualTo(7));
         }

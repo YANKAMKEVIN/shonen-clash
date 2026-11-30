@@ -42,7 +42,7 @@ namespace ShonenClash.Tests
                 // Largeur approchée d'un texte gras italique : 0,62 × taille par caractère ; un côté d'affiche fait ~690 px.
                 Assert.That(name.Length * size * 0.62f, Is.LessThan(760f), name);
             }
-            Assert.That(FightPoster.NameFontSize("GOKU"), Is.GreaterThan(FightPoster.NameFontSize("GARDIEN DU NOYAU")));
+            Assert.That(FightPoster.NameFontSize("SORA"), Is.GreaterThan(FightPoster.NameFontSize("GARDIEN DU NOYAU")));
             Assert.That(FightPoster.NameFontSize(null), Is.GreaterThan(0));
         }
 

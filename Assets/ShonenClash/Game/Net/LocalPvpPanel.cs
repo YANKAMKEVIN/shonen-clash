@@ -663,7 +663,7 @@ namespace ShonenClash.Game.Net
 
         static string DefaultCharacter()
         {
-            string saved = PlayerPrefs.GetString(CharacterKey, string.Empty);
+            string saved = ShonenClash.Core.Progression.LegacyIds.Upgrade(PlayerPrefs.GetString(CharacterKey, string.Empty));
             return Roster.TryGet(saved, out CharacterData c) && !c.IsBoss ? saved : Roster.Playable[0].Id;
         }
 

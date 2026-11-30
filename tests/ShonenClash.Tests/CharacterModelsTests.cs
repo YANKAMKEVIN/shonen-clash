@@ -89,15 +89,15 @@ namespace ShonenClash.Tests
                         Assert.That(File.Exists(Path.Combine(dir, map.GetString())), Is.True, $"{folder} : texture {map.GetString()} manquante");
                 }
             }
-            Assert.That(vroid, Is.GreaterThanOrEqualTo(3), "kevin, goku et seed sont des modèles VRoid");
+            Assert.That(vroid, Is.GreaterThanOrEqualTo(3), "kevin, sora et seed sont des modèles VRoid");
         }
 
         [Test]
         public void IsVroid_matches_the_textured_import_folder()
         {
-            Assert.That(CharacterModels.IsVroid("VRoid/goku"), Is.True);
-            Assert.That(CharacterModels.IsVroid("vegeta"), Is.False);
-            Assert.That(CharacterModels.IsVroid("vroid/goku"), Is.False, "même casse que le dossier Import/VRoid/");
+            Assert.That(CharacterModels.IsVroid("VRoid/sora"), Is.True);
+            Assert.That(CharacterModels.IsVroid("odai"), Is.False);
+            Assert.That(CharacterModels.IsVroid("vroid/sora"), Is.False, "même casse que le dossier Import/VRoid/");
             Assert.That(CharacterModels.IsVroid(null), Is.False);
         }
     }

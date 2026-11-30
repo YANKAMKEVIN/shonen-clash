@@ -76,7 +76,7 @@ namespace ShonenClash.Tests
             var i = new FighterIntent { ChargeHeld = true, MoveX = 0.5f };
             Assert.That(IntentCodec.Unpack(IntentCodec.Pack(i)).ChargeHeld, Is.True);
             Assert.That(IntentCodec.EdgeMask & IntentCodec.ChargeHeldBit, Is.Zero, "état maintenu, pas un front");
-            var rec = new MatchRecording { CharacterA = "goku", CharacterB = "naruto" };
+            var rec = new MatchRecording { CharacterA = "sora", CharacterB = "mio" };
             rec.IntentsA.Add(i);
             rec.IntentsB.Add(FighterIntent.None);
             Assert.That(MatchRecording.TryParse(rec.Serialize(), out MatchRecording back), Is.True);

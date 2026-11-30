@@ -20,8 +20,8 @@ namespace ShonenClash.Core
     {
         // --- Ids des compétences sans technique (les techniques sont dans HeroTechniques) ---
         public const string Dodge = "esquive";
-        public const string NinjaSubstitution = "ninja_substitution";
-        public const string HakiGuard = "haki_garde";
+        public const string EncreSubstitution = "encre_substitution";
+        public const string HakiGuard = "maree_garde";
         public const string FinalForm = "noyau_forme_finale";
 
         // --- esquive ---
@@ -30,7 +30,7 @@ namespace ShonenClash.Core
         /// <summary>Coût d'endurance du dash × 0,85.</summary>
         public const float DodgeDashCostFactor = 0.85f;
 
-        // --- ninja_substitution ---
+        // --- encre_substitution ---
         /// <summary>Réduction du coût de substitution (−40 %), multiplicative avec celle de l'esquive.</summary>
         public const float NinjaSubstituteReduction = 0.40f;
         /// <summary>Plancher du coût de substitution réduit.</summary>
@@ -38,12 +38,12 @@ namespace ShonenClash.Core
         /// <summary>Fenêtre de substitution élargie : l'appui est mémorisé 0,30 s (au lieu de 0,18 s).</summary>
         public const float NinjaSubstituteBufferSeconds = 0.30f;
 
-        // --- ki_aura (buff) ---
+        // --- souffle_aura (buff) ---
         public const float AuraSeconds = 6f;
         public const float AuraDamageBonus = 0.15f;
         public const float AuraEnergyRegenFactor = 1.5f;
 
-        // --- zanpakuto_liberee (forme libérée) ---
+        // --- resonance_liberee (forme libérée) ---
         public const float ReleasedSeconds = 8f;
         public const float ReleaseEnergyCost = 45f;
         public const float ReleasedSpeedBonus = 0.12f;
@@ -51,12 +51,12 @@ namespace ShonenClash.Core
         /// <summary>Part de la réduction de garde ignorée par la chaîne légère en forme libérée.</summary>
         public const float ReleasedLightGuardPierce = 0.25f;
 
-        // --- haki_garde ---
+        // --- maree_garde ---
         public const float HakiPerfectGuardWindow = 0.20f;
         public const float HakiPushbackFactor = 1.5f;
         public const float HakiStaggerBonus = 0.1f;
 
-        // --- fruit_capacite ---
+        // --- maree_courant ---
         /// <summary>Recul du coup lourd × 1,5 (projette plus loin).</summary>
         public const float FruitHeavyKnockbackFactor = 1.5f;
 
@@ -91,7 +91,7 @@ namespace ShonenClash.Core
             b.Restore(s);
 
             bool dodge = Has(unlockedSkills, Dodge);
-            bool ninja = Has(unlockedSkills, NinjaSubstitution);
+            bool ninja = Has(unlockedSkills, EncreSubstitution);
             bool haki = Has(unlockedSkills, HakiGuard);
             bool fruit = Has(unlockedSkills, HeroTechniques.FruitAbility);
             bool final = Has(unlockedSkills, FinalForm);
@@ -153,8 +153,8 @@ namespace ShonenClash.Core
             hero.Ultimate = ultimate;
             b.AppliedUltimate = ultimate;
 
-            // Techniques à effet (ki_teleport, ninja_clones, fruit_capacite : rien de plus que leur TechniqueDef).
-            hero.AuraBuffEnabled = Has(unlockedSkills, HeroTechniques.KiAura);
+            // Techniques à effet (souffle_eclair, encre_doubles, maree_courant : rien de plus que leur TechniqueDef).
+            hero.AuraBuffEnabled = Has(unlockedSkills, HeroTechniques.SouffleAura);
             hero.BladeReleaseEnabled = Has(unlockedSkills, HeroTechniques.ReleasedBlade);
 
             hero.ClearSkillTimers();

@@ -1,5 +1,6 @@
 using System.Globalization;
 using ShonenClash.Core;
+using ShonenClash.Core.Progression;
 
 namespace ShonenClash.Game.Flow
 {
@@ -14,7 +15,7 @@ namespace ShonenClash.Game.Flow
 
         // Derniers choix de la sélection (index dans Roster.Playable, ids d'arène : voir SelectPanel).
         public static string LastP1 = Roster.Kevin;
-        public static string LastP2 = Roster.Goku;
+        public static string LastP2 = Roster.Sora;
         public static AiLevel LastAi = AiLevel.Normal;
         public static int LastArenaIndex = -1;       // -1 = aléatoire
         public static int LastRoundsToWin = 2;
@@ -32,6 +33,7 @@ namespace ShonenClash.Game.Flow
             if (string.IsNullOrEmpty(text)) return;
             string[] f = text.Split('|');
             if (f.Length > 0) GameSession.ShowFps = f[0] == "1";
+            for (int i = 1; i < f.Length && i <= 2; i++) f[i] = LegacyIds.Upgrade(f[i]);   // anciens ids sous licence
             if (f.Length > 1 && Roster.TryGet(f[1], out var a) && !a.IsBoss) LastP1 = f[1];
             if (f.Length > 2 && Roster.TryGet(f[2], out var b) && !b.IsBoss) LastP2 = f[2];
             if (f.Length > 3 && int.TryParse(f[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out int ai) && ai >= 0 && ai <= 2) LastAi = (AiLevel)ai;

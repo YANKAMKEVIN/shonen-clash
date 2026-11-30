@@ -16,11 +16,11 @@ namespace ShonenClash.Core
     {
         public const string CoreShot = "noyau_tir";
         public const string CoreStrike = "noyau_frappe";
-        public const string KiTeleport = "ki_teleport";
-        public const string KiAura = "ki_aura";
-        public const string NinjaClones = "ninja_clones";
-        public const string ReleasedBlade = "zanpakuto_liberee";
-        public const string FruitAbility = "fruit_capacite";
+        public const string SouffleEclair = "souffle_eclair";
+        public const string SouffleAura = "souffle_aura";
+        public const string EncreDoubles = "encre_doubles";
+        public const string ReleasedBlade = "resonance_liberee";
+        public const string FruitAbility = "maree_courant";
 
         /// <summary>Nombre d'emplacements de techniques (T1, T2, T3).</summary>
         public const int SlotCount = 3;
@@ -28,7 +28,7 @@ namespace ShonenClash.Core
         /// <summary>Ids des techniques équipables, dans l'ordre de l'arbre.</summary>
         public static readonly string[] Ids =
         {
-            CoreShot, CoreStrike, KiTeleport, KiAura, NinjaClones, ReleasedBlade, FruitAbility,
+            CoreShot, CoreStrike, SouffleEclair, SouffleAura, EncreDoubles, ReleasedBlade, FruitAbility,
         };
 
         static readonly Dictionary<string, TechniqueDef> _own = new Dictionary<string, TechniqueDef>(StringComparer.Ordinal);
@@ -36,10 +36,10 @@ namespace ShonenClash.Core
 
         static HeroTechniques()
         {
-            // Ruée téléportée : le héros surgit devant sa cible et frappe (proche de goku_t2, un peu moins vive).
+            // Ruée téléportée : le héros surgit devant sa cible et frappe (proche de sora_t2, un peu moins vive).
             Add(new TechniqueDef
             {
-                Id = KiTeleport, DisplayName = "Téléportation ki", Kind = TechniqueKind.Rush, EnergyCost = 30f,
+                Id = SouffleEclair, DisplayName = "Éclair de Souffle", Kind = TechniqueKind.Rush, EnergyCost = 30f,
                 Startup = 0.22f, Active = 0.1f, Recovery = 0.35f, Damage = 85f, Range = 9f, Speed = 30f, Radius = 0.5f,
                 Knockback = 5f, Teleport = true,
             });
@@ -48,7 +48,7 @@ namespace ShonenClash.Core
             // compétence appliquée (HeroSkillEffects), elle lance en plus un buff temporaire à l'ouverture de sa fenêtre.
             Add(new TechniqueDef
             {
-                Id = KiAura, DisplayName = "Aura de ki", Kind = TechniqueKind.Zone, EnergyCost = 30f,
+                Id = SouffleAura, DisplayName = "Aura de Souffle", Kind = TechniqueKind.Zone, EnergyCost = 30f,
                 Startup = 0.2f, Active = 0.15f, Recovery = 0.35f, Damage = 70f, Range = 2.6f, Speed = 0f, Radius = 2.6f,
                 Knockback = 7f, GuardFill = 20f,
             });
@@ -56,7 +56,7 @@ namespace ShonenClash.Core
             // Clones : zone à délai (les clones convergent), plus large et plus forte, punissable si ratée.
             Add(new TechniqueDef
             {
-                Id = NinjaClones, DisplayName = "Clones de l'ombre", Kind = TechniqueKind.Zone, EnergyCost = 35f,
+                Id = EncreDoubles, DisplayName = "Doubles d'encre", Kind = TechniqueKind.Zone, EnergyCost = 35f,
                 Startup = 0.45f, Active = 0.15f, Recovery = 0.45f, Damage = 110f, Range = 3.4f, Speed = 0f, Radius = 3.4f,
                 Knockback = 5f, GuardFill = 25f,
             });
@@ -65,7 +65,7 @@ namespace ShonenClash.Core
             // (HeroSkillEffects), l'emplacement lance d'abord la libération (BladeRelease), puis l'onde en forme libérée.
             Add(new TechniqueDef
             {
-                Id = ReleasedBlade, DisplayName = "Onde de lame libérée", Kind = TechniqueKind.Projectile, EnergyCost = 35f,
+                Id = ReleasedBlade, DisplayName = "Onde de lame accordée", Kind = TechniqueKind.Projectile, EnergyCost = 35f,
                 Startup = 0.3f, Active = 0.1f, Recovery = 0.4f, Damage = 115f, Range = 15f, Speed = 24f, Radius = 0.7f,
                 Knockback = 6f, GuardPierce = 0.25f,
             });
@@ -73,16 +73,16 @@ namespace ShonenClash.Core
             // Capacité du fruit : ruée longue (bras élastique) qui projette au sol.
             Add(new TechniqueDef
             {
-                Id = FruitAbility, DisplayName = "Capacité du fruit", Kind = TechniqueKind.Rush, EnergyCost = 40f,
+                Id = FruitAbility, DisplayName = "Grand courant", Kind = TechniqueKind.Rush, EnergyCost = 40f,
                 Startup = 0.35f, Active = 0.12f, Recovery = 0.45f, Damage = 125f, Range = 12f, Speed = 26f, Radius = 0.5f,
                 Knockback = 9f, GuardPierce = 0.3f, Knockdown = true,
             });
 
             // Libération de la lame (forme libérée) : courte onde de choc qui dégage l'adversaire collé. Même id que l'onde
-            // (événement TechniqueStarted « zanpakuto_liberee », conditions de tutoriel) ; hors de _own et de All.
+            // (événement TechniqueStarted « resonance_liberee », conditions de tutoriel) ; hors de _own et de All.
             BladeRelease = new TechniqueDef
             {
-                Id = ReleasedBlade, DisplayName = "Libération de la lame", Kind = TechniqueKind.Zone,
+                Id = ReleasedBlade, DisplayName = "Accord de la lame", Kind = TechniqueKind.Zone,
                 EnergyCost = HeroSkillEffects.ReleaseEnergyCost,
                 Startup = 0.25f, Active = 0.1f, Recovery = 0.3f, Damage = 40f, Range = 2.2f, Speed = 0f, Radius = 2.2f,
                 Knockback = 7f,
@@ -95,7 +95,7 @@ namespace ShonenClash.Core
         static void Add(TechniqueDef def) => _own.Add(def.Id, def);
 
         /// <summary>
-        /// Libération de la lame : ce que lance l'emplacement <c>zanpakuto_liberee</c> hors forme libérée quand la
+        /// Libération de la lame : ce que lance l'emplacement <c>resonance_liberee</c> hors forme libérée quand la
         /// compétence est appliquée (<see cref="FighterModel.EffectiveTechnique"/>). Zone courte, coût 45 ; à l'ouverture de
         /// sa fenêtre, le combattant passe en forme libérée. Pas dans <see cref="All"/> (ce n'est pas une technique à équiper).
         /// </summary>

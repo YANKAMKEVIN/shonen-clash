@@ -11,14 +11,14 @@ namespace ShonenClash.Tests
         public void ArcadeBest_IsKeptPerCharacter_AndOnlyRaised()
         {
             var r = new PlayerProfile().Modes;
-            Assert.That(r.ArcadeBestFor(Roster.Goku), Is.EqualTo(0));
-            Assert.That(r.SubmitArcadeScore(Roster.Goku, 12000, false), Is.True);
-            Assert.That(r.SubmitArcadeScore(Roster.Goku, 9000, true), Is.False, "pas de record plus bas");
-            Assert.That(r.SubmitArcadeScore(Roster.Naruto, 5000, false), Is.True);
-            Assert.That(r.ArcadeBestFor(Roster.Goku), Is.EqualTo(12000));
-            Assert.That(r.ArcadeBestFor(Roster.Naruto), Is.EqualTo(5000));
+            Assert.That(r.ArcadeBestFor(Roster.Sora), Is.EqualTo(0));
+            Assert.That(r.SubmitArcadeScore(Roster.Sora, 12000, false), Is.True);
+            Assert.That(r.SubmitArcadeScore(Roster.Sora, 9000, true), Is.False, "pas de record plus bas");
+            Assert.That(r.SubmitArcadeScore(Roster.Mio, 5000, false), Is.True);
+            Assert.That(r.ArcadeBestFor(Roster.Sora), Is.EqualTo(12000));
+            Assert.That(r.ArcadeBestFor(Roster.Mio), Is.EqualTo(5000));
             Assert.That(r.ArcadeClears, Is.EqualTo(1));
-            Assert.That(r.SubmitArcadeScore(Roster.Goku, 0, false), Is.False);
+            Assert.That(r.SubmitArcadeScore(Roster.Sora, 0, false), Is.False);
         }
 
         [Test]
@@ -27,11 +27,11 @@ namespace ShonenClash.Tests
             var r = new PlayerProfile().Modes;
             Assert.That(r.SubmitSurvival(Roster.Kevin, 0, 0), Is.False);
             Assert.That(r.SubmitSurvival(Roster.Kevin, 4, 3000), Is.True);
-            Assert.That(r.SubmitSurvival(Roster.Luffy, 3, 9000), Is.False);
-            Assert.That(r.SubmitSurvival(Roster.Luffy, 4, 3500), Is.True);
+            Assert.That(r.SubmitSurvival(Roster.Brakka, 3, 9000), Is.False);
+            Assert.That(r.SubmitSurvival(Roster.Brakka, 4, 3500), Is.True);
             Assert.That(r.SurvivalBestWins, Is.EqualTo(4));
             Assert.That(r.SurvivalBestDamage, Is.EqualTo(3500));
-            Assert.That(r.SurvivalBestCharacter, Is.EqualTo(Roster.Luffy));
+            Assert.That(r.SurvivalBestCharacter, Is.EqualTo(Roster.Brakka));
         }
 
         [Test]
@@ -39,19 +39,19 @@ namespace ShonenClash.Tests
         {
             PlayerProfile p = PlayerProfile.CreateNew();
             p.Options.StoryDifficulty = StoryDifficulty.Hard;
-            p.Modes.SubmitArcadeScore(Roster.Ichigo, 45210, true);
+            p.Modes.SubmitArcadeScore(Roster.Ren, 45210, true);
             p.Modes.SubmitArcadeScore(Roster.Kevin, 18000, false);
-            p.Modes.SubmitSurvival(Roster.Zoro, 11, 14321);
+            p.Modes.SubmitSurvival(Roster.Ilan, 11, 14321);
 
             PlayerProfile back = ProfileSerializer.Deserialize(ProfileSerializer.Serialize(p));
             Assert.That(back, Is.Not.Null);
             Assert.That(back.Options.StoryDifficulty, Is.EqualTo(StoryDifficulty.Hard));
-            Assert.That(back.Modes.ArcadeBestFor(Roster.Ichigo), Is.EqualTo(45210));
+            Assert.That(back.Modes.ArcadeBestFor(Roster.Ren), Is.EqualTo(45210));
             Assert.That(back.Modes.ArcadeBestFor(Roster.Kevin), Is.EqualTo(18000));
             Assert.That(back.Modes.ArcadeClears, Is.EqualTo(1));
             Assert.That(back.Modes.SurvivalBestWins, Is.EqualTo(11));
             Assert.That(back.Modes.SurvivalBestDamage, Is.EqualTo(14321));
-            Assert.That(back.Modes.SurvivalBestCharacter, Is.EqualTo(Roster.Zoro));
+            Assert.That(back.Modes.SurvivalBestCharacter, Is.EqualTo(Roster.Ilan));
             Assert.That(ProfileSerializer.Serialize(back), Is.EqualTo(ProfileSerializer.Serialize(p)), "écriture stable");
         }
 
@@ -71,12 +71,12 @@ namespace ShonenClash.Tests
         public void CorruptModesValues_AreNormalized()
         {
             const string json = "{\"version\":1,\"options\":{\"storyDifficulty\":\"extreme\"}," +
-                                "\"modes\":{\"arcadeBest\":{\"goku\":-5,\"naruto\":\"beaucoup\",\"luffy\":700},\"arcadeClears\":-3,\"survivalWins\":-1,\"survivalDamage\":-9}}";
+                                "\"modes\":{\"arcadeBest\":{\"sora\":-5,\"mio\":\"beaucoup\",\"brakka\":700},\"arcadeClears\":-3,\"survivalWins\":-1,\"survivalDamage\":-9}}";
             PlayerProfile p = ProfileSerializer.Deserialize(json);
             Assert.That(p.Options.StoryDifficulty, Is.EqualTo(StoryDifficulty.Normal));
-            Assert.That(p.Modes.ArcadeBestFor(Roster.Goku), Is.EqualTo(0));
-            Assert.That(p.Modes.ArcadeBestFor(Roster.Naruto), Is.EqualTo(0));
-            Assert.That(p.Modes.ArcadeBestFor(Roster.Luffy), Is.EqualTo(700));
+            Assert.That(p.Modes.ArcadeBestFor(Roster.Sora), Is.EqualTo(0));
+            Assert.That(p.Modes.ArcadeBestFor(Roster.Mio), Is.EqualTo(0));
+            Assert.That(p.Modes.ArcadeBestFor(Roster.Brakka), Is.EqualTo(700));
             Assert.That(p.Modes.ArcadeClears, Is.EqualTo(0));
             Assert.That(p.Modes.SurvivalBestWins, Is.EqualTo(0));
             Assert.That(p.Modes.SurvivalBestDamage, Is.EqualTo(0));

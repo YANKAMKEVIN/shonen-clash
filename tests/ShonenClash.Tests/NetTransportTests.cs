@@ -105,11 +105,11 @@ namespace ShonenClash.Tests
 
                     if (!selected && client.State == SessionState.Lobby)
                     {
-                        host.SelectCharacter("zoro");
-                        client.SelectCharacter("ichigo");
+                        host.SelectCharacter("ilan");
+                        client.SelectCharacter("ren");
                         selected = true;
                     }
-                    if (selected && !readied && host.RemoteCharacter == "ichigo" && client.RemoteCharacter == "zoro")
+                    if (selected && !readied && host.RemoteCharacter == "ren" && client.RemoteCharacter == "ilan")
                     {
                         host.SetReady(true);
                         client.SetReady(true);

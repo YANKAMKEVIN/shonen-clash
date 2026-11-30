@@ -160,15 +160,15 @@ namespace ShonenClash.Tests
         }
 
         /// <summary>
-        /// Cas trouvé par le fuzz ciblé (K.O. sur le tick où une cinématique démarre) : Gaara tue Goku (1 PV) avec sa zone
-        /// sur le tick même où le Kaméhaméha amplifié de Goku, déjà en vol, touche Gaara. Avant correction, le mort lançait
+        /// Cas trouvé par le fuzz ciblé (K.O. sur le tick où une cinématique démarre) : Tessa tue Sora (1 PV) avec sa zone
+        /// sur le tick même où le Kaméhaméha amplifié de Sora, déjà en vol, touche Tessa. Avant correction, le mort lançait
         /// la cinématique, repassait « vivant » à 0 PV et pouvait gagner la manche.
         /// </summary>
         [Test]
         public void Ko_on_the_tick_an_ultimate_projectile_connects_does_not_start_a_cinematic()
         {
-            var a = Roster.Get("goku").CreateFighter(new Planar(0f, 0f));
-            var b = Roster.Get("gaara").CreateFighter(new Planar(0f, 3f));
+            var a = Roster.Get("sora").CreateFighter(new Planar(0f, 0f));
+            var b = Roster.Get("tessa").CreateFighter(new Planar(0f, 3f));
             var m = new MatchModel(a, b, 30f) { IntroSeconds = 0f };
             a.SetHp(1f);
             a.SetUltimateGauge(FighterModel.UltimateBarsMax);
@@ -178,7 +178,7 @@ namespace ShonenClash.Tests
             {
                 m.Tick(new FighterIntent { UltimatePressed = t == 30 }, new FighterIntent { Technique2Pressed = t == 36 }, Dt);
                 foreach (var e in m.Events) if (e.Type == MatchEventType.CinematicStarted) cinematic = true;
-                Assert.That(a.Hp > 0f || !a.IsAlive, Is.True, $"tick {t} : Goku à 0 PV mais vivant ({a.State})");
+                Assert.That(a.Hp > 0f || !a.IsAlive, Is.True, $"tick {t} : Sora à 0 PV mais vivant ({a.State})");
             }
             Assert.That(cinematic, Is.False, "un combattant K.O. ne lance pas de cinématique");
             Assert.That(m.Phase, Is.EqualTo(MatchPhase.Finished));

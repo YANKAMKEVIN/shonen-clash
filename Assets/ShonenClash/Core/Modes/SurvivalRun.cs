@@ -104,7 +104,7 @@ namespace ShonenClash.Core.Modes
             Seed = seed;
             foreach (string id in candidates)
                 if (!string.IsNullOrEmpty(id) && id != characterId && !_pool.Contains(id)) _pool.Add(id);
-            if (_pool.Count == 0) _pool.Add(characterId ?? Roster.Goku);
+            if (_pool.Count == 0) _pool.Add(characterId ?? Roster.Sora);
             foreach (string a in arenaIds) _arenas.Add(a);
             new ModeRandom(seed ^ 0x5EED).Shuffle(_arenas);
         }

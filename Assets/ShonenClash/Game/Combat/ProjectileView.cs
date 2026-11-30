@@ -23,7 +23,7 @@ namespace ShonenClash.Game.Combat
         /// <summary>Techniques rendues en rayon continu plutôt qu'en boule (ids du roster).</summary>
         static readonly HashSet<string> BeamIds = new HashSet<string>
         {
-            "goku_t1", "goku_ulti", "vegeta_t2", "vegeta_ulti", "byakuya_t2", "ombre_noyau_ulti",
+            "sora_t1", "sora_ulti", "odai_t2", "odai_ulti", "liora_t2", "ombre_noyau_ulti",
         };
 
         sealed class Item

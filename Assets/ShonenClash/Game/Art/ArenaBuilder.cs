@@ -378,8 +378,8 @@ namespace ShonenClash.Game.Art
                 // Noyau fissuré : l'anneau central a son propre matériau, animé par ArenaRoot (le liseré reste violet).
                 c.CycleKeys = new[]
                 {
-                    t.Ring, ArenaTheme.TerresKi().Energy, ArenaTheme.ForetNinja().Energy,
-                    ArenaTheme.SoulSociety().Energy, ArenaTheme.PontNavire().Energy, t.Ring
+                    t.Ring, ArenaTheme.CimesAmbre().Energy, ArenaTheme.ValLanternes().Energy,
+                    ArenaTheme.CiteCloches().Energy, ArenaTheme.ArchipelMarees().Energy, t.Ring
                 };
                 centralMat = c.Mat(t.Ring * 0.5f, glow, 0f, false);
                 c.CycleRing = centralMat;
@@ -551,10 +551,10 @@ namespace ShonenClash.Game.Art
             float h = c.H;
             Color[] world =
             {
-                ArenaTheme.TerresKi().Energy,       // +X : jaune ki
-                ArenaTheme.ForetNinja().Energy,     // +Z : vert chakra
-                ArenaTheme.SoulSociety().Energy,    // -X : bleu spirituel
-                ArenaTheme.PontNavire().Energy      // -Z : rouge-orange haki
+                ArenaTheme.CimesAmbre().Energy,       // +X : jaune ki
+                ArenaTheme.ValLanternes().Energy,     // +Z : vert chakra
+                ArenaTheme.CiteCloches().Energy,    // -X : bleu spirituel
+                ArenaTheme.ArchipelMarees().Energy      // -Z : rouge-orange haki
             };
             float[] axis = { 0f, 90f, 180f, 270f };
 

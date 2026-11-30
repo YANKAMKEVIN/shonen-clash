@@ -70,7 +70,7 @@ namespace ShonenClash.Core.Modes
             var pool = new List<string>();
             foreach (string id in candidates)
                 if (!string.IsNullOrEmpty(id) && id != playerId && id != BossId && !pool.Contains(id)) pool.Add(id);
-            if (pool.Count == 0) pool.Add(playerId ?? Roster.Goku);   // roster réduit à un seul perso : miroir
+            if (pool.Count == 0) pool.Add(playerId ?? Roster.Sora);   // roster réduit à un seul perso : miroir
             rng.Shuffle(pool);
 
             List<string> arenas = ArenaSequence(arenaIds, FightCount - 1, rng);

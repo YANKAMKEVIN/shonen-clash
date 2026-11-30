@@ -9,21 +9,21 @@ namespace ShonenClash.Core.Story
         public const string Kevin = "kevin";
         public const string Noyau = "noyau";
         public const string GardienNoyau = "gardien_noyau";
-        public const string Goku = "goku";
-        public const string Vegeta = "vegeta";
-        public const string Naruto = "naruto";
-        public const string Gaara = "gaara";
-        public const string Ichigo = "ichigo";
-        public const string Byakuya = "byakuya";
-        public const string Luffy = "luffy";
-        public const string Zoro = "zoro";
+        public const string Sora = "sora";
+        public const string Odai = "odai";
+        public const string Mio = "mio";
+        public const string Tessa = "tessa";
+        public const string Ren = "ren";
+        public const string Liora = "liora";
+        public const string Brakka = "brakka";
+        public const string Ilan = "ilan";
         public const string OmbreNoyau = "ombre_noyau";
         public const string Narrator = "narrateur";
         public const string Soldier = "soldat";
 
         public static readonly string[] All =
         {
-            Kevin, Noyau, GardienNoyau, Goku, Vegeta, Naruto, Gaara, Ichigo, Byakuya, Luffy, Zoro, OmbreNoyau,
+            Kevin, Noyau, GardienNoyau, Sora, Odai, Mio, Tessa, Ren, Liora, Brakka, Ilan, OmbreNoyau,
             Narrator, Soldier,
         };
     }

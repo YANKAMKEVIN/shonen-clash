@@ -16,7 +16,7 @@ namespace ShonenClash.Game.Story
     /// <summary>
     /// Autotest du mode histoire, sans humain (critère P3 : chapitre terminable de bout en bout, sauvegarde fiable).
     /// <code>
-    /// ShonenClash.app/Contents/MacOS/ShonenClash -shonen-story-autotest &lt;dossier&gt; [-shonen-story-chapter prologue|arc1_dragonball|all] -logFile &lt;dossier&gt;.log
+    /// ShonenClash.app/Contents/MacOS/ShonenClash -shonen-story-autotest &lt;dossier&gt; [-shonen-story-chapter prologue|arc1_ambre|all] -logFile &lt;dossier&gt;.log
     /// </code>
     /// Profil neuf en mémoire (<see cref="StoryRunner.StoreOverride"/>, la sauvegarde PlayerPrefs n'est pas touchée),
     /// écran Histoire, puis tout s'enchaîne : répliques toutes les 0,4 s, tutoriel joué par <see cref="TutorialAutoPilot"/>
