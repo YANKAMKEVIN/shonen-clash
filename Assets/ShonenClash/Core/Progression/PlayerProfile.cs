@@ -148,6 +148,37 @@ namespace ShonenClash.Core.Progression
         public PlayerOptions Options { get; } = new PlayerOptions();
         /// <summary>Records des modes Arcade et Survie.</summary>
         public ModeRecords Modes { get; } = new ModeRecords();
+        /// <summary>Statistiques de versus par personnage et par adversaire (profil v2).</summary>
+        public VersusRecords Versus { get; } = new VersusRecords();
+        /// <summary>Les 10 derniers combats (tous modes), le plus récent en tête.</summary>
+        public RecentFights Recent { get; } = new RecentFights();
+
+        readonly HashSet<string> _challenges = new HashSet<string>(StringComparer.Ordinal);
+        readonly List<string> _titles = new List<string>();
+        /// <summary>Épreuves d'après-histoire réussies (ids de <c>ChallengeCatalog</c>).</summary>
+        public IReadOnlyCollection<string> CompletedChallenges => _challenges;
+        /// <summary>Titres gagnés, dans l'ordre d'obtention.</summary>
+        public IReadOnlyList<string> Titles => _titles;
+        public bool IsChallengeCompleted(string id) => id != null && _challenges.Contains(id);
+
+        /// <summary>
+        /// Valide une épreuve réussie : la première fois seulement, donne son XP et son titre. Renvoie le gain de niveaux
+        /// (0 XP si l'épreuve était déjà faite).
+        /// </summary>
+        public LevelUpResult CompleteChallenge(string id, int rewardXp, string rewardTitle)
+        {
+            if (string.IsNullOrEmpty(id) || !_challenges.Add(id)) return new LevelUpResult(0, Level, Level, PendingLevels > 0);
+            if (!string.IsNullOrEmpty(rewardTitle) && !_titles.Contains(rewardTitle)) _titles.Add(rewardTitle);
+            return GrantXp(rewardXp);
+        }
+
+        internal void SetChallengesRaw(IEnumerable<string> ids, IEnumerable<string> titles)
+        {
+            _challenges.Clear();
+            foreach (string id in ids) if (!string.IsNullOrEmpty(id)) _challenges.Add(id);
+            _titles.Clear();
+            foreach (string t in titles) if (!string.IsNullOrEmpty(t) && !_titles.Contains(t)) _titles.Add(t);
+        }
 
         /// <summary>Profil d'un nouveau joueur : niveau 1, « noyau_tir » débloquée et équipée en T1.</summary>
         public static PlayerProfile CreateNew()

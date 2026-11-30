@@ -91,6 +91,41 @@ namespace ShonenClash.Core
         /// <summary>Étourdissement de l'attaquant au corps à corps sur garde parfaite (fenêtre de contre).</summary>
         public float PerfectGuardStagger = 0.3f;
 
+        // --- Esquive parfaite (GDD 3.6) ---
+
+        /// <summary>Début de dash latéral pendant lequel un coup est esquivé (0 = pas d'esquive parfaite).</summary>
+        public float PerfectDodgeWindow = 0.12f;
+        /// <summary>Part latérale minimale de la direction du dash (|composante sur la droite du lock|) pour compter.</summary>
+        public float PerfectDodgeLateralMin = 0.7f;
+        /// <summary>Déséquilibre de l'attaquant au corps à corps esquivé (fenêtre de contre-attaque gratuite).</summary>
+        public float PerfectDodgeStagger = 0.45f;
+        /// <summary>Énergie rendue à celui qui esquive.</summary>
+        public float EnergyOnPerfectDodge = 8f;
+
+        // --- Charge de ki volontaire (GDD 3.4) ---
+
+        /// <summary>Énergie gagnée par seconde en charge (le repos neutre donne <see cref="EnergyRegenPerSecond"/>).</summary>
+        public float ChargeEnergyPerSecond = 25f;
+        /// <summary>Mise en pose avant que l'énergie monte (la charge courte ne rapporte rien).</summary>
+        public float ChargeWindupSeconds = 0.2f;
+        /// <summary>Dégâts reçus en charge multipliés par ce facteur (pris en flagrant délit).</summary>
+        public float ChargeDamageTakenFactor = 1.2f;
+
+        // --- Saisie (projection contre la garde, ATK + GARDE) ---
+
+        /// <summary>Portée centre à centre de la saisie (plus courte que les coups).</summary>
+        public float GrabRange = 1.7f;
+        public float GrabStartup = 0.10f;
+        public float GrabActive = 0.05f;
+        /// <summary>Récupération d'une saisie ratée (punissable).</summary>
+        public float GrabWhiffRecovery = 0.55f;
+        /// <summary>Récupération après une saisie réussie (le projeté est au sol).</summary>
+        public float GrabRecovery = 0.35f;
+        public float GrabDamage = 90f;
+        public float GrabKnockback = 6f;
+        /// <summary>Recul des deux combattants quand deux saisies se cassent.</summary>
+        public float GrabClashPushback = 5f;
+
         // --- Projection au sol ---
 
         public float KnockdownSeconds = 1.0f;

@@ -18,6 +18,10 @@ namespace ShonenClash.Core.Modes
         AiEasy,
         AiNormal,
         AiHard,
+        /// <summary>Le joueur pilote le mannequin (jusqu'à <see cref="TrainingDummyBrain.MaxRecordSeconds"/>) ; ses intentions sont enregistrées.</summary>
+        Record,
+        /// <summary>Le mannequin rejoue la séquence enregistrée (en boucle par défaut), pour travailler une parade.</summary>
+        Playback,
     }
 
     /// <summary>
@@ -28,6 +32,10 @@ namespace ShonenClash.Core.Modes
     public sealed class TrainingDummyBrain : IIntentSource
     {
         public const float DefaultInterval = 2f;
+        /// <summary>Durée maximale d'un enregistrement du mannequin.</summary>
+        public const float MaxRecordSeconds = 10f;
+        /// <summary>Pause neutre entre deux lectures en boucle.</summary>
+        public const float PlaybackGapSeconds = 1f;
         /// <summary>Garde parfaite : relâche puis réappuie quand l'impact estimé est à moins de ce délai (fenêtre 0,12 s).</summary>
         public const float PressLead = 0.09f;
         const float DefaultLightStartup = 0.12f;
@@ -35,6 +43,11 @@ namespace ShonenClash.Core.Modes
         const float DefaultTechniqueStartup = 0.3f;
 
         DummyBehavior _behavior;
+        readonly System.Collections.Generic.List<FighterIntent> _recording = new System.Collections.Generic.List<FighterIntent>();
+        FighterIntent _pilot;
+        int _playIndex;
+        float _gapLeft;
+        float _recordedSeconds;
         TrainingDummyIntent _attacker;
         float _interval = DefaultInterval;
         float _lightStartup = DefaultLightStartup, _heavyStartup = DefaultHeavyStartup;
@@ -61,8 +74,31 @@ namespace ShonenClash.Core.Modes
                 _handled = false;
                 _threatTime = float.MaxValue;
                 _attacker = value == DummyBehavior.AttackEvery ? new TrainingDummyIntent(_interval) { Attacking = true } : null;
+                _pilot = default;
+                _playIndex = 0;
+                _gapLeft = 0f;
+                if (value == DummyBehavior.Record)
+                {
+                    _recording.Clear();
+                    _recordedSeconds = 0f;
+                }
             }
         }
+
+        /// <summary>Lecture en boucle (vrai par défaut) ; sinon le mannequin s'arrête à la fin de la séquence.</summary>
+        public bool Loop { get; set; } = true;
+        /// <summary>Ticks enregistrés.</summary>
+        public int RecordedTicks => _recording.Count;
+        public bool HasRecording => _recording.Count > 0;
+        /// <summary>Secondes enregistrées (pour la jauge « 3,2 / 10 s »).</summary>
+        public float RecordedSeconds => _recordedSeconds;
+        /// <summary>L'enregistrement a atteint <see cref="MaxRecordSeconds"/> : le pont peut passer en lecture.</summary>
+        public bool RecordingFull => _recordedSeconds >= MaxRecordSeconds - 1e-4f;
+        /// <summary>Lecture : position dans la séquence (0 à <see cref="RecordedTicks"/>).</summary>
+        public int PlaybackIndex => _playIndex;
+
+        /// <summary>Mode Enregistrement : intention du joueur qui pilote le mannequin pour le prochain tick.</summary>
+        public void FeedPilotIntent(in FighterIntent intent) => _pilot = intent;
 
         /// <summary>Intervalle des attaques (s) du mode <see cref="DummyBehavior.AttackEvery"/>.</summary>
         public float AttackInterval
@@ -104,9 +140,41 @@ namespace ShonenClash.Core.Modes
                     return SamplePerfectGuard(self, opponent);
                 case DummyBehavior.AttackEvery:
                     return _attacker != null ? _attacker.Sample(self, opponent, dt) : default;
+                case DummyBehavior.Record:
+                    return SampleRecord(dt);
+                case DummyBehavior.Playback:
+                    return SamplePlayback(dt);
                 default:
                     return default;
             }
+        }
+
+        FighterIntent SampleRecord(float dt)
+        {
+            if (RecordingFull) return default;
+            FighterIntent i = _pilot;
+            _pilot = default; // un appui ne compte qu'une fois si le pont n'en fournit pas de nouveau
+            _recording.Add(i);
+            _recordedSeconds += dt;
+            return i;
+        }
+
+        FighterIntent SamplePlayback(float dt)
+        {
+            if (_recording.Count == 0) return default;
+            if (_gapLeft > 0f)
+            {
+                _gapLeft -= dt;
+                return default;
+            }
+            if (_playIndex >= _recording.Count)
+            {
+                if (!Loop) return default;
+                _playIndex = 0;
+                _gapLeft = PlaybackGapSeconds - dt;
+                return default;
+            }
+            return _recording[_playIndex++];
         }
 
         FighterIntent SamplePerfectGuard(in FighterView self, in FighterView opponent)

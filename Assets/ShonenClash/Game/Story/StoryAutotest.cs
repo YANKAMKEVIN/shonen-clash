@@ -657,7 +657,7 @@ namespace ShonenClash.Game.Story
 
     /// <summary>
     /// Pilote du héros pendant un tutoriel (autotest) : lit l'étape courante de l'évaluateur et joue l'action attendue
-    /// (se déplacer, garder, garde parfaite juste avant l'impact du mannequin, dasher, combo, technique).
+    /// (se déplacer, garder, garde parfaite juste avant l'impact du mannequin, esquive parfaite, dasher, combo, technique).
     /// </summary>
     public sealed class TutorialAutoPilot : IIntentSource
     {
@@ -666,6 +666,8 @@ namespace ShonenClash.Game.Story
         readonly Func<TutorialEvaluator> _evaluator;
         int _ticks;
         bool _guardHeldForAttack;
+        bool _dashedForAttack;
+        int _dodgeSide = 1;
 
         public TutorialAutoPilot(FighterModel hero, FighterModel dummy, Func<TutorialEvaluator> evaluator)
         {
@@ -700,6 +702,17 @@ namespace ShonenClash.Game.Story
 
                 case TutorialConditionKind.PerfectGuard:
                     intent.GuardHeld = PerfectGuardTiming();
+                    break;
+
+                case TutorialConditionKind.PerfectDodge:
+                    // Dash latéral (un côté puis l'autre) juste avant l'impact ; sinon revenir au contact du mannequin.
+                    if (PerfectDodgeTiming(out bool dummyAttacking))
+                    {
+                        _dodgeSide = -_dodgeSide;
+                        intent.MoveX = _dodgeSide;
+                        intent.DashPressed = true;
+                    }
+                    else if (!dummyAttacking && distance > 2.5f) intent.MoveY = 1f;
                     break;
 
                 case TutorialConditionKind.LandCombo:
@@ -742,6 +755,27 @@ namespace ShonenClash.Game.Story
                 return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// Vrai sur le tick où dasher de côté : le coup du mannequin devient actif dans moins de 0,05 s (une fois par coup).
+        /// Même règle que le test StoryTutorialTests.Arc3_perfect_dodge_step_is_completed_against_the_real_dummy_in_a_match.
+        /// </summary>
+        bool PerfectDodgeTiming(out bool dummyAttacking)
+        {
+            dummyAttacking = false;
+            if (_dummy == null) return false;
+            dummyAttacking = _dummy.State == FighterState.Attack || _dummy.State == FighterState.HeavyAttack;
+            if (!dummyAttacking || _dummy.Phase == AttackPhase.Recovery)
+            {
+                _dashedForAttack = false;
+                return false;
+            }
+            if (_dashedForAttack || _dummy.Phase != AttackPhase.Startup) return false;
+            float startup = _dummy.State == FighterState.HeavyAttack ? _dummy.Stats.HeavyAttack.Startup : _dummy.CurrentStep.Startup;
+            if (startup - _dummy.StateTime > 0.05f) return false;
+            _dashedForAttack = true;
+            return true;
         }
 
         int SlotOf(string techniqueId)

@@ -16,6 +16,11 @@ namespace ShonenClash.Core.Net
         /// <summary>Émettre des beacons de découverte tant que le salon attend un adversaire.</summary>
         public bool Advertise = true;
         public ushort DiscoveryPort = NetProtocol.DiscoveryPort;
+        /// <summary>
+        /// Délai appliqué aux entrées du joueur local de l'hôte, en ticks : -1 = automatique (un demi aller-retour mesuré
+        /// au lancement du combat, voir <see cref="IntentDelayLine.RecommendedTicks"/>), 0 = aucun (comportement d'avant).
+        /// </summary>
+        public int LocalInputDelayTicks = -1;
     }
 
     /// <summary>
@@ -39,6 +44,11 @@ namespace ShonenClash.Core.Net
         public int StatesSent { get; private set; }
         public int IntentFramesReceived { get; private set; }
         public string RoomName => _options.RoomName;
+        /// <summary>
+        /// Délai des entrées locales de l'hôte pour le combat en cours (figé au Start) : à passer à un
+        /// <see cref="DelayedIntentSource"/> autour de la source tactile.
+        /// </summary>
+        public int MatchLocalInputDelayTicks { get; private set; }
 
         public HostSession(INetChannel channel, HostOptions options = null)
             : base(channel, (options ?? new HostOptions()).PlayerName)
@@ -124,6 +134,9 @@ namespace ShonenClash.Core.Net
             if (string.IsNullOrEmpty(LocalCharacter) || string.IsNullOrEmpty(RemoteCharacter)) return;
 
             CountdownSeconds = _options.CountdownSeconds;
+            MatchLocalInputDelayTicks = _options.LocalInputDelayTicks >= 0
+                ? Math.Min(IntentDelayLine.MaxDelayTicks, _options.LocalInputDelayTicks)
+                : (HasRoundTrip ? IntentDelayLine.RecommendedTicks(RoundTripSeconds) : 0);
             uint countdownTicks = (uint)Math.Max(1, (int)Math.Ceiling(CountdownSeconds / MatchModel.FixedStep - 1e-3));
             MatchIssuedTick = CurrentTick;
             MatchStartTick = CurrentTick + countdownTicks;

@@ -212,6 +212,72 @@ namespace ShonenClash.Tests
         }
 
         [Test]
+        public void Arc3_tutorial_teaches_the_perfect_dodge_after_the_blade()
+        {
+            TutorialNode tutorial = (TutorialNode)StoryCatalog.GetNode("arc3_bleach", StoryCatalog.IndexOfNode("arc3_bleach", "arc3_t1"));
+            Assert.That(tutorial.Steps.Count, Is.EqualTo(2));
+            TutorialStep dodge = tutorial.Steps[1];
+            Assert.That(dodge.Condition.Kind, Is.EqualTo(TutorialConditionKind.PerfectDodge));
+            Assert.That(dodge.Condition.Amount, Is.EqualTo(1f));
+            Assert.That(dodge.DummyAttacks, Is.True, "le mannequin doit frapper pour qu'on l'esquive");
+            Assert.That(dodge.Instruction, Does.Contain("DASH").And.Contain("côté"));
+            Assert.That(dodge.Instruction.Length, Is.LessThanOrEqualTo(TutorialStep.MaxInstructionChars));
+            // Une seule étape d'esquive parfaite dans toute l'histoire : celle-ci.
+            int found = 0;
+            foreach (Chapter chapter in StoryCatalog.Chapters)
+                foreach (StoryNode node in chapter.Nodes)
+                    if (node is TutorialNode t)
+                        foreach (TutorialStep s in t.Steps)
+                            if (s.Condition.Kind == TutorialConditionKind.PerfectDodge) { found++; Assert.That(chapter.Id, Is.EqualTo("arc3_bleach")); }
+            Assert.That(found, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Arc3_perfect_dodge_step_is_completed_against_the_real_dummy_in_a_match()
+        {
+            TutorialNode tutorial = (TutorialNode)StoryCatalog.GetNode("arc3_bleach", StoryCatalog.IndexOfNode("arc3_bleach", "arc3_t1"));
+            TutorialStep step = tutorial.Steps[1];
+
+            var hero = Roster.Get(Roster.Kevin).CreateFighter(new Planar(0f, -2f));
+            var dummyFighter = Roster.Get(StoryBattleSetup.TutorialDummyCharacterId).CreateFighter(new Planar(0f, 3f));
+            var m = Fighting(hero, dummyFighter, 999f);
+            var eval = new TutorialEvaluator(new[] { step }, praiseSeconds: 0f);
+            var dummy = new TrainingDummyIntent(attackInterval: 1.2f, firstAttackDelay: 0.5f);
+            dummy.ConfigureFor(step);
+            Assert.That(dummy.UseHeavy, Is.True, "coups lourds, plus lisibles");
+
+            // Même règle que l'autopilote du StoryAutotest (Game/Story/StoryAutotest.cs, TutorialAutoPilot) :
+            // dash latéral quand le coup du mannequin devient actif dans moins de 0,05 s, une fois par coup.
+            bool dashedForThisAttack = false;
+            int side = 1;
+            for (int i = 0; i < Ticks(15f) && !eval.Completed; i++)
+            {
+                dummy.Attacking = eval.DummyShouldAttack;
+                FighterIntent dummyIntent = dummy.Sample(dummyFighter.View, hero.View, Dt);
+                var intent = new FighterIntent();
+                bool attacking = dummyFighter.State == FighterState.Attack || dummyFighter.State == FighterState.HeavyAttack;
+                bool dodgeNow = false;
+                if (!attacking || dummyFighter.Phase == AttackPhase.Recovery) dashedForThisAttack = false;
+                else if (!dashedForThisAttack && dummyFighter.Phase == AttackPhase.Startup)
+                {
+                    float startup = dummyFighter.State == FighterState.HeavyAttack ? dummyFighter.Stats.HeavyAttack.Startup : dummyFighter.CurrentStep.Startup;
+                    if (startup - dummyFighter.StateTime <= 0.05f) { dashedForThisAttack = true; dodgeNow = true; }
+                }
+                if (dodgeNow)
+                {
+                    side = -side;
+                    intent.MoveX = side;
+                    intent.DashPressed = true;
+                }
+                else if (!attacking && Planar.Distance(hero.Position, dummyFighter.Position) > 2.5f) intent.MoveY = 1f;
+                m.Tick(intent, dummyIntent, Dt);
+                eval.Tick(m.Events, hero.View, Dt);
+            }
+            Assert.That(eval.Completed, Is.True, $"coups lancés : {dummy.AttacksLaunched}, esquives parfaites : {hero.PerfectDodges}");
+            Assert.That(hero.PerfectDodges, Is.GreaterThanOrEqualTo(1));
+        }
+
+        [Test]
         public void SubstituteTimes_counts_only_the_substitutions_of_the_hero()
         {
             var eval = new TutorialEvaluator(new[] { Step(TutorialCondition.SubstituteTimes(2), dummy: true) }, praiseSeconds: 0f);

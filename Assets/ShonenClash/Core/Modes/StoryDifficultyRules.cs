@@ -35,6 +35,23 @@ namespace ShonenClash.Core.Modes
             opponentDamageFactor *= DamageFactor(d);
         }
 
+        /// <summary>Défaites d'affilée sur le même combat à partir desquelles on propose « Facile pour ce combat ».</summary>
+        public const int DefeatsBeforeEasyOffer = 3;
+
+        /// <summary>
+        /// Faut-il proposer « Facile pour ce combat » ? Oui après <see cref="DefeatsBeforeEasyOffer"/> défaites d'affilée
+        /// (puis toutes les 3 défaites si le joueur a refusé), sauf si le combat est déjà en Facile.
+        /// </summary>
+        public static bool ShouldOfferEasy(int consecutiveDefeats, StoryDifficulty effective)
+        {
+            if (effective == StoryDifficulty.Easy || consecutiveDefeats < DefeatsBeforeEasyOffer) return false;
+            return consecutiveDefeats % DefeatsBeforeEasyOffer == 0;
+        }
+
+        /// <summary>Texte de la proposition.</summary>
+        public static string EasyOfferText(int consecutiveDefeats) =>
+            consecutiveDefeats + " défaites de suite. Passer ce combat en FACILE ? (seulement ce combat)";
+
         /// <summary>Libellé affiché dans les options.</summary>
         public static string Label(StoryDifficulty d)
         {

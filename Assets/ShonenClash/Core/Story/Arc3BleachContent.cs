@@ -63,6 +63,10 @@ namespace ShonenClash.Core.Story
                 {
                     new TutorialStep("Libère ta lame avec la touche de la technique.",
                         TutorialCondition.UseTechnique("zanpakuto_liberee"), "Éclat chante. L'onde fend l'air comme une promesse."),
+                    // Esquive parfaite (GDD 3.6), placée ici par Kevin : le pas éclair des shinigami.
+                    new TutorialStep("Esquive parfaite : DASH de côté juste avant l'impact.",
+                        TutorialCondition.PerfectDodge(1), "Shunpo ! Il n'a tranché que ton ombre.",
+                        dummyAttacks: true),
                 }),
 
                 // 6. L'épreuve de la lame libérée

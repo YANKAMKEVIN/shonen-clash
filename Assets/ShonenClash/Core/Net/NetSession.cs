@@ -52,6 +52,11 @@ namespace ShonenClash.Core.Net
         public float ResendInterval { get; set; } = 0.1f;
         /// <summary>Après Leave(), durée pendant laquelle Tick continue de ré-émettre Bye s'il n'est pas acquitté.</summary>
         public float ByeFlushSeconds { get; set; } = 1f;
+        /// <summary>
+        /// Délai accordé à un pair qui a annoncé son absence (<see cref="SetLocalAway"/> : appel, notification) avant
+        /// Disconnected(Timeout), à la place de <see cref="TimeoutSeconds"/>.
+        /// </summary>
+        public float AwayTimeoutSeconds { get; set; } = 20f;
 
         public SessionState State { get; private set; } = SessionState.Idle;
         public DisconnectReason DisconnectReason { get; private set; }
@@ -75,6 +80,19 @@ namespace ShonenClash.Core.Net
         public bool RemoteReady { get; private set; }
         public bool LocalRematch { get; private set; }
         public bool RemoteRematch { get; private set; }
+        /// <summary>Ce côté a annoncé son absence (application en arrière-plan).</summary>
+        public bool LocalAway { get; private set; }
+        /// <summary>Le pair a annoncé son absence : le combat est gelé, « adversaire absent ».</summary>
+        public bool RemoteAway { get; private set; }
+        /// <summary>Un des deux joueurs est absent.</summary>
+        public bool IsPaused => LocalAway || RemoteAway;
+        /// <summary>
+        /// Vrai quand l'hôte doit geler la manche (ne plus avancer le MatchModel) : combat en cours et un joueur absent.
+        /// </summary>
+        public bool MatchFrozen => State == SessionState.Fighting && IsPaused;
+        /// <summary>Temps restant avant l'abandon pour absence du pair (0 s'il n'est pas absent).</summary>
+        public float RemoteAwayTimeLeft =>
+            RemoteAway ? (float)Math.Max(0.0, Math.Max(TimeoutSeconds, AwayTimeoutSeconds) - (Time - LastReceiveTime)) : 0f;
         public int Seed { get; protected set; }
         public NetMatchRules Rules { get; protected set; } = NetMatchRules.Versus;
 
@@ -109,6 +127,8 @@ namespace ShonenClash.Core.Net
         public event Action RematchRequested;
         /// <summary>Règles du salon modifiées (client : reçues de l'hôte ; hôte : <see cref="HostSession.SetRules"/>).</summary>
         public event Action<NetMatchRules> RulesChanged;
+        /// <summary>Le pair part (vrai) ou revient (faux) : afficher / masquer « adversaire absent ».</summary>
+        public event Action<bool> RemoteAwayChanged;
 
         protected NetSession(INetChannel channel, string localPlayerName)
         {
@@ -135,7 +155,8 @@ namespace ShonenClash.Core.Net
             {
                 Resend();
                 if (State >= SessionState.Lobby && Time - _lastPingTime >= PingInterval) SendPing();
-                if (Time - LastReceiveTime > TimeoutSeconds)
+                float timeout = RemoteAway ? Math.Max(TimeoutSeconds, AwayTimeoutSeconds) : TimeoutSeconds;
+                if (Time - LastReceiveTime > timeout)
                 {
                     Disconnect(DisconnectReason.Timeout, false);
                     return;
@@ -152,6 +173,26 @@ namespace ShonenClash.Core.Net
         }
 
         public void Dispose() => Leave();
+
+        /// <summary>
+        /// Annonce que l'application part en arrière-plan (vrai, à appeler dans OnApplicationPause(true) AVANT la
+        /// suspension) ou qu'elle revient (faux). Le pair gèle le combat et attend jusqu'à <see cref="AwayTimeoutSeconds"/>.
+        /// Le départ est envoyé en rafale : Tick ne sera plus appelé pendant l'absence. Renvoie faux sans pair connecté.
+        /// </summary>
+        public bool SetLocalAway(bool away)
+        {
+            if (!IsPeerConnected) return false;
+            if (LocalAway == away) return true;
+            LocalAway = away;
+            new PauseMessage { Away = away }.Write(BeginReliable(MessageType.Pause));
+            EndReliable(MessageType.Pause);
+            if (away)
+            {
+                PendingReliable pause = _pending[_pending.Count - 1];
+                Channel.Send(RemoteAddress, pause.Data, pause.Data.Length);
+            }
+            return true;
+        }
 
         // ---- Lobby (symétrique) -------------------------------------------------------------------------------
 
@@ -399,6 +440,14 @@ namespace ShonenClash.Core.Net
                         RemoteReadyChanged?.Invoke(RemoteReady);
                         OnLobbyChanged();
                         break;
+                    case MessageType.Pause:
+                    {
+                        bool away = PauseMessage.Read(_reader).Away;
+                        if (away == RemoteAway) break;
+                        RemoteAway = away;
+                        RemoteAwayChanged?.Invoke(away);
+                        break;
+                    }
                     case MessageType.Rematch:
                         if (State == SessionState.Finished && !RemoteRematch)
                         {

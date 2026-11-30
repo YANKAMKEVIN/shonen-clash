@@ -300,5 +300,47 @@ namespace ShonenClash.Tests
             Assert.That(capped.Capped, Is.True);
             Assert.That(capped.Ratio, Is.EqualTo(1f));
         }
+
+        [Test]
+        public void Three_defeats_on_the_same_fight_offer_easy_for_this_fight_only()
+        {
+            var s = new StorySession(PlayerProfile.CreateNew());
+            PlayUntil(s, "prologue_c1");
+            Assert.That(s.PrepareBattle().Difficulty, Is.EqualTo(StoryDifficulty.Normal));
+            s.ResolveBattle(Loss());
+            s.ResolveBattle(Loss());
+            Assert.That(s.ShouldOfferEasyFight, Is.False, "deux défaites : pas encore");
+            s.ResolveBattle(Loss());
+            Assert.That(s.ConsecutiveDefeats, Is.EqualTo(3));
+            Assert.That(s.ShouldOfferEasyFight, Is.True);
+            Assert.That(ShonenClash.Core.Modes.StoryDifficultyRules.EasyOfferText(3), Does.Contain("FACILE"));
+
+            Assert.That(s.AcceptEasyFight(), Is.True);
+            Assert.That(s.PrepareBattle().Difficulty, Is.EqualTo(StoryDifficulty.Easy));
+            Assert.That(s.Profile.Options.StoryDifficulty, Is.EqualTo(StoryDifficulty.Normal), "l'option globale ne change pas");
+            Assert.That(s.ShouldOfferEasyFight, Is.False, "déjà en facile");
+
+            s.ResolveBattle(Win());
+            Assert.That(s.CurrentNode.Id, Is.Not.EqualTo("prologue_c1"));
+            Assert.That(s.ConsecutiveDefeats, Is.Zero);
+            PlayUntil(s, "prologue_c2");
+            Assert.That(s.PrepareBattle().Difficulty, Is.EqualTo(StoryDifficulty.Normal), "le combat suivant revient à l'option");
+        }
+
+        [Test]
+        public void Declining_asks_again_three_defeats_later_and_easy_players_are_never_asked()
+        {
+            Assert.That(ShonenClash.Core.Modes.StoryDifficultyRules.ShouldOfferEasy(3, StoryDifficulty.Hard), Is.True);
+            Assert.That(ShonenClash.Core.Modes.StoryDifficultyRules.ShouldOfferEasy(4, StoryDifficulty.Normal), Is.False, "refusé à 3");
+            Assert.That(ShonenClash.Core.Modes.StoryDifficultyRules.ShouldOfferEasy(6, StoryDifficulty.Normal), Is.True);
+            Assert.That(ShonenClash.Core.Modes.StoryDifficultyRules.ShouldOfferEasy(9, StoryDifficulty.Easy), Is.False);
+
+            var p = PlayerProfile.CreateNew();
+            p.Options.StoryDifficulty = StoryDifficulty.Easy;
+            var s = new StorySession(p);
+            PlayUntil(s, "prologue_c1");
+            for (int i = 0; i < 3; i++) s.ResolveBattle(Loss());
+            Assert.That(s.ShouldOfferEasyFight, Is.False);
+        }
     }
 }

@@ -25,6 +25,10 @@ namespace ShonenClash.Core
         GuardBroken,
         /// <summary>Substitution : vient de se téléporter derrière l'adversaire, brève invulnérabilité.</summary>
         Substitute,
+        /// <summary>Saisie (ATK pendant GARDE) : courte portée, passe la garde, projette au sol ; ratée = longue récupération.</summary>
+        Grab,
+        /// <summary>Charge de ki volontaire : immobile, sans garde, l'énergie monte vite (GDD 3.4).</summary>
+        Charge,
     }
 
     public enum AttackPhase
@@ -46,6 +50,8 @@ namespace ShonenClash.Core
         PerfectGuard,
         /// <summary>Coup bloqué qui a rempli la jauge de garde : le défenseur passe en <see cref="FighterState.GuardBroken"/>.</summary>
         GuardBroken,
+        /// <summary>Esquive parfaite (dash latéral au bon moment) : aucun dégât, l'attaquant au corps à corps est déséquilibré.</summary>
+        PerfectDodge,
     }
 
     /// <summary>Rang de combo affiché (HUD) et utilisé pour le bonus d'XP en histoire.</summary>

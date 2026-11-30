@@ -10,8 +10,16 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Every Assets/ file has its .meta (and no orphan .meta)
+        run: python3 tools/check-meta.py
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
       - name: Pure C# tests (Core/AI, no Unity)
         run: dotnet test tests/ShonenClash.Tests/ShonenClash.Tests.csproj --nologo
+      - name: Same tests in French culture (decimal comma, like the phones)
+        env:
+          SHONEN_TEST_CULTURE: fr-FR
+        run: dotnet test tests/ShonenClash.Tests/ShonenClash.Tests.csproj --nologo --no-build
+      - name: Core compiles against Unity's API profile (netstandard2.1, C# 9)
+        run: dotnet build tests/ShonenClash.Core.Std/ShonenClash.Core.Std.csproj --nologo

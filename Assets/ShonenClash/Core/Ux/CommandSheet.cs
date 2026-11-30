@@ -12,12 +12,19 @@ namespace ShonenClash.Core.Ux
 
     /// <summary>
     /// Aide-mémoire des commandes affiché dans la pause (textes purs, testés hors Unity) : les gestes que seul le tutoriel
-    /// du prologue expliquait (coup lourd, substitution, garde parfaite) et les techniques équipées avec leur coût.
+    /// du prologue expliquait (coup lourd, substitution, garde parfaite), la charge de ki et les techniques équipées avec
+    /// leur coût.
     /// </summary>
     public static class CommandSheet
     {
         /// <summary>Longueur maximale d'un geste et d'un effet (la mise en page du HUD compte dessus).</summary>
         public const int MaxInputLength = 26, MaxEffectLength = 52;
+
+        /// <summary>
+        /// Libellé du bouton dédié à la charge de ki (décision de Kevin : un bouton à part, pas GARDE + stick bas). Même
+        /// texte dans l'aide-mémoire, l'historique d'entrées de l'entraînement et, côté Unity, sur le bouton tactile.
+        /// </summary>
+        public const string ChargeButton = "KI";
 
         /// <summary>Gestes communs à tous les combattants ; <paramref name="substituteCost"/> = coût en énergie de la substitution.</summary>
         public static CommandEntry[] Gestures(float substituteCost)
@@ -31,6 +38,7 @@ namespace ShonenClash.Core.Ux
                 new CommandEntry("GARDE maintenue", "Bloque les coups tant que la jauge tient"),
                 new CommandEntry("GARDE juste avant le coup", "Garde parfaite : l'attaquant chancelle"),
                 new CommandEntry("ULTI", "Ultime, quand les 3 crans sont pleins"),
+                new CommandEntry(ChargeButton + " maintenu", "Charge l'énergie, immobile et vulnérable"),
             };
         }
 

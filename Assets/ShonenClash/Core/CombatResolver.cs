@@ -14,6 +14,29 @@ namespace ShonenClash.Core
             return Deliver(attacker, defender, HitInfo.FromStep(attacker.CurrentStrike), dir, true, null);
         }
 
+        /// <summary>Vrai si la saisie dont la fenêtre s'ouvre ce tick attrape le défenseur (portée courte, cône).</summary>
+        public static bool GrabReaches(FighterModel attacker, FighterModel defender) =>
+            attacker.GrabWindowOpened && attacker.State == FighterState.Grab && defender.CanBeGrabbed
+            && InReachAndCone(attacker, defender, attacker.Stats.GrabRange, out _);
+
+        /// <summary>Projection : imblocable, projette au sol (relevée et remontée rapide comme après un coup lourd).</summary>
+        public static HitOutcome DeliverGrab(FighterModel attacker, FighterModel defender)
+        {
+            Planar delta = defender.Position - attacker.Position;
+            Planar dir = delta.Magnitude < 1e-4f ? attacker.Facing : delta.Normalized;
+            var hit = new HitInfo
+            {
+                Damage = attacker.Stats.GrabDamage, Knockback = attacker.Stats.GrabKnockback, Unblockable = true, Knockdown = true,
+            };
+            attacker.OnGrabLanded();
+            if (attacker.EventSink != null)
+                attacker.EventSink.Add(new MatchEvent
+                {
+                    Type = MatchEventType.Grab, Fighter = attacker.Slot, Target = defender.Slot, Position = defender.Position, Slot = -1,
+                });
+            return Deliver(attacker, defender, hit, dir, true, null);
+        }
+
         /// <summary>Technique de zone : touche tout ce qui est dans le rayon autour du lanceur (360°).</summary>
         public static HitOutcome TryZone(FighterModel owner, FighterModel target, TechniqueDef def)
         {
@@ -58,6 +81,8 @@ namespace ShonenClash.Core
             attacker.RegisterLanded(outcome, defender.LastHitDamage, defender.LastHitComboIndex);
             if (outcome == HitOutcome.PerfectGuard && melee)
                 attacker.Stagger(defender.Stats.PerfectGuardStagger, -dir * defender.Stats.PerfectGuardPushback);
+            else if (outcome == HitOutcome.PerfectDodge && melee)
+                attacker.Stagger(defender.Stats.PerfectDodgeStagger, Planar.Zero);
             EmitOutcome(attacker, defender, outcome, defender.LastHitDamage, techniqueId);
             return outcome;
         }
@@ -72,6 +97,7 @@ namespace ShonenClash.Core
                 case HitOutcome.PerfectGuard: type = MatchEventType.PerfectGuard; break;
                 case HitOutcome.GuardBroken: type = MatchEventType.GuardBroken; break;
                 case HitOutcome.Killed: type = MatchEventType.Killed; break;
+                case HitOutcome.PerfectDodge: type = MatchEventType.PerfectDodge; break;
                 default: type = MatchEventType.Hit; break;
             }
             attacker.EventSink.Add(new MatchEvent

@@ -65,6 +65,19 @@ namespace ShonenClash.Core
         public TechniqueDef CinematicTechnique { get; private set; }
         public string CinematicTechniqueId => CinematicTechnique?.Id;
         public float CinematicProgress => CinematicDuration <= 0f ? 0f : Math.Min(1f, CinematicTime / CinematicDuration);
+        /// <summary>
+        /// Échange d'ultimes (décision de Kevin) : deux ultimes qui touchent sur le même tick passent tous les deux,
+        /// l'un après l'autre. Vrai pendant la première cinématique, quand la seconde attend son tour.
+        /// </summary>
+        public bool UltimateTradePending => _queuedOwner >= 0;
+
+        // Ultime en attente (échange) : lanceur, technique ; recul de la première victime, rendu après sa propre cinématique.
+        int _queuedOwner = -1;
+        TechniqueDef _queuedTechnique;
+        bool _tradeActive;
+        bool _tradeOwnerKnockedDown;
+        Planar _tradeOwnerKnockback;
+        bool _cinematicStartedThisTick;
 
         readonly List<ProjectileModel> _projectiles = new List<ProjectileModel>();
         readonly List<MatchEvent> _events = new List<MatchEvent>();
@@ -111,6 +124,7 @@ namespace ShonenClash.Core
             _projectiles.RemoveAll(IsDead);
             LastOutcomeA = HitOutcome.Miss;
             LastOutcomeB = HitOutcome.Miss;
+            _cinematicStartedThisTick = false;
             Elapsed += dt;
 
             if (CinematicActive)
@@ -120,7 +134,8 @@ namespace ShonenClash.Core
                 CinematicTime += dt;
                 if (CinematicTime >= CinematicDuration - 1e-5f) EndCinematic();
                 CheckCombos();
-                if (IsLive) ResolveOutcome();
+                // Pendant la seconde cinématique d'un échange, le K.O. éventuel de la première attend la fin des deux.
+                if (IsLive && !CinematicActive) ResolveOutcome();
                 return;
             }
 
@@ -139,8 +154,8 @@ namespace ShonenClash.Core
             {
                 Record(0, CombatResolver.TryHit(A, B));
                 Record(1, CombatResolver.TryHit(B, A));
-                ProcessTechnique(A, B);
-                ProcessTechnique(B, A);
+                ProcessGrabs();
+                ProcessTechniques();
             }
             TickProjectiles(dt, resolveHits);
 
@@ -188,6 +203,7 @@ namespace ShonenClash.Core
             CinematicTime = 0f;
             CinematicDuration = 0f;
             CinematicTechnique = null;
+            ClearTrade();
             A.ResetForRound(SpawnA, keepUltimate);
             B.ResetForRound(SpawnB, keepUltimate);
             Phase = MatchPhase.Intro;
@@ -210,35 +226,110 @@ namespace ShonenClash.Core
             if (slot == 0) LastOutcomeA = outcome; else LastOutcomeB = outcome;
         }
 
-        void ProcessTechnique(FighterModel owner, FighterModel target)
+        /// <summary>
+        /// Saisies dont la fenêtre s'ouvre ce tick (après les coups : un coup qui touche le saisisseur sur le même tick
+        /// l'a sorti de sa saisie). Deux saisies simultanées se cassent ; sinon la projection passe la garde.
+        /// </summary>
+        void ProcessGrabs()
         {
-            if (!owner.TechniqueWindowOpened || owner.ActiveTechnique == null) return;
-            TechniqueDef def = owner.ActiveTechnique;
+            bool openA = A.GrabWindowOpened && A.State == FighterState.Grab;
+            bool openB = B.GrabWindowOpened && B.State == FighterState.Grab;
+            if (!openA && !openB) return;
+            if (openA && openB && Distance <= Math.Max(A.Stats.GrabRange, B.Stats.GrabRange))
+            {
+                Planar d = DirectionAToB;
+                A.BreakGrab(-d * A.Stats.GrabClashPushback);
+                B.BreakGrab(d * B.Stats.GrabClashPushback);
+                Emit(MatchEventType.GrabClash, -1, -1, 0f, (A.Position + B.Position) * 0.5f);
+                return;
+            }
+            bool reachA = openA && CombatResolver.GrabReaches(A, B);
+            bool reachB = openB && CombatResolver.GrabReaches(B, A);
+            if (reachA) Record(0, CombatResolver.DeliverGrab(A, B));
+            else if (openA) Emit(MatchEventType.GrabMissed, 0, 1, 0f, A.Position);
+            if (reachB) Record(1, CombatResolver.DeliverGrab(B, A));
+            else if (openB) Emit(MatchEventType.GrabMissed, 1, 0, 0f, B.Position);
+        }
+
+        /// <summary>
+        /// Techniques dont la fenêtre s'ouvre ce tick, résolues sans avantage d'emplacement : les deux sont figées avant
+        /// toute résolution (une zone de A ne peut plus annuler celle de B ouverte sur le même tick), les techniques
+        /// normales passent avant les ultimes, et deux ultimes qui touchent sur le même tick passent tous les deux
+        /// (échange, voir <see cref="UltimateTradePending"/>).
+        /// </summary>
+        void ProcessTechniques()
+        {
+            TechniqueDef techA = A.TechniqueWindowOpened ? A.ActiveTechnique : null;
+            TechniqueDef techB = B.TechniqueWindowOpened ? B.ActiveTechnique : null;
+            int slotA = A.ActiveTechniqueSlot, slotB = B.ActiveTechniqueSlot;
+            if (techA == null && techB == null) return;
+
+            if (techA != null && !techA.IsUltimate) ProcessTechnique(A, B, techA, slotA);
+            if (techB != null && !techB.IsUltimate) ProcessTechnique(B, A, techB, slotB);
+
+            bool ultA = techA != null && techA.IsUltimate, ultB = techB != null && techB.IsUltimate;
+            if (!ultA && !ultB) return;
+            if (ultA && techA.Kind == TechniqueKind.Projectile) { SpawnProjectile(A, techA, slotA); ultA = false; }
+            if (ultB && techB.Kind == TechniqueKind.Projectile) { SpawnProjectile(B, techB, slotB); ultB = false; }
+            if (ultA && techA.Kind == TechniqueKind.Zone) Emit(MatchEventType.ZoneTriggered, 0, 1, techA.Range, A.Position, techA.Id);
+            if (ultB && techB.Kind == TechniqueKind.Zone) Emit(MatchEventType.ZoneTriggered, 1, 0, techB.Range, B.Position, techB.Id);
+
+            bool hitA = ultA && !CinematicActive && A.IsAlive && CombatResolver.UltimateConnects(A, B, techA);
+            bool hitB = ultB && !CinematicActive && B.IsAlive && CombatResolver.UltimateConnects(B, A, techB);
+            // Échange : les deux passent ; A est montré en premier (ordre d'affichage seulement, sans effet sur le résultat).
+            if (ultA) { if (hitA) BeginCinematic(A, B, techA); else Emit(MatchEventType.UltimateMissed, 0, 1, 0f, A.Position, techA.Id); }
+            if (ultB)
+            {
+                if (hitB && hitA) QueueUltimate(B, techB);
+                else if (hitB) BeginCinematic(B, A, techB);
+                else Emit(MatchEventType.UltimateMissed, 1, 0, 0f, B.Position, techB.Id);
+            }
+        }
+
+        void ProcessTechnique(FighterModel owner, FighterModel target, TechniqueDef def, int slot)
+        {
             switch (def.Kind)
             {
                 case TechniqueKind.Projectile:
-                    SpawnProjectile(owner, def);
+                    SpawnProjectile(owner, def, slot);
                     break;
                 case TechniqueKind.Zone:
                     Emit(MatchEventType.ZoneTriggered, owner.Slot, target.Slot, def.Range, owner.Position, def.Id);
-                    if (def.IsUltimate) TryUltimate(owner, target, def);
-                    else Record(owner.Slot, CombatResolver.TryZone(owner, target, def));
+                    Record(owner.Slot, CombatResolver.TryZone(owner, target, def));
                     break;
                 case TechniqueKind.Rush:
-                    if (def.IsUltimate) TryUltimate(owner, target, def);
-                    else Record(owner.Slot, CombatResolver.TryRush(owner, target, def));
+                    Record(owner.Slot, CombatResolver.TryRush(owner, target, def));
                     break;
             }
         }
 
-        void TryUltimate(FighterModel owner, FighterModel target, TechniqueDef def)
+        /// <summary>Second ultime d'un échange : il attend la fin de la cinématique en cours, lancée sur le même tick.</summary>
+        void QueueUltimate(FighterModel owner, TechniqueDef def)
         {
-            if (!CinematicActive && CombatResolver.UltimateConnects(owner, target, def)) BeginCinematic(owner, target, def);
-            else Emit(MatchEventType.UltimateMissed, owner.Slot, target.Slot, 0f, owner.Position, def.Id);
+            _queuedOwner = owner.Slot;
+            _queuedTechnique = def;
+        }
+
+        /// <summary>
+        /// Un ultime qui touche alors qu'une cinématique vient de démarrer sur ce même tick, lancé par sa victime :
+        /// c'est un échange (les deux passent). Sinon (cinématique d'un tick précédent, ou déjà un échange), il ne passe pas.
+        /// </summary>
+        bool CanTradeWithCurrentCinematic(FighterModel owner) =>
+            CinematicActive && _cinematicStartedThisTick && _queuedOwner < 0 && !_tradeActive
+            && owner.Slot == CinematicVictim && owner.IsAlive;
+
+        void ClearTrade()
+        {
+            _queuedOwner = -1;
+            _queuedTechnique = null;
+            _tradeActive = false;
+            _tradeOwnerKnockedDown = false;
+            _tradeOwnerKnockback = Planar.Zero;
         }
 
         void BeginCinematic(FighterModel owner, FighterModel victim, TechniqueDef def)
         {
+            _cinematicStartedThisTick = true;
             CinematicActive = true;
             CinematicOwner = owner.Slot;
             CinematicTime = 0f;
@@ -258,6 +349,7 @@ namespace ShonenClash.Core
 
             // Manche déjà décidée (gong sur le tick où la cinématique a démarré) : l'ultime ne compte plus,
             // la cinématique se termine sans dégâts pour que le résultat au temps reste stable.
+            // Un échange en attente est annulé aussi (aucun des deux ultimes ne compte).
             if (Phase == MatchPhase.Finished)
             {
                 owner.CancelCinematicOwner();
@@ -265,6 +357,7 @@ namespace ShonenClash.Core
                 CinematicActive = false;
                 CinematicOwner = -1;
                 CinematicTechnique = null;
+                ClearTrade();
                 Emit(MatchEventType.CinematicEnded, owner.Slot, victim.Slot, 0f, victim.Position, def.Id);
                 return;
             }
@@ -276,6 +369,12 @@ namespace ShonenClash.Core
             float dmg = victim.LastHitDamage;
             owner.RegisterLanded(outcome, dmg, victim.LastHitComboIndex, fromUltimate: true);
             owner.EndCinematicOwner();
+            // Fin du second ultime d'un échange : son lanceur reprend la chute que le premier lui avait infligée.
+            if (_tradeActive)
+            {
+                if (_tradeOwnerKnockedDown) owner.ResumeKnockdown(_tradeOwnerKnockback);
+                ClearTrade();
+            }
 
             CinematicActive = false;
             CinematicOwner = -1;
@@ -283,9 +382,22 @@ namespace ShonenClash.Core
             Record(owner.Slot, outcome);
             Emit(MatchEventType.CinematicEnded, owner.Slot, victim.Slot, dmg, victim.Position, def.Id);
             CombatResolver.EmitOutcome(owner, victim, outcome, dmg, def.Id);
+
+            // Échange : le second ultime part aussitôt, même si son lanceur vient d'être mis K.O. (il avait déjà touché).
+            if (_queuedOwner >= 0)
+            {
+                FighterModel next = Get(_queuedOwner);
+                TechniqueDef nextDef = _queuedTechnique;
+                _queuedOwner = -1;
+                _queuedTechnique = null;
+                _tradeActive = true;
+                _tradeOwnerKnockedDown = outcome == HitOutcome.Hit;
+                _tradeOwnerKnockback = dir * def.Knockback;
+                BeginCinematic(next, Get(1 - next.Slot), nextDef);
+            }
         }
 
-        void SpawnProjectile(FighterModel owner, TechniqueDef def)
+        void SpawnProjectile(FighterModel owner, TechniqueDef def, int slot)
         {
             Planar pos = owner.Position + owner.Facing * (owner.Stats.Radius + def.Radius + 0.05f);
             var p = new ProjectileModel(_nextProjectileId++, owner.Slot, def, pos, owner.Facing);
@@ -293,7 +405,7 @@ namespace ShonenClash.Core
             _events.Add(new MatchEvent
             {
                 Type = MatchEventType.ProjectileSpawned, Fighter = owner.Slot, Target = 1 - owner.Slot,
-                ProjectileId = p.Id, TechniqueId = def.Id, Position = pos, Amount = def.Radius, Slot = owner.ActiveTechniqueSlot,
+                ProjectileId = p.Id, TechniqueId = def.Id, Position = pos, Amount = def.Radius, Slot = slot,
             });
         }
 
@@ -325,16 +437,24 @@ namespace ShonenClash.Core
                 {
                     if (p.IsUltimate)
                     {
-                        if (!CinematicActive && !target.IsInvulnerable && !target.InCinematic)
+                        // Le lanceur peut avoir été mis K.O. plus tôt dans ce tick (zone, coup) : son tir ne compte plus.
+                        if (!CinematicActive && owner.IsAlive && !target.IsInvulnerable && !target.InCinematic)
                         {
                             p.Destroy(ProjectileEndReason.HitFighter);
                             BeginCinematic(owner, target, p.Technique);
                         }
+                        else if (CanTradeWithCurrentCinematic(owner))
+                        {
+                            // Échange : l'ultime adverse a touché sur ce même tick, celui-ci passe juste après.
+                            p.Destroy(ProjectileEndReason.HitFighter);
+                            QueueUltimate(owner, p.Technique);
+                        }
                     }
                     else
                     {
-                        HitOutcome outcome = CombatResolver.ProjectileHit(owner, target, p);
-                        if (outcome != HitOutcome.Miss)
+                        HitOutcome outcome = p.Dodged ? HitOutcome.Miss : CombatResolver.ProjectileHit(owner, target, p);
+                        if (outcome == HitOutcome.PerfectDodge) p.Dodged = true;
+                        else if (outcome != HitOutcome.Miss)
                         {
                             Record(p.Owner, outcome);
                             bool blocked = outcome == HitOutcome.Blocked || outcome == HitOutcome.PerfectGuard || outcome == HitOutcome.GuardBroken;

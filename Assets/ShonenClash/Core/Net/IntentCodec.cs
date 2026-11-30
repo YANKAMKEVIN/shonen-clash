@@ -36,6 +36,8 @@ namespace ShonenClash.Core.Net
         public const uint Technique3PressedBit = 1u << 6;
         public const uint UltimatePressedBit = 1u << 7;
         public const uint SubstitutePressedBit = 1u << 8;
+        /// <summary>Charge de ki maintenue (état maintenu, hors <see cref="EdgeMask"/>).</summary>
+        public const uint ChargeHeldBit = 1u << 9;
 
         /// <summary>
         /// Bits « front montant » : cumulés entre deux échantillonnages côté hôte puis remis à zéro.
@@ -62,6 +64,7 @@ namespace ShonenClash.Core.Net
             if (intent.Technique3Pressed) b |= Technique3PressedBit;
             if (intent.UltimatePressed) b |= UltimatePressedBit;
             if (intent.SubstitutePressed) b |= SubstitutePressedBit;
+            if (intent.ChargeHeld) b |= ChargeHeldBit;
             return new PackedIntent { Buttons = b, MoveX = QuantizeAxis(intent.MoveX), MoveY = QuantizeAxis(intent.MoveY) };
         }
 
@@ -81,6 +84,7 @@ namespace ShonenClash.Core.Net
                 Technique3Pressed = (b & Technique3PressedBit) != 0,
                 UltimatePressed = (b & UltimatePressedBit) != 0,
                 SubstitutePressed = (b & SubstitutePressedBit) != 0,
+                ChargeHeld = (b & ChargeHeldBit) != 0,
             };
         }
 

@@ -18,6 +18,8 @@ namespace ShonenClash.Core
         public float Speed { get; }
         public float Radius { get; }
         public float MaxDistance { get; }
+        /// <summary>Esquivé par sa cible (esquive parfaite) : il continue sa course sans plus pouvoir la toucher.</summary>
+        public bool Dodged { get; internal set; }
         public float Traveled { get; private set; }
         public float Age { get; private set; }
         public bool Alive { get; private set; } = true;

@@ -31,6 +31,12 @@ namespace ShonenClash.Core
         public bool UltimatePressed;
         /// <summary>Appui de substitution (front montant) ; n'agit que pendant un hitstun, avec assez d'énergie.</summary>
         public bool SubstitutePressed;
+        /// <summary>
+        /// Charge de ki volontaire maintenue (GDD 3.4) : depuis le neutre, le combattant prend la pose, immobile et
+        /// vulnérable, et remplit son énergie. Geste (décision de Kevin) : un bouton dédié, maintenu
+        /// (<see cref="Ux.CommandSheet.ChargeButton"/>) ; GARDE + stick vers le bas reste une garde qui se déplace.
+        /// </summary>
+        public bool ChargeHeld;
 
         public static FighterIntent None => default;
 

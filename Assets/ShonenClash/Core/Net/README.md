@@ -108,7 +108,13 @@ Finished -------- MatchEnd ------------------------>  Finished (écran de résul
         <-------> Rematch (les deux) : retour Lobby, persos conservés, prêts remis à zéro
 Leave()/fermeture : Bye  ->  l'autre côté : Disconnected(RemoteLeft)
 3 s sans aucun paquet (ping toutes les 0,5 s en lobby) : Disconnected(Timeout) des deux côtés
+SetLocalAway(true) (OnApplicationPause) : Pause(away) en rafale -> l'autre côté : RemoteAway, délai porté à 20 s
+SetLocalAway(false) au retour : Pause(retour) -> RemoteAway faux, le combat reprend
 ```
+
+Pause réseau : tant que `MatchFrozen` est vrai (combat en cours et un joueur absent), l'hôte n'avance plus le
+`MatchModel` ; les deux côtés affichent « adversaire absent » avec `RemoteAwayTimeLeft` (événement `RemoteAwayChanged`).
+Un pair d'une version antérieure ignore le message Pause et garde l'ancien délai de 3 s.
 
 `Disconnected` est terminal : pour rejouer après une déconnexion, créer une nouvelle session (et un nouveau canal).
 
