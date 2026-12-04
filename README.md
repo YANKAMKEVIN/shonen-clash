@@ -1,6 +1,6 @@
 # Shonen Clash
 
-Fan game personnel (jamais publié) de combat en arène 3D sur mobile : Dragon Ball, Naruto, Bleach et One Piece autour d'un
+Jeu de combat en arène 3D sur mobile, dans un univers original : quatre mondes (les Cimes d'Ambre, le Val des Lanternes, la Cité des Cloches et l'Archipel des Marées) autour d'un
 héros original, Kevin Hoshino. Unity 6 (6000.6.3f1) + URP, Android d'abord, iOS ensuite. Histoire en 6 chapitres, modes
 Arcade / Survie / Entraînement, IA à 3 niveaux, PvP local Wi-Fi entre deux téléphones.
 

@@ -563,12 +563,12 @@ namespace ShonenClash.Tests
                 }
 
             // Choix de signature des quatre bosses d'arc ajoutés avec la fin de l'histoire.
-            Assert.That(Boss("arc2_lanternes").Phase2SignatureName, Is.EqualTo("Cercle de sable"));
-            Assert.That(Boss("arc2_lanternes").Phase2SignatureSlot, Is.EqualTo(1), "tessa_t2 : Tsunami de sable, zone");
-            Assert.That(Boss("arc3_cloches").Phase2SignatureName, Is.EqualTo("Cage de pétales"));
-            Assert.That(Boss("arc3_cloches").Phase2SignatureSlot, Is.EqualTo(0), "liora_t1 : Senbonzakura, les pétales");
-            Assert.That(Boss("arc4_marees").Phase2SignatureName, Is.EqualTo("Poing géant"));
-            Assert.That(Boss("arc4_marees").Phase2SignatureSlot, Is.EqualTo(1), "brakka_t2 : Gatling, zone");
+            Assert.That(Boss("arc2_lanternes").Phase2SignatureName, Is.EqualTo("Cercle d'encre"));
+            Assert.That(Boss("arc2_lanternes").Phase2SignatureSlot, Is.EqualTo(1), "tessa_t2 : Mur de papier, zone");
+            Assert.That(Boss("arc3_cloches").Phase2SignatureName, Is.EqualTo("Cage de verre"));
+            Assert.That(Boss("arc3_cloches").Phase2SignatureSlot, Is.EqualTo(0), "liora_t1 : Éclats chantants");
+            Assert.That(Boss("arc4_marees").Phase2SignatureName, Is.EqualTo("Grand moulinet"));
+            Assert.That(Boss("arc4_marees").Phase2SignatureSlot, Is.EqualTo(1), "brakka_t2 : Moulinet de chaîne, zone");
             BattleNode ombre = Boss("final");
             Assert.That(ombre.Phase2SignatureSlot, Is.EqualTo(1), "ombre_noyau_t2 : Éclipse noire");
             TechniqueDef eclipse = Roster.Get("ombre_noyau").DefaultTechniques[ombre.Phase2SignatureSlot];

@@ -24,7 +24,7 @@ Les deux se jouent en 60 s, PV du héros plafonnés à 1000 (la leçon reste ser
 | 5 | `prologue_d2` | Dialogue | Le Gardien se dresse |
 | 6 | `prologue_boss` | Boss | Gardien du Noyau (Normal, 2 phases) |
 | 7 | `prologue_r1` | Récompense | `noyau_tir` confirmé, +150 XP |
-| 8 | `prologue_end` | Fin | Vers `arc1_dragonball` |
+| 8 | `prologue_end` | Fin | Vers `arc1_ambre` |
 
 ## 1. `prologue_d1` — Éveil
 
@@ -89,4 +89,4 @@ Niveau d'IA **Normal**, 120 s, une manche, PV du héros non plafonnés.
 
 ## 8. `prologue_end` — Prologue terminé
 
-Épilogue (narration) : « Le Gardien s'efface en poussière d'étoile. Derrière lui, une fissure s'ouvre sur un ciel doré, vibrant de ki. » Chapitre suivant : `arc1_dragonball`.
+Épilogue (narration) : « Le Gardien s'efface en poussière d'étoile. Derrière lui, une fissure s'ouvre sur un ciel d'ambre, plein de vent. » Chapitre suivant : `arc1_ambre`.

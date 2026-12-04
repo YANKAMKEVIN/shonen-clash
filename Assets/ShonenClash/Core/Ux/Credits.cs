@@ -48,7 +48,7 @@ namespace ShonenClash.Core.Ux
                 "https://hub.vroid.com/en/characters/4878225170159878895/models/8251722306431448087", "VRoid/goku"),
             new CreditEntry(SectionModels, "Seed-san (modèle d'essai)", "VirtualCast, Inc.", "VRM Public License 1.0",
                 "https://github.com/vrm-c/vrm-specification", "VRoid/seed"),
-            new CreditEntry(SectionModels, "Personnages provisoires (Y Bot, Vanguard, Ninja…)", "Mixamo, Adobe", "conditions d'utilisation Mixamo",
+            new CreditEntry(SectionModels, "Personnages provisoires (bibliothèque Mixamo)", "Mixamo, Adobe", "conditions d'utilisation Mixamo",
                 "https://www.mixamo.com"),
             new CreditEntry(SectionAnimations, "Animations de combat", "Mixamo, Adobe", "conditions d'utilisation Mixamo", "https://www.mixamo.com"),
             new CreditEntry(SectionFonts, "Bangers", "Vernon Adams, The Bangers Project Authors", "SIL Open Font License 1.1",

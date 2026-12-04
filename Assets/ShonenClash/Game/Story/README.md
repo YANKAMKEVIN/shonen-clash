@@ -9,9 +9,9 @@ Agent p3-story, vague 2. Contenu (prologue, arc 1) : `Core/Story/*Content.cs` et
 
 | Fichier | Rôle |
 |---|---|
-| `Core/HeroTechniques.cs` | Une `TechniqueDef` par compétence équipable : `noyau_tir`, `noyau_frappe` (roster), `ki_teleport` (ruée téléportée), `ki_aura` (zone courte), `ninja_clones` (zone à délai), `zanpakuto_liberee` (onde de lame), `fruit_capacite` (ruée longue). `Resolve(ids)` → 3 emplacements (null = vide), `Equip(hero, ids)`. L'id de technique = l'id de compétence. |
+| `Core/HeroTechniques.cs` | Une `TechniqueDef` par compétence équipable : `noyau_tir`, `noyau_frappe` (roster), `souffle_eclair` (ruée téléportée), `souffle_aura` (zone courte), `encre_doubles` (zone à délai), `resonance_liberee` (onde de lame), `maree_courant` (ruée longue). `Resolve(ids)` → 3 emplacements (null = vide), `Equip(hero, ids)`. L'id de technique = l'id de compétence. |
 | `Core/Roster.cs` (boss) | Gardien du Noyau : t1 « Éclat de pierre » (tir), t2 **« Onde du Noyau »** (zone 5,5 m, startup 0,75 s, récupération 0,7 s). Ombre du Noyau : t2 « Éclipse noire » (zone 5,5 m, 0,8 s). |
-| `Core/Story/StoryNodes.cs` | `BattleNode.Phase2SignatureSlot` : emplacement de la technique signature de phase 2 (Gardien 1, Vegeta 0, -1 hors boss). |
+| `Core/Story/StoryNodes.cs` | `BattleNode.Phase2SignatureSlot` : emplacement de la technique signature de phase 2 (Gardien 1, Odai 0, -1 hors boss). |
 | `Core/Story/TutorialEvaluator.cs` | `TutorialEvaluator` : étapes `MoveFor`, `GuardHits`, `LandCombo`, `UseTechnique`, `DashTimes`, `PerfectGuard` à partir de `MatchModel.Events` + `FighterView` du héros ; `StepIndex`, `ProgressLabel` (« 2/3 », « 1,5/3 s »), `ProgressRatio`, `PraiseText` (éloge 1,6 s entre étapes), `StepJustCompleted`, `Completed`, `SkipStep`, `SkipAll`. `TrainingDummyIntent` : mannequin (`IIntentSource`) passif ou qui s'approche et frappe toutes les 1,8 s (coups lourds pour la garde parfaite). |
 | `Core/Story/StorySession.cs` | Logique du mode histoire sur un `PlayerProfile` : nœud courant, `CompleteDialogue`, `CompleteTutorial`, `ClaimReward`, `ResolveBattle`, `CompleteChapter`, `PrepareBattle` (→ `StoryBattleSetup`), carte des chapitres (`GetAllStatuses`), `LevelSnapshot` (barre d'XP avant/après), `StoryRewards`, `StoryLoadout`. |
 
@@ -101,14 +101,14 @@ Agent p3-story, vague 2. Contenu (prologue, arc 1) : `Core/Story/*Content.cs` et
   « RÉESSAYER », « QUITTER », « CHAPITRE REJOUÉ »).
 - **Tutoriels** : `SubstituteTimes` (« 0/1 », énergie rechargée), `PerfectGuard(2)` de l'arc 4 : chaque coup lourd du
   mannequin est annoncé (« COUP LOURD ! » au-dessus de lui) quand il s'arme.
-- **Boss** : bannière « PHASE 2 » + nom de la signature et annonce à chaque lancer pour tous les boss (Gardien, Vegeta,
-  Gaara t2, Byakuya t1 = pétales, Luffy t2, Ombre t2), via `Phase2SignatureSlot`.
+- **Boss** : bannière « PHASE 2 » + nom de la signature et annonce à chaque lancer pour tous les boss (Gardien, Odai,
+  Tessa t2, Liora t1 = pétales, Brakka t2, Ombre t2), via `Phase2SignatureSlot`.
 
 ## Autotest du mode histoire (`StoryAutotest.cs`)
 
 ```
 ShonenClash.app/Contents/MacOS/ShonenClash -shonen-story-autotest <dossier> \
-    [-shonen-story-chapter all|prologue|arc1_dragonball|arc2_naruto|arc3_bleach|arc4_onepiece|final] -logFile <dossier>.log
+    [-shonen-story-chapter all|prologue|arc1_ambre|arc2_lanternes|arc3_cloches|arc4_marees|final] -logFile <dossier>.log
 ```
 
 - Défaut : `prologue`. `all` = les 6 chapitres à la suite. Un chapitre seul : les chapitres précédents sont « sautés »

@@ -129,8 +129,8 @@ Inactif par défaut (aucun changement de comportement sans option). Activé au l
 | Ligne de commande (Mac) | `-shonen-net-autotest host` · `-shonen-net-autotest join` (découverte) · `-shonen-net-autotest join:192.168.1.20` (ou `join:IP:port`) ; facultatifs : `-shonen-net-rematch`, `-shonen-net-out <dossier>` |
 | Fichier (téléphone) | `Application.persistentDataPath/net-autotest.txt`, une ligne : `host` ou `join` ou `join:IP`, puis `rematch` et `out:<dossier>` facultatifs. Lu puis **supprimé** au lancement. Exemple adb : `adb shell "echo 'join:192.168.1.20 rematch' > /sdcard/Android/data/com.kevinyankam.shonenclash/files/net-autotest.txt"` |
 
-Déroulé : hôte « Autotest » (kevin, arène terres_ki, 1 manche gagnante), prêt dès que le client est au lobby ; client
-« Autotest-client » (goku), prêt dès le lobby, réessaie toutes les secondes tant que l'hôte ne répond pas ; dans
+Déroulé : hôte « Autotest » (kevin, arène cimes_ambre, 1 manche gagnante), prêt dès que le client est au lobby ; client
+« Autotest-client » (sora), prêt dès le lobby, réessaie toutes les secondes tant que l'hôte ne répond pas ; dans
 l'arène, le joueur local est une IA Normal (`GameBootstrap.AiFactory`, via `NetMatchBridge.LocalSourceFactory`).
 Journal `[ShonenClash][Net] autotest : …` à chaque étape (salon, lobby, prêt, compte à rebours, début, fin de manche,
 fin de set avec manches et RTT moyen, revanche, déconnexion, résultats, sortie). Fin du set → `net-results.json` puis

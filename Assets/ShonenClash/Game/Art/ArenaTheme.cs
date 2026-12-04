@@ -18,11 +18,11 @@ namespace ShonenClash.Game.Art
     {
         /// <summary>Cristaux émissifs et pylônes (Noyau).</summary>
         Crystals,
-        /// <summary>Mesas, rochers et aiguilles rocheuses (Terres du Ki).</summary>
+        /// <summary>Mesas, rochers et aiguilles rocheuses (Cimes d'Ambre).</summary>
         Desert,
-        /// <summary>Pins, arbres ronds et buissons (Forêt ninja).</summary>
+        /// <summary>Pins, arbres ronds et buissons (Val des Lanternes).</summary>
         Forest,
-        /// <summary>Bâtiments à toits de pagode (Soul Society).</summary>
+        /// <summary>Bâtiments à toits de pagode (Cité des Cloches).</summary>
         Pagodas,
         /// <summary>Mât, voiles, caisses et mer (Pont du navire).</summary>
         Ship,

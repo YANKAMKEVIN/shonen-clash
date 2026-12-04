@@ -1,7 +1,8 @@
 # Shonen Clash — GDD de cadrage V1
 
-Nom de travail : **Shonen Clash**. Statut : fan game personnel, **jamais publié**.
-Il utilise les vrais personnages de Dragon Ball, Naruto, Bleach et One Piece. C'est précisément pour cela qu'il ne sera jamais publié sur un store.
+Nom de travail : **Shonen Clash**. Statut : jeu original, publiable.
+
+> **Mise à jour du 4 décembre 2026.** Ce document a été écrit pour un fan game qui reprenait quatre licences existantes. Kevin a décidé le 30 novembre de passer en **univers original** : les quatre licences sont remplacées par quatre mondes créés pour le jeu (les Éclats), décrits dans `docs/story/bible.md`. Les noms ont été remplacés ici ; les passages qui parlent encore de « licence » sont à lire comme « Éclat », et les sections sur le statut non publié et les modèles tiers ne s'appliquent plus.
 
 Version du document : V1 (cadrage). Moteur : Unity 6 + URP. Cible : Android d'abord (Galaxy S24 de dev), iOS plus tard.
 
@@ -12,7 +13,7 @@ Version du document : V1 (cadrage). Moteur : Unity 6 + URP. Cible : Android d'ab
 **Pitch en 3 lignes**
 
 1. Un jeu de combat arène 3D mobile : caméra derrière le perso, lock sur l'adversaire, dash, combos, techniques, ultimes cinématiques.
-2. Tu incarnes un héros original, tombé dans un monde où les univers de Dragon Ball, Naruto, Bleach et One Piece se percutent. Tu progresses, tu apprends leurs styles, tu affrontes leurs champions.
+2. Tu incarnes un héros original, tombé dans un monde où quatre Éclats (les Cimes d'Ambre, le Val des Lanternes, la Cité des Cloches et l'Archipel des Marées) se percutent. Tu progresses, tu apprends leurs styles, tu affrontes leurs champions.
 3. Solo (histoire + versus IA) et duel en PvP local entre deux téléphones. Pas de compte, pas de boutique, pas de réseau.
 
 **Ce que le jeu n'est pas**
@@ -52,7 +53,7 @@ Combat -> XP + points de compétence -> niveau du héros
 | Élément | Gain | Déblocage |
 |---|---|---|
 | Niveau du héros | XP par combat (bonus : rang, combo, pas de dégât) | Points de stats, emplacements de techniques |
-| Compétences | 1 point par niveau | Arbre à 4 branches (ki, ninjutsu, zanpakutō, haki) |
+| Compétences | 1 point par niveau | Arbre à 4 branches (ki, Encre, Résonance, Marée) |
 | Roster jouable | Fin d'un chapitre | 2 persos de l'arc deviennent jouables en versus |
 | Modes | Fin du prologue | Versus IA, puis PvP local (toujours dispo, sans condition) |
 
@@ -139,7 +140,7 @@ Règles tactile :
 ### 3.6 Esquive / substitution
 
 - Dash latéral au bon timing contre une attaque = **esquive parfaite** : ralenti court, contre-attaque gratuite.
-- **Substitution** (coûte de l'énergie) : en sortie de combo adverse, téléporte derrière l'attaquant. Nom et habillage visuel propres à chaque licence (kawarimi, shunpo, instinct-transmission, soru), mécanique identique.
+- **Substitution** (coûte de l'énergie) : en sortie de combo adverse, téléporte derrière l'attaquant. Nom et habillage visuel propres à chaque licence (silhouette d'encre, pas du diapason, éclair de Souffle, dérive de marée), mécanique identique.
 - Une esquive ne protège pas des ultimes déjà lancés (déclenchés = garantis s'ils partent sur une cible non protégée).
 
 ### 3.7 Vie, timer, victoire
@@ -162,10 +163,10 @@ Règles tactile :
 
 | Univers | Identité de gameplay | Lecture pour le joueur |
 |---|---|---|
-| Dragon Ball | Ki, rayons, vitesse, aura. Tir à distance, pression et téléportation. | Zoning et rush ; énergie très présente. |
-| Naruto | Clones, pièges, substitution, jutsu à effet. Beaucoup de contrôle et de ruses. | Technique ; substitution moins chère. |
-| Bleach | Lame et énergie. Coups tranchants, ondes de lame, changement de forme (shikai). | Mélée-distance ; mode "forme libérée" temporaire. |
-| One Piece | Corps à corps de force, extension de membres, haki (garde et lecture). | Lourd ; garde et brisage plus forts. |
+| Cimes d'Ambre | Ki, rayons, vitesse, aura. Tir à distance, pression et téléportation. | Zoning et rush ; énergie très présente. |
+| Mio | Clones, pièges, substitution, jutsu à effet. Beaucoup de contrôle et de ruses. | Technique ; substitution moins chère. |
+| Cloches | Lame et énergie. Coups tranchants, ondes de lame, changement de forme (shikai). | Mélée-distance ; mode "forme libérée" temporaire. |
+| Archipel des Marées | Corps à corps de force, extension de membres, Marée (garde et lecture). | Lourd ; garde et brisage plus forts. |
 
 Ces différences sont portées par des **données** (coûts, vitesses, dégâts, états spécifiques), pas par des systèmes séparés. Un seul moteur de combat.
 
@@ -183,10 +184,10 @@ Concept commun : le héros est un jeune combattant sans passé clair, apparu au 
 
 | Source | Ce qu'il emprunte |
 |---|---|
-| Dragon Ball | Ki : tirs, aura, vol, déplacements instantanés |
-| Naruto | Ninjutsu : clones, substitution, techniques à effet |
-| Bleach | Zanpakutō : une lame qui évolue (scellée, libérée), ondes de lame |
-| One Piece | Haki et fruit du démon : renforcement du corps, une capacité élémentaire unique |
+| Cimes d'Ambre | Ki : tirs, aura, vol, déplacements instantanés |
+| Mio | Encre : clones, substitution, techniques à effet |
+| Cloches | Résonance : une lame qui évolue (scellée, libérée), ondes de lame |
+| Archipel des Marées | Marée et fruit du démon : renforcement du corps, une capacité élémentaire unique |
 
 | Option | Nom | Idée |
 |---|---|---|
@@ -203,14 +204,14 @@ Héros + 2 persos par licence, un bon spread d'archétypes (rapide, lourd, zoneu
 | Perso | Licence | Archétype | Technique 1 | Technique 2 | Ultime |
 |---|---|---|---|---|---|
 | Kevin Hoshino | Original | Polyvalent évolutif | Tir de Noyau (projectile) | Frappe convertie (change selon la forme) | Éclat de Noyau (cinématique, 4 phases) |
-| Goku | Dragon Ball | Rapide | Kaméhaméha | Téléportation + coup | Kaméhaméha amplifié |
-| Vegeta | Dragon Ball | Lourd | Big Bang Attack | Galick Gun | Final Flash |
-| Naruto | Naruto | Technique | Multiclonage + attaque coordonnée | Rasengan | Rasenshuriken |
-| Gaara | Naruto | Zoneur | Sable offensif (prise à distance) | Tsunami de sable | Funérailles du désert |
-| Ichigo | Bleach | Rapide | Getsuga Tenshō | Shunpo + coup | Mugetsu |
-| Byakuya | Bleach | Zoneur | Senbonzakura (pétales dirigés) | Kidō (tir à effet) | Senbonzakura Kageyoshi |
-| Luffy | One Piece | Lourd | Pistol (poing élastique) | Gatling (rafale) | Gear Fourth : Kong Gun |
-| Zoro | One Piece | Technique | Oni Giri | Tatsumaki (tourbillon de lames) | Asura (trois lames) |
+| Sora | Cimes d'Ambre | Rapide | Souffle ardent | Téléportation + coup | Souffle ardent amplifié |
+| Odai | Cimes d'Ambre | Lourd | Big Bang Attack | Galick Gun | Final Flash |
+| Mio | Mio | Technique | Multiclonage + attaque coordonnée | Sceau-tourbillon | Rasenshuriken |
+| Tessa | Mio | Zoneur | Sable offensif (prise à distance) | Tsunami de sable | Funérailles du désert |
+| Ren | Cloches | Rapide | Écho tranchant | Shunpo + coup | Mugetsu |
+| Liora | Cloches | Zoneur | Éclats chantants (pétales dirigés) | Kidō (tir à effet) | Éclats chantants Kageyoshi |
+| Brakka | Archipel des Marées | Lourd | Pistol (poing élastique) | Gatling (rafale) | Gear Fourth : Kong Gun |
+| Ilan | Archipel des Marées | Technique | Oni Giri | Tatsumaki (tourbillon de lames) | Asura (trois lames) |
 
 Notes :
 - Le **héros** n'a pas d'archétype fixe : il gagne des techniques de chaque univers au fil de l'histoire, puis compose sa liste de 3 emplacements.
@@ -226,10 +227,10 @@ Notes :
 | Chapitre | Univers / thème | Contenu | Boss |
 |---|---|---|---|
 | Prologue | Original | Éveil du Noyau, tutoriel guidé (déplacement, garde, combo) | Gardien du Noyau (créé pour le jeu) |
-| Arc 1 | Dragon Ball | Fissure dans un monde de ki. Apprentissage du ki. | Vegeta |
-| Arc 2 | Naruto | Village et forêt. Apprentissage du ninjutsu. | Gaara |
-| Arc 3 | Bleach | Monde des âmes. Éveil de la lame (zanpakutō). | Byakuya |
-| Arc 4 | One Piece | Mer et navire. Haki et fruit du démon. | Luffy |
+| Arc 1 | Cimes d'Ambre | Fissure dans un monde de ki. Apprentissage du ki. | Odai |
+| Arc 2 | Mio | Village et forêt. Apprentissage du Encre. | Tessa |
+| Arc 3 | Cloches | Monde des âmes. Éveil de la lame (Résonance). | Liora |
+| Arc 4 | Archipel des Marées | Mer et navire. Marée et fruit du démon. | Brakka |
 | Final | Tous | Les fissures convergent ; le Noyau est menacé | Ombre du Noyau (créée pour le jeu) |
 
 Chaque chapitre : 4 à 6 combats + 1 boss + 2 à 3 dialogues. Durée visée : 25 à 40 minutes par chapitre (dev solo).
@@ -239,10 +240,10 @@ Chaque chapitre : 4 à 6 combats + 1 boss + 2 à 3 dialogues. Durée visée : 25
 | Niveau | Gain |
 |---|---|
 | 1 à 5 | Combos de base, esquive, 1 technique (Tir de Noyau) |
-| 6 à 12 | Compétences de l'arc Dragon Ball (téléportation, aura) |
-| 13 à 20 | Compétences ninjutsu (clones, substitution améliorée) |
-| 21 à 28 | Zanpakutō : forme libérée (mode temporaire) |
-| 29 à 36 | Haki (garde parfaite élargie), capacité unique de fruit du démon |
+| 6 à 12 | Compétences de l'arc Cimes d'Ambre (téléportation, aura) |
+| 13 à 20 | Compétences Encre (clones, substitution améliorée) |
+| 21 à 28 | Résonance : forme libérée (mode temporaire) |
+| 29 à 36 | Marée (garde parfaite élargie), capacité unique de fruit du démon |
 | 37 à 40 | Forme finale du Noyau (passif + ultime étendu) |
 
 Règles :
@@ -325,7 +326,7 @@ Implémentation : un arbre de comportement léger par archétype, qui sort des *
 ### 8.1 Style
 
 - **Cel-shading / toon** : rendu 3D, ombres tranchées, contours (outline) par shader.
-- **Auras et énergie** : meshes translucides animés, particules, distorsion légère. Une couleur d'énergie par univers (jaune/bleu ki, vert chakra, bleu spirituel, rouge/orange haki).
+- **Auras et énergie** : meshes translucides animés, particules, distorsion légère. Une couleur d'énergie par univers (jaune/bleu ki, vert Encre, bleu spirituel, rouge/orange Marée).
 - **UI anime** : cadres taillés, typographie à l'impact, bandeaux à l'ouverture des ultimes, onomatopées stylisées pour les gros coups.
 - **Caméra** : plans larges pour la lisibilité, zooms et angles dramatiques pendant les ultimes (Timeline).
 
@@ -440,7 +441,7 @@ Cible perf : 60 fps stable sur S24, 30 fps minimum sur appareil plus modeste (à
 | **P0** | Valider le feeling de base | 2 capsules, arène simple, lock, déplacement, dash, garde, vie, timer, contrôles tactiles, build sur S24 | Un round complet jouable au doigt sur le S24, 60 fps, sans bug bloquant. Se bat contre un 2e joueur simulé (IA basique). |
 | **P1** | Un vrai perso | 1 modèle animé (Mixamo/VRoid), combo au sol, 1 technique, 1 ultime Timeline, jauges, VFX de base, buffer d'inputs | Un combat contre l'IA basique est fun 3 minutes d'affilée ; l'ultime se joue sans bug. |
 | **P2** | Versus IA | Héros + 2 adversaires, 3 niveaux d'IA, sélection de perso, écran de résultat, data en ScriptableObjects | On peut jouer 20 combats variés sans crash ; chaque archétype se joue différemment. |
-| **P3** | Histoire | Prologue + chapitre 1 (Dragon Ball), dialogues, progression (XP, arbre, 3 techniques), boss | Chapitre terminable de bout en bout, sauvegarde/chargement fiable, progression visible. |
+| **P3** | Histoire | Prologue + chapitre 1 (Cimes d'Ambre), dialogues, progression (XP, arbre, 3 techniques), boss | Chapitre terminable de bout en bout, sauvegarde/chargement fiable, progression visible. |
 | **P4** | PvP local | Découverte Wi-Fi, hôte/client, intentions réseau, synchronisation, revanche | Deux téléphones jouent un match complet sans désynchronisation, latence perçue correcte, déconnexion gérée proprement. |
 
 Après P4 : chapitres 2 à 4, roster complet, polish (DA, sons, options), puis iOS.

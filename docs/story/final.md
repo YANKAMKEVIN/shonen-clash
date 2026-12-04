@@ -11,16 +11,16 @@ Id `final` — arène `noyau` (déformée par les quatre mondes) — univers Ori
 | # | Id | Type | Contenu |
 |---|---|---|---|
 | 1 | `final_d1` | Dialogue | L'arène déchirée, les champions et le Gardien |
-| 2 | `final_c1` | Combat | Goku (`goku`, Normal) : épreuve du ki |
-| 3 | `final_c2` | Combat | Naruto (`naruto`, Difficile, 100 s) : épreuve des clones |
-| 4 | `final_c3` | Combat | Ichigo (`ichigo`, Normal) : épreuve de la lame |
+| 2 | `final_c1` | Combat | Sora (`sora`, Normal) : épreuve du Souffle |
+| 3 | `final_c2` | Combat | Mio (`mio`, Difficile, 100 s) : épreuve des doubles d'encre |
+| 4 | `final_c3` | Combat | Ren (`ren`, Normal) : épreuve de la lame |
 | 5 | `final_d2` | Dialogue | Les quatre énergies se mêlent au violet ; l'Ombre se détache |
 | 6 | `final_r1` | Récompense | `noyau_forme_finale`, +350 XP |
 | 7 | `final_boss` | Boss | Ombre du Noyau (Difficile, dégâts ×0,9, 150 s) |
 | 8 | `final_d3` | Dialogue | Dialogue de fin |
 | 9 | `final_end` | Fin | Fin de l'histoire V1 (pas de chapitre suivant) |
 
-Difficulté : Normal, Difficile, Normal, puis boss Difficile atténué ; jamais deux Difficiles d'affilée hors boss. Luffy, qui vient d'être le boss de l'arc 4, n'a pas d'épreuve : il parle au dialogue de fin.
+Difficulté : Normal, Difficile, Normal, puis boss Difficile atténué ; jamais deux Difficiles d'affilée hors boss. Brakka, qui vient d'être le boss de l'arc 4, n'a pas d'épreuve : il parle au dialogue de fin.
 
 ## 1. `final_d1` — Le Noyau menacé
 
@@ -30,22 +30,22 @@ Difficulté : Normal, Difficile, Normal, puis boss Difficile atténué ; jamais 
 | Kevin (G) | Douleur | Le Noyau cogne dans ma poitrine… Il a peur. |
 | Le Noyau (D) | Neutre | Les mondes viennent à toi. Je suis leur dernier éclat. |
 | Gardien du Noyau (D) | Neutre | Je reviens, Kevin. Cette fois, comme guide. |
-| Goku (D) | Joie | On est là ! Mais c'est toi qui porteras ça. |
-| Naruto (D) | Détermination | On ne se bat pas à ta place. On t'aide à te trouver. |
-| Ichigo (D) | Neutre | Montre ce que tu as appris. Un à un. |
-| Kevin (G) | Détermination | D'accord. Mon premier test : Goku. |
+| Sora (D) | Joie | On est là ! Mais c'est toi qui porteras ça. |
+| Mio (D) | Détermination | On ne se bat pas à ta place. On t'aide à te trouver. |
+| Ren (D) | Neutre | Montre ce que tu as appris. Un à un. |
+| Kevin (G) | Détermination | D'accord. Mon premier test : Sora. |
 
 ## 2-4. `final_c1` à `final_c3` — Les épreuves
 
-- **c1 Goku** : « Goku teste ton ki : téléporte-toi dans son dos. » / « Aura de ki quand il approche, puis riposte. »
-- **c2 Naruto** (Difficile, 100 s) : « Naruto multiplie les clones : vise celui qui frappe. » / « Substitue-toi après son assaut, puis frappe. »
-- **c3 Ichigo** : « Ichigo teste ta lame : libère-la quand il recule. » / « Garde parfaite sur sa vague, puis coupe. »
+- **c1 Sora** : « Sora teste ton Souffle : surgis dans son dos. » / « Aura de Souffle quand il approche, puis riposte. »
+- **c2 Mio** (Difficile, 100 s) : « Mio multiplie les doubles : vise celle qui frappe. » / « Substitue-toi après son assaut, puis frappe. »
+- **c3 Ren** : « Ren teste ta lame : accorde-la quand il recule. » / « Garde parfaite sur son écho, puis coupe. »
 
 ## 5. `final_d2` — L'Ombre naît du doute
 
 | Locuteur | Émotion | Réplique |
 |---|---|---|
-| Narration (G) | Neutre | Ki, chakra, esprit et haki se mêlent au violet du Noyau. |
+| Narration (G) | Neutre | Souffle, Encre, Résonance et Marée se mêlent au violet du Noyau. |
 | Le Noyau (D) | Neutre | Tu me reconnais enfin. Je suis toi. |
 | Narration (G) | Neutre | Une ombre se détache de Kevin et prend sa forme. |
 | Ombre du Noyau (D) | Colère | Tu doutes. Je suis ce doute, et je prends ta place. |
@@ -75,8 +75,8 @@ On la bat en acceptant de la reconnaître.
 | Kevin (G) | Neutre | Tu avais raison de douter. Ça m'a rendu plus fort. |
 | Le Noyau (D) | Neutre | Je ne suis ni une arme ni un fardeau. Je suis toi. |
 | Gardien du Noyau (D) | Neutre | Garde-le. Choisis où s'ouvrent les fissures. |
-| Goku (D) | Joie | Repasse nous voir ! Un vrai combat t'attend. |
-| Luffy (D) | Joie | Et sur le pont, il y a toujours une place pour toi ! |
+| Sora (D) | Joie | Repasse nous voir ! Un vrai combat t'attend. |
+| Brakka (D) | Joie | Et sur le pont, il y a toujours une place pour toi ! |
 | Kevin (G) | Détermination | Je reviendrai. Mais cette fois, je choisis mon chemin. |
 
 ## 9. `final_end` — Fin de l'histoire V1

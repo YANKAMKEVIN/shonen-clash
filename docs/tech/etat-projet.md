@@ -4,14 +4,14 @@ Dernière mise à jour : 23 novembre 2026 (main : P1 → P4, « suite », « fin
 
 ## En une phrase
 
-Fan game perso (jamais publié) de combat **arène 3D** mobile réunissant Dragon Ball, Naruto, Bleach et One Piece, avec un héros original fixe, **Kevin Hoshino**, qui a sa propre histoire et sa progression. Unity 6 URP, Android d'abord, iOS plus tard.
+Jeu de combat **arène 3D** mobile dans un univers original (quatre Éclats : les Cimes d'Ambre, le Val des Lanternes, la Cité des Cloches et l'Archipel des Marées), avec un héros original fixe, **Kevin Hoshino**, qui a sa propre histoire et sa progression. Unity 6 URP, Android d'abord, iOS plus tard.
 
 ## Décisions prises (ne pas rouvrir sans Kevin)
 
 | Sujet | Décision |
 |---|---|
-| Univers | Fan game perso avec les vrais personnages des 4 licences, non publié sur les stores |
-| Format | Arène 3D style Naruto Storm / Jump Force / DB Legends |
+| Univers | **Univers original** (décision de Kevin du 30 novembre 2026) : quatre Éclats et huit champions créés pour le jeu, voir `docs/story/bible.md`. Les modèles 3D provisoires restent à remplacer (lot 3) avant toute publication |
+| Format | Arène 3D style Mio Storm / Jump Force / DB Legends |
 | Portée V1 | Solo (histoire + versus IA) + PvP local entre deux téléphones. Pas de PvP en ligne |
 | Héros | **Kevin Hoshino**, héros original fixe, progression par chapitres (décidé le 1er novembre 2026) |
 | Orientation | Paysage uniquement (autorotation gauche/droite, pas de portrait) |
@@ -23,7 +23,7 @@ Fan game perso (jamais publié) de combat **arène 3D** mobile réunissant Drago
 | Ultimes simultanés | Deux ultimes qui touchent sur le même tick passent tous les deux, l'un après l'autre ; K.O. jugé après les deux (23 nov.) |
 | Charge de ki | Bouton dédié « KI », maintenu (pas GARDE + stick bas) (23 nov.) |
 | Saisie | ATK pendant GARDE (23 nov.) |
-| Esquive parfaite | Enseignée au tutoriel de l'arc 3 (Bleach) (23 nov.) |
+| Esquive parfaite | Enseignée au tutoriel de l'arc 3 (Cloches) (23 nov.) |
 
 Décisions prises **en l'absence de Kevin** pendant l'exécution autonome P1 → P4 (à confirmer à son retour), détaillées dans `docs/tech/plan-p1-p4.md` : mannequins procéduraux au lieu de Mixamo/VRoid, pas de combat aérien en V1, roster versus entièrement débloqué, forme finale du héros en histoire seulement, aucune voix et sons synthétisés, réseau UDP maison (autorité de l'hôte), versus en 2 manches gagnantes / histoire en 1 manche, tout le texte en français, deux scènes (Menu, Arena) construites par code.
 
@@ -48,7 +48,7 @@ Assets/ShonenClash/
                               TechniqueDef (Projectile/Zone/Rush), ProjectileModel, CombatResolver, MatchModel
                               (round, projectiles, cinématique d'ultime, événements), SetModel (manches, mort subite),
                               MatchEvent, CharacterData + Roster (9 persos + 2 boss), HeroTechniques (arbre du héros),
-                              HeroSkillEffects (effets réels des compétences : aura, forme libérée, haki, forme finale…),
+                              HeroSkillEffects (effets réels des compétences : aura, forme libérée, Marée, forme finale…),
                               SimpleAi (repli)
     Ai/                       ArchetypeAi (5 archétypes × 3 niveaux, boss phase 2), AiSettings, AiLevelTuning (réglages par
                               niveau/perso issus de l'outil AiLevelTuner), MatchSimulator (lots)
@@ -173,7 +173,7 @@ Clavier sur Mac : WASD/flèches = déplacement, J = attaque (maintenir = coup lo
 - [x] **iOS** : build simulateur fonctionnel (menu + combat), `BuildIosDevice` prêt pour un iPhone.
 - [x] **P4** : PvP local Wi-Fi maison (découverte, lobby, hôte/client, interpolation, revanche, déconnexion) vérifié entre le Mac et l'A17 (RTT 33 ms, scores identiques, revanche OK).
 
-- [x] **Goku VRoid Hub (3 nov.)** : le Goku dessiné par Claude dans VRoid Studio a été jugé trop peu ressemblant par Kevin ; remplacé par le VRM « Goku [dragon ball] » d'Aluria Casoru (VRoid Hub, attribution requise), id `goku`. Détails et règles de conversion ajoutées (`tools/vrm-to-fbx.py`) dans `docs/tech/assets.md`.
+- [x] **Sora VRoid Hub (3 nov.)** : le Sora dessiné par Claude dans VRoid Studio a été jugé trop peu ressemblant par Kevin ; remplacé par le VRM « Sora [dragon ball] » d'Aluria Casoru (VRoid Hub, attribution requise), id `sora`. Détails et règles de conversion ajoutées (`tools/vrm-to-fbx.py`) dans `docs/tech/assets.md`.
 - [x] **Chaîne VRoid (2 nov. après-midi)** : `tools/vrm-to-fbx.py` (Blender 5.2 + extension VRM officielle) → FBX + PNG + `_materials.json` (correspondance humanoïde, matériaux) ; import texturé (`CharacterImportSettings`, dossier `Import/VRoid/`), matériaux toon texturés avec découpe alpha (`_Cutoff`) et double face, `ClipSet.Textured`, substitution de modèle `-shonen-model a=b` / `model:a=b`. Vérifiée avec Seed-san (`vroid_seed`) : galerie, autotest Mac vert, A17 3 sets à 60 fps (VRoid contre VRoid). Détails : `docs/tech/assets.md`.
 - [x] **Mixamo roster (2 nov.)** : 11 modèles Mixamo (un par perso et boss), clips partagés, hybride tête/coiffure/visage/accessoires des mannequins sur les modèles (`Game/Visual/MixamoMannequinKit.cs`). FBX allégés de 220 à 32 Mo (`tools/fbx-strip-embedded.py`, textures incorporées vidées) ; têtes et accessoires vérifiés en mouvement. Historique git purgé des versions lourdes (filter-repo + force push validé par Kevin, pack 210 → 22 Mo).
 - [x] **Mixamo (2 nov.)** : Y Bot + 13 animations de combat exportés via l'API du site (Kevin connecté dans le navigateur intégré), import humanoïde automatique (`Editor/CharacterImportSettings`), `MixamoAnimator` (Playables, clips pilotés par la progression du noyau), prefab + ClipSet générés sous `Resources/Characters/kevin`, repli mannequin pour les autres. Vérifié Mac + A17 à 60 fps.
@@ -190,11 +190,11 @@ Décision de Kevin (2 nov. 2026) : les corps Mixamo hybrides sont **gardés** co
 personnages viendra de vrais modèles, pas d'un retour aux mannequins.
 
 0. **Héros VRoid en place** (2 nov. soir) : Kevin Hoshino modélisé dans VRoid Studio par Claude selon la direction de Kevin (ninja
-   à la Darui, cheveux blancs façon Ichigo, iris violets), id `kevin`. **Validé par Kevin** (« Ça me va »). Retouches possibles dans `~/Documents/kevin_hoshino.vroid`. A17 : 3 sets à 60 fps, 0 erreur, 181 Mo (APK 45 Mo installé).
-0b. **Goku VRoid Hub** (3 nov.) : premier essai VRoid Studio par Claude rejeté par Kevin (« il ne ressemble pas vraiment à Goku »).
+   à la Darui, cheveux blancs façon Ren, iris violets), id `kevin`. **Validé par Kevin** (« Ça me va »). Retouches possibles dans `~/Documents/kevin_hoshino.vroid`. A17 : 3 sets à 60 fps, 0 erreur, 181 Mo (APK 45 Mo installé).
+0b. **Sora VRoid Hub** (3 nov.) : premier essai VRoid Studio par Claude rejeté par Kevin (« il ne ressemble pas vraiment à Sora »).
    Recherche de modèles de fans (VRoid Hub, Sketchfab) ; Kevin a choisi le VRM d'Aluria Casoru sur VRoid Hub (téléchargé depuis son
-   compte pixiv, conditions : tout autorisé sauf l'absence d'attribution ; extraction de Xenoverse d'après les commentaires). Id `goku`,
-   galerie OK. Autotest Mac vert (Kevin contre Goku, 3 rounds, 0 erreur). A17 : APK construit, téléphone débranché au moment du test, à installer et à passer (3 sets) au prochain branchement. Pour les suivants (Vegeta, Naruto, Gaara, Ichigo, Byakuya, Luffy, Zoro,
+   compte pixiv, conditions : tout autorisé sauf l'absence d'attribution ; extraction de Xenoverse d'après les commentaires). Id `sora`,
+   galerie OK. Autotest Mac vert (Kevin contre Sora, 3 rounds, 0 erreur). A17 : APK construit, téléphone débranché au moment du test, à installer et à passer (3 sets) au prochain branchement. Pour les suivants (Odai, Mio, Tessa, Ren, Liora, Brakka, Ilan,
    boss) : chercher d'abord un VRM sur VRoid Hub (même style, chaîne directe), sinon un FBX rigé Sketchfab (styles disparates,
    rig à vérifier). Les pistes Sketchfab repérées sont listées dans `docs/tech/assets.md`.
 1. **Un vrai modèle par personnage** : la chaîne VRoid est prête (`docs/tech/assets.md`, section VRoid). Il manque les

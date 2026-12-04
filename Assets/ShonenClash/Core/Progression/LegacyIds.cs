@@ -12,6 +12,17 @@ namespace ShonenClash.Core.Progression
     {
         static readonly Dictionary<string, string> _map = new Dictionary<string, string>
         {
+            // Épreuves d'après-histoire et titres gagnés (les titres sont enregistrés par leur texte).
+            ["ep_arc1_prince"] = "ep_arc1_abbesse",
+            ["ep_arc2_buches"] = "ep_arc2_silhouettes",
+            ["ep_arc2_sable"] = "ep_arc2_papier",
+            ["ep_arc3_shunpo"] = "ep_arc3_battement",
+            ["ep_arc3_bankai"] = "ep_arc3_accord",
+            ["ep_arc4_haki"] = "ep_arc4_maree",
+            ["ep_arc4_trois"] = "ep_arc4_harpon",
+            ["Rival du Prince"] = "Rival de l'Abbesse",
+            ["Pas éclair"] = "Pas du sonneur",
+            ["Roi de la fissure"] = "Capitaine des courants",
             ["arc1_dragonball"] = "arc1_ambre",
             ["arc1_dragonball_c1"] = "arc1_ambre_c1",
             ["arc2_naruto"] = "arc2_lanternes",

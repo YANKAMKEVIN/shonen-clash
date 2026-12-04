@@ -91,7 +91,7 @@ namespace ShonenClash.Core.Story
 
                 // 8. Fin de chapitre
                 new ChapterEndNode("prologue_end", "Prologue terminé",
-                    "Le Gardien s'efface en poussière d'étoile. Derrière lui,\nune fissure s'ouvre sur un ciel doré, vibrant de ki.",
+                    "Le Gardien s'efface en poussière d'étoile. Derrière lui,\nune fissure s'ouvre sur un ciel d'ambre, plein de vent.",
                     "arc1_ambre"),
             };
 

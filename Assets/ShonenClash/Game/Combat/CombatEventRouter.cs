@@ -10,7 +10,7 @@ namespace ShonenClash.Game.Combat
     /// Traduit les <see cref="MatchEvent"/> du noyau en retours : VFX d'impact (<see cref="HitVfx"/>), sons
     /// (<see cref="AudioDirector"/>, table de Audio/README.md), vibrations, réactions du mannequin, messages du HUD.
     /// Utilisé tel quel par l'hôte (événements du tick) et par le client PvP (événements reçus du réseau).
-    /// Compétences du héros : <c>BuffStarted</c> (aura de ki), <c>FormReleased</c> / <c>FormEnded</c> (forme libérée) donnent
+    /// Compétences du héros : <c>BuffStarted</c> (aura de Souffle), <c>FormReleased</c> / <c>FormEnded</c> (forme libérée) donnent
     /// les retours ponctuels ; le look qui dure (aura, lame, couleur d'énergie) suit l'état dans <see cref="FighterController"/>.
     /// Aucune allocation : les événements sont des structs, les textes du HUD sont des constantes.
     /// </summary>
@@ -220,14 +220,14 @@ namespace ShonenClash.Game.Combat
 
                 // --- Compétences du héros : le look suivi par l'état est dans FighterController ; ici les retours ponctuels ---
                 case MatchEventType.BuffStarted:
-                    // Aura de ki : montée d'énergie, onde dorée au sol, éclat violet (réémis si relancé).
+                    // Aura de Souffle : montée d'énergie, onde dorée au sol, éclat violet (réémis si relancé).
                     if (vfx != null && actor != null)
                     {
                         vfx.Shockwave(actor.transform.position, Visual.CharacterLook.HeroForms.AuraGold, 3.2f, 0.45f);
                         vfx.Flash(actor.ChestPosition, CombatPalette.CoreOf(Visual.CharacterLook.HeroForms.AuraViolet), 2.6f, 0.22f);
                     }
                     AudioDirector.Sfx(SfxId.EnergyCharge, 0.85f);
-                    if (hud != null) hud.ShowCallout(e.Fighter, "AURA DE KI");
+                    if (hud != null) hud.ShowCallout(e.Fighter, "AURA DE SOUFFLE");
                     if (IsLocal(e.Fighter)) Haptics.Play(HapticEvent.AuraBuff);
                     break;
 

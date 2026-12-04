@@ -62,7 +62,7 @@ namespace ShonenClash.Tests
         [Test]
         public void Grade_time_and_defeat_rules()
         {
-            var grade = new ChallengeTracker(ChallengeCatalog.Get("ep_arc1_prince"));
+            var grade = new ChallengeTracker(ChallengeCatalog.Get("ep_arc1_abbesse"));
             Assert.That(grade.Succeeded(Win(ComboGrade.A), 50f), Is.False);
             Assert.That(grade.Succeeded(Win(ComboGrade.S), 50f), Is.True);
             var time = new ChallengeTracker(ChallengeCatalog.Get("ep_prologue_eclair"));

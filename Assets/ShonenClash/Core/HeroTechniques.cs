@@ -20,7 +20,7 @@ namespace ShonenClash.Core
         public const string SouffleAura = "souffle_aura";
         public const string EncreDoubles = "encre_doubles";
         public const string ReleasedBlade = "resonance_liberee";
-        public const string FruitAbility = "maree_courant";
+        public const string GrandCourant = "maree_courant";
 
         /// <summary>Nombre d'emplacements de techniques (T1, T2, T3).</summary>
         public const int SlotCount = 3;
@@ -28,7 +28,7 @@ namespace ShonenClash.Core
         /// <summary>Ids des techniques équipables, dans l'ordre de l'arbre.</summary>
         public static readonly string[] Ids =
         {
-            CoreShot, CoreStrike, SouffleEclair, SouffleAura, EncreDoubles, ReleasedBlade, FruitAbility,
+            CoreShot, CoreStrike, SouffleEclair, SouffleAura, EncreDoubles, ReleasedBlade, GrandCourant,
         };
 
         static readonly Dictionary<string, TechniqueDef> _own = new Dictionary<string, TechniqueDef>(StringComparer.Ordinal);
@@ -73,7 +73,7 @@ namespace ShonenClash.Core
             // Capacité du fruit : ruée longue (bras élastique) qui projette au sol.
             Add(new TechniqueDef
             {
-                Id = FruitAbility, DisplayName = "Grand courant", Kind = TechniqueKind.Rush, EnergyCost = 40f,
+                Id = GrandCourant, DisplayName = "Grand courant", Kind = TechniqueKind.Rush, EnergyCost = 40f,
                 Startup = 0.35f, Active = 0.12f, Recovery = 0.45f, Damage = 125f, Range = 12f, Speed = 26f, Radius = 0.5f,
                 Knockback = 9f, GuardPierce = 0.3f, Knockdown = true,
             });

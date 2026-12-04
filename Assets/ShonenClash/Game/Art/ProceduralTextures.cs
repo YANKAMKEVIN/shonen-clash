@@ -5,7 +5,7 @@ namespace ShonenClash.Game.Art
     /// <summary>Motifs de sol générés par code (aucune texture importée).</summary>
     public enum GroundPattern
     {
-        /// <summary>Dalles carrées avec joints (pierre claire, soul society).</summary>
+        /// <summary>Dalles carrées avec joints (pierre claire, Cité des Cloches).</summary>
         Tiles,
         /// <summary>Dalles sombres aux joints lumineux (noyau).</summary>
         Crystal,

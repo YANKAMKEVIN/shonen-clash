@@ -189,11 +189,11 @@ Champs : `Type`, `Fighter`, `Target`, `Amount`, `Position`, `TechniqueId`, `Slot
 
 ## 8. Personnages : `CharacterData`, `Roster`, enums
 
-- `Universe { Original, DragonBall, Naruto, Bleach, OnePiece }`, `Archetype { Polyvalent, Rapide, Lourd, Zoneur, Technique }`,
+- `Universe { Original, Ambre, Lanternes, Cloches, Marees }`, `Archetype { Polyvalent, Rapide, Lourd, Zoneur, Technique }`,
   `RgbColor { R, G, B }`.
 - `CharacterData` : `Id`, `DisplayName`, `Universe`, `Archetype`, `Stats`, `Technique1..3` (3 vide), `Ultimate`,
   `EnergyColor`, `IsBoss`, `BossPhases`, `PhaseTwoHpRatio`, `DefaultTechniques`, `CreateFighter(pos)`, `Validate()`.
-- `Roster` : `Playable` (9, ordre de sélection : kevin, goku, vegeta, naruto, gaara, ichigo, byakuya, luffy, zoro),
+- `Roster` : `Playable` (9, ordre de sélection : kevin, sora, odai, mio, tessa, ren, liora, brakka, ilan),
   `Bosses` (gardien_noyau, ombre_noyau), `All`, `Techniques`, `Get(id)`, `TryGet`, `FindTechnique(id)`,
   `StatsFor(archetype)`, `UniverseColor(universe)`, constantes d'ids (`Roster.Kevin`…).
 - Ids de techniques : `<perso>_t1`, `<perso>_t2`, `<perso>_ulti` ; héros : `noyau_tir`, `noyau_frappe`, `kevin_ulti`.
@@ -290,7 +290,7 @@ Pour connaître les techniques (portée, type), garder la `CharacterData` du com
 
 ```csharp
 var hero = Roster.Get(Roster.Kevin).CreateFighter(new Planar(0f, -3f));
-hero.SetTechnique(2, Roster.FindTechnique("goku_t1"));      // ou une TechniqueDef d'arbre de compétences
+hero.SetTechnique(2, Roster.FindTechnique("sora_t1"));      // ou une TechniqueDef d'arbre de compétences
 var boss = Roster.Get(Roster.GardienNoyau).CreateFighter(new Planar(0f, 3f));
 var set = new SetModel(hero, boss, SetRules.Story);
 // boss.PhaseTwoReached / événement PhaseTwo : déclencher la nouvelle attaque télégraphiée.
@@ -335,13 +335,13 @@ HeroSkillEffects.Apply(hero, profile.UnlockedSkills, profile.ComputeModifiers())
 | `pv_plus_N` | PV max × `StatModifiers.HpMultiplier` | +8 / +8 / +10 % |
 | `energie_plus_N` | Énergie max × `EnergyMultiplier` | +10 / +10 / +15 % |
 | `degats_plus_N` | `FighterModel.DamageMultiplier` : tous les dégâts infligés (coups, techniques, projectiles via `CombatResolver.Deliver` ; l'ultime via sa copie) | +5 / +5 / +8 % |
-| `noyau_tir`, `noyau_frappe`, `ki_teleport`, `ninja_clones`, `fruit_capacite` | Techniques équipables (`HeroTechniques`), rien de plus | — |
+| `noyau_tir`, `noyau_frappe`, `souffle_eclair`, `encre_doubles`, `maree_courant` | Techniques équipables (`HeroTechniques`), rien de plus | — |
 | `esquive` | Coût de substitution −25 % ; dash : endurance × 0,85 | 25 → 18,75 ; 35 → 29,75 |
-| `ninja_substitution` | Coût de substitution −40 % (multiplicatif avec l'esquive, plancher 8) ; appui de substitution mémorisé 0,30 s (au lieu de 0,18 s) ; substitution possible aussi en **garde brisée** | 25 → 15 ; avec esquive 11,25 |
-| `ki_aura` | La technique `ki_aura` (zone) lance en plus un **buff** à l'ouverture de sa fenêtre : dégâts +15 %, régénération d'énergie × 1,5, aura visible. Relancer remet la durée au maximum | 6 s |
-| `zanpakuto_liberee` | Hors forme libérée, l'emplacement lance la **libération** (`HeroTechniques.BladeRelease` : zone 2,2 m, 40 dégâts, recul 7, coût 45, même id). À l'ouverture de sa fenêtre : **forme libérée** (vitesse de déplacement et de dash +12 %, dégâts +20 %, chaîne légère qui perce 25 % de la garde). En forme libérée, l'emplacement tire l'**onde de lame** (projectile, coût 35) | 8 s |
-| `haki_garde` | Fenêtre de garde parfaite 120 → 200 ms ; attaquant repoussé × 1,5 et étourdi +0,1 s | recul 6 → 9 ; stagger 0,3 → 0,4 s |
-| `fruit_capacite` | En plus de la ruée : coup lourd recul × 1,5 (projette plus loin) | 7 → 10,5 |
+| `encre_substitution` | Coût de substitution −40 % (multiplicatif avec l'esquive, plancher 8) ; appui de substitution mémorisé 0,30 s (au lieu de 0,18 s) ; substitution possible aussi en **garde brisée** | 25 → 15 ; avec esquive 11,25 |
+| `souffle_aura` | La technique `souffle_aura` (zone) lance en plus un **buff** à l'ouverture de sa fenêtre : dégâts +15 %, régénération d'énergie × 1,5, aura visible. Relancer remet la durée au maximum | 6 s |
+| `resonance_liberee` | Hors forme libérée, l'emplacement lance la **libération** (`HeroTechniques.BladeRelease` : zone 2,2 m, 40 dégâts, recul 7, coût 45, même id). À l'ouverture de sa fenêtre : **forme libérée** (vitesse de déplacement et de dash +12 %, dégâts +20 %, chaîne légère qui perce 25 % de la garde). En forme libérée, l'emplacement tire l'**onde de lame** (projectile, coût 35) | 8 s |
+| `Marée_garde` | Fenêtre de garde parfaite 120 → 200 ms ; attaquant repoussé × 1,5 et étourdi +0,1 s | recul 6 → 9 ; stagger 0,3 → 0,4 s |
+| `maree_courant` | En plus de la ruée : coup lourd recul × 1,5 (projette plus loin) | 7 → 10,5 |
 | `noyau_forme_finale` | Passif : énergie de départ 40, jauge d'ultime +20 % plus vite (infligés et reçus). Ultime étendu : dégâts × 1,25, cinématique +1 s (imblocable, jamais mortel à PV pleins comme avant). `HasFinalForm` | ultime Kevin 320 → 400 ; 3,5 → 4,5 s |
 
 Cumul des dégâts (hors ultime) : `OutgoingDamageScale = DamageMultiplier × 1,15 (aura) × 1,20 (forme libérée)`,
@@ -366,12 +366,12 @@ se terminent à l'échéance, au K.O. (tick suivant) et à `ResetForRound` (avec
 
 | Type | Données |
 |---|---|
-| `BuffStarted` | `Fighter`, `TechniqueId = "ki_aura"`, `Amount` = durée (6) ; réémis si relancé |
-| `BuffEnded` | `Fighter`, `TechniqueId = "ki_aura"` |
-| `FormReleased` | `Fighter`, `TechniqueId = "zanpakuto_liberee"`, `Amount` = durée (8) |
-| `FormEnded` | `Fighter`, `TechniqueId = "zanpakuto_liberee"` |
+| `BuffStarted` | `Fighter`, `TechniqueId = "souffle_aura"`, `Amount` = durée (6) ; réémis si relancé |
+| `BuffEnded` | `Fighter`, `TechniqueId = "souffle_aura"` |
+| `FormReleased` | `Fighter`, `TechniqueId = "resonance_liberee"`, `Amount` = durée (8) |
+| `FormEnded` | `Fighter`, `TechniqueId = "resonance_liberee"` |
 
-La libération émet aussi `TechniqueStarted` (id `zanpakuto_liberee`, donc une étape de tutoriel `UseTechnique`
+La libération émet aussi `TechniqueStarted` (id `resonance_liberee`, donc une étape de tutoriel `UseTechnique`
 la compte) et `ZoneTriggered` (onde de choc).
 
 ### Réseau
@@ -382,5 +382,5 @@ lus sous `r.Has(...)`) : un lecteur ancien les ignore, un écrivain ancien donne
 ### Nouveaux réglages (`FighterStats`, neutres par défaut)
 
 `SubstituteBufferSeconds` (0 = `InputBufferSeconds`) et `SubstituteFromGuardBroken` (faux), posés par
-`ninja_substitution`.
+`encre_substitution`.
 
