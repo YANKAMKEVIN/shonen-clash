@@ -175,7 +175,7 @@ namespace ShonenClash.Game.Story
             if (chapter == null) return "";
             string t = chapter.Title ?? chapter.Id;
             int sep = t.IndexOf(" : ", StringComparison.Ordinal);
-            if (sep > 0) t = t.Substring(0, sep) + " — " + t.Substring(sep + 3);
+            if (sep > 0) t = t.Substring(0, sep) + " · " + t.Substring(sep + 3);
             return t.ToUpperInvariant();
         }
 
@@ -214,7 +214,7 @@ namespace ShonenClash.Game.Story
                     if (best == null || kv.Value > best.Value) best = kv.Value;
             string recap = profile == null ? "" :
                 "Niveau " + profile.Level + "     ·     combats gagnés " + profile.Story.ClearedBattleCount + " / " + battles +
-                "     ·     meilleur rang " + (best.HasValue ? best.Value.ToString() : "—") +
+                "     ·     meilleur rang " + (best.HasValue ? best.Value.ToString() : "-") +
                 "     ·     meilleur combo " + profile.Stats.BestCombo;
             Image band = StoryUi.Image(root, "Bande", new Color(0.62f, 0.35f, 1f, 0.28f), new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(2600f, 110f));
             band.raycastTarget = false;
@@ -222,7 +222,7 @@ namespace ShonenClash.Game.Story
             r.fontStyle = FontStyle.Bold;
 
             Text credits = StoryUi.Text(root, "Credits",
-                "Un jeu de Kevin Yankam — univers et personnages originaux.",
+                "Un jeu de Kevin Yankam · univers et personnages originaux.",
                 26, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0f, 200f), new Vector2(1800f, 40f));
             credits.color = StoryUi.TextDim;
 

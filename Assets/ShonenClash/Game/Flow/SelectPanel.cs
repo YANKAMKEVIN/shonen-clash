@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using ShonenClash.Core;
 using ShonenClash.Game.Art;
 using ShonenClash.Game.Audio;
+using ShonenClash.Game.Theme;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -71,7 +72,7 @@ namespace ShonenClash.Game.Flow
             _arena = MenuPrefs.LastArenaIndex >= 0 && MenuPrefs.LastArenaIndex < ArenaTheme.Ids.Length ? MenuPrefs.LastArenaIndex : ArenaTheme.Ids.Length;
 
             // Titre, à droite du bouton Retour.
-            Text title = UiKit.Title(root, "Title", "CHOISIS TES COMBATTANTS", 70, UiKit.TextMain, TextAnchor.MiddleLeft);
+            Text title = UiKit.Title(root, "Title", "CHOISIS TES COMBATTANTS", 48, UiKit.TextMain, TextAnchor.MiddleLeft);
             title.rectTransform.anchorMin = new Vector2(0f, 1f); title.rectTransform.anchorMax = new Vector2(0.62f, 1f);
             title.rectTransform.offsetMin = new Vector2(340f, -128f); title.rectTransform.offsetMax = new Vector2(0f, -20f);
 
@@ -126,7 +127,7 @@ namespace ShonenClash.Game.Flow
                 arch.rectTransform.anchorMin = new Vector2(0f, 0f); arch.rectTransform.anchorMax = new Vector2(1f, 0.26f);
 
                 var card = new Card { Button = b };
-                card.Tag1 = MakeTag(rt, "J1", UiKit.Gold, new Vector2(-12f, -12f));
+                card.Tag1 = MakeTag(rt, "J1", UiKit.Accent, new Vector2(-12f, -12f));
                 card.Tag2 = MakeTag(rt, "J2", UiKit.Cyan, new Vector2(-92f, -12f));
                 _cards[i] = card;
             }
@@ -137,7 +138,8 @@ namespace ShonenClash.Game.Flow
             RectTransform tag = UiKit.Place(card, "Tag" + text, new Vector2(1f, 1f), pos, new Vector2(72f, 44f));
             var img = tag.gameObject.AddComponent<Image>();
             img.sprite = UiKit.CutFill; img.type = Image.Type.Sliced; img.color = color; img.raycastTarget = false;
-            Text t = UiKit.Label(tag, "Text", text, 28, TextAnchor.MiddleCenter, new Color(0.05f, 0.05f, 0.1f, 1f), FontStyle.Bold);
+            Text t = UiKit.Label(tag, "Text", text, 28, TextAnchor.MiddleCenter, UiKit.Ink, FontStyle.Bold);
+            t.color = MangaTheme.TextOn(MangaTheme.RoleOf(color));
             Shadow sh = t.GetComponent<Shadow>();
             if (sh != null) Object.Destroy(sh);
             tag.gameObject.SetActive(false);
@@ -276,7 +278,7 @@ namespace ShonenClash.Game.Flow
         static void ApplySlot(UiButton slot, Image disc, Text initial, Text name, int index, bool active)
         {
             CharacterData c = _roster[index];
-            disc.color = UiKit.ToColor(c.EnergyColor);
+            disc.color = UiKit.PanelFill(UiKit.ToColor(c.EnergyColor));
             initial.text = Initial(c);
             name.text = c.DisplayName.ToUpperInvariant();
             slot.SetSelected(active);

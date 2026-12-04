@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ShonenClash.Core;
 using ShonenClash.Game.Audio;
+using ShonenClash.Game.Theme;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -9,10 +10,12 @@ using UnityEngine.UI;
 namespace ShonenClash.Game.Flow
 {
     /// <summary>
-    /// Boîte à outils uGUI du menu (style anime : cadres à coins taillés, typographie à l'impact), entièrement par code :
-    /// aucun sprite importé, tous les sprites sont générés une fois. Les tailles sont données en unités du Canvas
-    /// (référence 1920×1080) ; toute zone tactile fait au moins <see cref="MinTouch"/> (96 px, environ 9–11 mm sur un
-    /// téléphone de 6 pouces).
+    /// Boîte à outils uGUI du menu, habillée en « planche de manga » (<see cref="MangaTheme"/>) : page de papier, cases à
+    /// bord d'encre épais, boutons en cases légèrement inclinées avec une ombre franche, lettrage Reggae One. Entièrement par
+    /// code : aucun sprite importé. Les couleurs héritées des écrans (orange, doré, cyan…) sont ramenées aux quatre
+    /// couleurs de la palette par leur rôle (<see cref="MangaPalette.RoleOf"/>) ; un texte posé sur le papier passe à
+    /// l'encre s'il était clair. Les tailles sont données en unités du Canvas (référence 1920×1080) ; toute zone tactile
+    /// fait au moins <see cref="MinTouch"/> (96 px, environ 9–11 mm sur un téléphone de 6 pouces).
     /// </summary>
     public static class UiKit
     {
@@ -21,17 +24,19 @@ namespace ShonenClash.Game.Flow
 
         // ------------------------------------------------------------------ palette
 
-        public static readonly Color Ink = new Color(0.04f, 0.05f, 0.10f, 1f);
-        public static readonly Color Panel = new Color(0.08f, 0.09f, 0.17f, 0.94f);
-        public static readonly Color PanelLight = new Color(0.15f, 0.17f, 0.29f, 0.96f);
-        public static readonly Color Accent = new Color(0.97f, 0.36f, 0.14f, 1f);
-        public static readonly Color Gold = new Color(1f, 0.82f, 0.25f, 1f);
-        public static readonly Color Cyan = new Color(0.25f, 0.85f, 1f, 1f);
-        public static readonly Color Good = new Color(0.25f, 0.78f, 0.38f, 1f);
-        public static readonly Color Danger = new Color(0.86f, 0.17f, 0.22f, 1f);
-        public static readonly Color Neutral = new Color(0.22f, 0.25f, 0.40f, 1f);
-        public static readonly Color TextMain = Color.white;
-        public static readonly Color TextDim = new Color(0.72f, 0.77f, 0.90f, 1f);
+        // Noms hérités des premiers écrans, valeurs de la palette manga : papier, encre, rouge, jaune et trames.
+        public static readonly Color Ink = MangaTheme.Ink;
+        public static readonly Color Panel = MangaTheme.Paper;
+        public static readonly Color PanelLight = MangaTheme.Paper;
+        public static readonly Color Accent = MangaTheme.Red;
+        public static readonly Color Gold = MangaTheme.Yellow;
+        /// <summary>Ancien cyan : devient l'encre (repères secondaires, contours).</summary>
+        public static readonly Color Cyan = MangaTheme.Ink;
+        public static readonly Color Good = MangaTheme.Yellow;
+        public static readonly Color Danger = MangaTheme.Red;
+        public static readonly Color Neutral = MangaTheme.Paper;
+        public static readonly Color TextMain = MangaTheme.Ink;
+        public static readonly Color TextDim = MangaTheme.InkSoft;
         static readonly Color Invisible = new Color(1f, 1f, 1f, 0.01f);   // zone cliquable sans rendu visible
 
         public static Font Font => MenuShell.DefaultFont;
@@ -58,9 +63,9 @@ namespace ShonenClash.Game.Flow
 
         static Sprite _cutFill, _cutRing, _circle, _soft;
 
-        /// <summary>Rectangle à coins taillés (haut gauche et bas droit larges, les deux autres petits), 9-slice.</summary>
-        public static Sprite CutFill => _cutFill != null ? _cutFill : (_cutFill = MakeCut(false));
-        /// <summary>Contour seul du même rectangle (9-slice), à superposer à <see cref="CutFill"/>.</summary>
+        /// <summary>Case de manga (intérieur teinté, bord d'encre), 9-slice : <see cref="MangaTheme.FrameThin"/>.</summary>
+        public static Sprite CutFill => MangaTheme.FrameThin;
+        /// <summary>Contour seul (trait d'encre, intérieur vide), 9-slice, à superposer à une case.</summary>
         public static Sprite CutRing => _cutRing != null ? _cutRing : (_cutRing = MakeCut(true));
         /// <summary>Disque plein antialiasé.</summary>
         public static Sprite Circle => _circle != null ? _circle : (_circle = MakeCircle(128, false));
@@ -171,27 +176,50 @@ namespace ShonenClash.Game.Flow
             return img;
         }
 
-        /// <summary>Panneau à coins taillés, avec contour optionnel (enfant « Border »).</summary>
+        /// <summary>
+        /// Case de manga : papier à bord d'encre (rouge ou jaune si la couleur demandée en a le rôle, pour les étiquettes).
+        /// <paramref name="border"/> = trait épais, sinon trait fin ; la couleur de bord demandée n'est plus utilisée (le bord
+        /// est toujours à l'encre).
+        /// </summary>
         public static Image Panel9(Transform parent, string name, Color fill, bool border = true, Color? borderColor = null)
         {
             RectTransform rt = NewRect(parent, name);
             var img = rt.gameObject.AddComponent<Image>();
-            img.sprite = CutFill; img.type = Image.Type.Sliced; img.color = fill;
+            img.sprite = border ? MangaTheme.Frame : MangaTheme.FrameThin; img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = border ? 1.4f : 1.6f;
+            img.color = PanelFill(fill);
             img.raycastTarget = false;
-            if (border)
-            {
-                var b = Fill(rt, "Border", borderColor ?? Color.Lerp(fill, Color.white, 0.35f));
-                b.sprite = CutRing; b.type = Image.Type.Sliced;
-            }
             return img;
         }
 
+        /// <summary>Fond d'une case : rouge et jaune gardés (étiquettes, mises en avant), tout le reste en papier.</summary>
+        public static Color PanelFill(Color requested)
+        {
+            MangaRole role = MangaTheme.RoleOf(requested);
+            return role == MangaRole.Red || role == MangaRole.Yellow ? MangaTheme.Fill(role) : MangaTheme.Paper;
+        }
+
+        /// <summary>
+        /// Couleur d'un texte posé sur le papier : l'encre pour tout texte clair, doré ou cyan d'avant ; le rouge reste
+        /// rouge seulement en gros titre (contraste 3:1 suffisant à partir de <see cref="MangaPalette.LargeTextPx"/>).
+        /// </summary>
+        public static Color TextOnPaper(Color requested, int size)
+        {
+            MangaRole role = MangaTheme.RoleOf(requested);
+            if (role == MangaRole.Red && size >= MangaPalette.LargeTextPx) return MangaTheme.Red;
+            float lum = 0.2126f * requested.r + 0.7152f * requested.g + 0.0722f * requested.b;
+            bool dimmed = requested.a < 0.9f || (role == MangaRole.Paper && lum < 0.85f && lum > 0.3f);
+            return dimmed ? MangaTheme.InkSoft : MangaTheme.Ink;
+        }
+
+        /// <summary>Vignette carrée (portrait, médaillon) : case à bord d'encre teintée selon le rôle de la couleur.</summary>
         public static Image Disc(Transform parent, string name, Color color, float size)
         {
             RectTransform rt = NewRect(parent, name);
             rt.sizeDelta = new Vector2(size, size);
             var img = rt.gameObject.AddComponent<Image>();
-            img.sprite = Circle; img.color = color; img.raycastTarget = false;
+            img.sprite = MangaTheme.Frame; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 1.4f;
+            img.color = PanelFill(color); img.raycastTarget = false;
             return img;
         }
 
@@ -205,60 +233,76 @@ namespace ShonenClash.Game.Flow
             t.fontStyle = style;
             t.alignment = align;
             t.text = text;
-            t.color = color ?? TextMain;
+            t.color = TextOnPaper(color ?? TextMain, size);
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.raycastTarget = false;
-            var sh = rt.gameObject.AddComponent<Shadow>();
-            sh.effectColor = new Color(0f, 0f, 0f, 0.75f);
-            sh.effectDistance = new Vector2(2f, -2f);
             return t;
         }
 
-        /// <summary>Titre à l'impact : police d'affichage (gras italique en repli), contour sombre épais et ombre portée.</summary>
+        /// <summary>
+        /// Titre lettré comme une onomatopée : police Reggae One, encre détourée de papier (ou rouge / jaune détouré
+        /// d'encre pour les gros titres colorés), ombre franche décalée.
+        /// </summary>
         public static Text Title(Transform parent, string name, string text, int size, Color? color = null, TextAnchor align = TextAnchor.MiddleLeft)
         {
-            Text t = Label(parent, name, text, size, align, color ?? TextMain, FontStyle.BoldAndItalic);
+            Text t = Label(parent, name, text, size, align, TextMain, FontStyle.BoldAndItalic);
             Display(t);
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            Shadow old = t.GetComponent<Shadow>();
-            if (old != null) UnityEngine.Object.Destroy(old);
+            MangaRole role = MangaTheme.RoleOf(color ?? TextMain);
+            bool colored = size >= MangaPalette.LargeTextPx && (role == MangaRole.Red || role == MangaRole.Yellow);
+            t.color = colored ? MangaTheme.Fill(role) : MangaTheme.Ink;
+            float w = Mathf.Max(2f, size * 0.04f);
             var outline = t.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color(0.02f, 0.02f, 0.08f, 0.95f);
-            outline.effectDistance = new Vector2(Mathf.Max(3f, size * 0.035f), -Mathf.Max(3f, size * 0.035f));
-            var drop = t.gameObject.AddComponent<Shadow>();
-            drop.effectColor = new Color(0f, 0f, 0f, 0.55f);
-            drop.effectDistance = new Vector2(size * 0.05f, -size * 0.07f);
+            outline.effectColor = colored ? MangaTheme.Ink : MangaTheme.Paper;
+            outline.effectDistance = new Vector2(w, -w);
+            if (size >= MangaPalette.LargeTextPx)
+            {
+                var drop = t.gameObject.AddComponent<Shadow>();
+                drop.effectColor = colored ? MangaTheme.Ink : MangaTheme.ToneMid;
+                drop.effectDistance = new Vector2(w * 1.5f, -w * 1.8f);
+            }
             return t;
         }
 
         // ------------------------------------------------------------------ widgets
 
-        /// <summary>Bouton animé à coins taillés. La taille et la position sont à régler sur <see cref="UiButton.Rect"/>.</summary>
-        public static UiButton Button(Transform parent, string name, string text, Color color, Action onClick, int fontSize = 40, SfxId sfx = SfxId.UiTap)
+        /// <summary>
+        /// Bouton en case de manga : papier (ou rouge / jaune selon le rôle de <paramref name="color"/>) à bord d'encre épais,
+        /// ombre franche décalée, légère inclinaison propre au bouton (<paramref name="tilt"/> : faux pour les lignes de
+        /// réglage). La taille et la position sont à régler sur <see cref="UiButton.Rect"/>.
+        /// </summary>
+        public static UiButton Button(Transform parent, string name, string text, Color color, Action onClick, int fontSize = 40, SfxId sfx = SfxId.UiTap, bool tilt = true)
         {
             RectTransform rt = NewRect(parent, name);
-            var fill = rt.gameObject.AddComponent<Image>();
-            fill.sprite = CutFill; fill.type = Image.Type.Sliced;
-            var border = Fill(rt, "Border", Color.white);
-            border.sprite = CutRing; border.type = Image.Type.Sliced;
-            Text label = Label(rt, "Label", text, fontSize, TextAnchor.MiddleCenter, TextMain, FontStyle.BoldAndItalic);
-            label.rectTransform.offsetMin = new Vector2(12f, 4f); label.rectTransform.offsetMax = new Vector2(-12f, -4f);
+            // Ombre franche : enfant étiré, décalé vers le bas à droite, dessiné avant la face.
+            RectTransform shadowRt = Stretch(rt, "Shadow", 9f, -9f, -9f, 9f);
+            var shadow = shadowRt.gameObject.AddComponent<Image>();
+            shadow.sprite = MangaTheme.Solid; shadow.color = MangaTheme.Ink; shadow.raycastTarget = false;
+            RectTransform faceRt = Stretch(rt, "Face");
+            var face = faceRt.gameObject.AddComponent<Image>();
+            face.sprite = MangaTheme.Frame; face.type = Image.Type.Sliced; face.pixelsPerUnitMultiplier = 1.25f;
+            Text label = Label(rt, "Label", text, fontSize, TextAnchor.MiddleCenter, TextMain, FontStyle.Bold);
+            Display(label, FontStyle.Bold);
+            label.rectTransform.offsetMin = new Vector2(16f, 4f); label.rectTransform.offsetMax = new Vector2(-16f, -4f);
+            label.resizeTextForBestFit = true; label.resizeTextMaxSize = fontSize; label.resizeTextMinSize = Mathf.Max(18, fontSize / 2);
             var b = rt.gameObject.AddComponent<UiButton>();
-            b.Init(fill, border, label, color, onClick, sfx);
+            b.Init(face, shadow, label, color, onClick, sfx);
+            if (tilt) MangaTheme.Tilt(rt, MangaTheme.TiltFor(name));
             return b;
         }
 
         /// <summary>Interrupteur Oui/Non sur une ligne (libellé à gauche). Hauteur conseillée : 96.</summary>
         public static UiToggle Toggle(Transform parent, string name, string label, bool value, Action<bool> onChanged)
         {
-            UiButton row = Button(parent, name, string.Empty, PanelLight, null, 36);
+            UiButton row = Button(parent, name, string.Empty, PanelLight, null, 36, SfxId.UiTap, false);
             Text l = Label(row.transform, "Caption", label, 36, TextAnchor.MiddleLeft, TextMain, FontStyle.Bold);
             l.rectTransform.offsetMin = new Vector2(28f, 0f); l.rectTransform.offsetMax = new Vector2(-260f, 0f);
             RectTransform sw = Place(row.transform, "Switch", new Vector2(1f, 0.5f), new Vector2(-28f, 0f), new Vector2(190f, 60f));
             var swImg = sw.gameObject.AddComponent<Image>();
-            swImg.sprite = CutFill; swImg.type = Image.Type.Sliced; swImg.raycastTarget = false;
+            swImg.sprite = MangaTheme.FrameThin; swImg.type = Image.Type.Sliced; swImg.raycastTarget = false;
             Text swText = Label(sw, "State", "OUI", 32, TextAnchor.MiddleCenter, TextMain, FontStyle.Bold);
+            Display(swText, FontStyle.Bold);
             var t = row.gameObject.AddComponent<UiToggle>();
             t.Init(row, swImg, swText, value, onChanged);
             return t;
@@ -282,19 +326,17 @@ namespace ShonenClash.Game.Flow
             hit.color = Invisible;
             RectTransform track = Anchored(zone, "Track", new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), 30f, -11f, 30f, -11f);
             var trackImg = track.gameObject.AddComponent<Image>();
-            trackImg.sprite = CutFill; trackImg.type = Image.Type.Sliced; trackImg.color = new Color(0.02f, 0.03f, 0.08f, 0.9f); trackImg.raycastTarget = false;
+            trackImg.sprite = MangaTheme.FrameThin; trackImg.type = Image.Type.Sliced; trackImg.color = MangaTheme.ToneLight; trackImg.raycastTarget = false;
             RectTransform fillArea = Anchored(zone, "FillArea", new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), 30f, -11f, 30f, -11f);
             RectTransform fill = NewRect(fillArea, "Fill");
             fill.anchorMin = Vector2.zero; fill.anchorMax = new Vector2(0f, 1f); fill.sizeDelta = Vector2.zero;
             var fillImg = fill.gameObject.AddComponent<Image>();
-            fillImg.sprite = CutFill; fillImg.type = Image.Type.Sliced; fillImg.color = Accent; fillImg.raycastTarget = false;
+            fillImg.sprite = MangaTheme.FrameThin; fillImg.type = Image.Type.Sliced; fillImg.color = Accent; fillImg.raycastTarget = false;
             RectTransform handleArea = Stretch(zone, "HandleArea", 30f, 0f, 30f, 0f);
             RectTransform handle = NewRect(handleArea, "Handle");
             handle.sizeDelta = new Vector2(46f, 72f);
             var handleImg = handle.gameObject.AddComponent<Image>();
-            handleImg.sprite = CutFill; handleImg.type = Image.Type.Sliced; handleImg.color = Color.white;
-            var ring = Fill(handle, "Border", Gold);
-            ring.sprite = CutRing; ring.type = Image.Type.Sliced;
+            handleImg.sprite = MangaTheme.Frame; handleImg.type = Image.Type.Sliced; handleImg.color = MangaTheme.Yellow;
 
             var s = zone.gameObject.AddComponent<Slider>();
             s.fillRect = fill; s.handleRect = handle; s.targetGraphic = handleImg;
@@ -347,7 +389,7 @@ namespace ShonenClash.Game.Flow
         /// <summary>Message bref en bas de l'écran (disparaît seul).</summary>
         public static void Toast(Transform parent, string text, float seconds = 2.2f)
         {
-            Image bg = Panel9(parent, "Toast", new Color(0.05f, 0.06f, 0.14f, 0.96f), true, Gold);
+            Image bg = Panel9(parent, "Toast", Panel, true);
             RectTransform rt = bg.rectTransform;
             rt.anchorMin = new Vector2(0.5f, 0f); rt.anchorMax = new Vector2(0.5f, 0f); rt.pivot = new Vector2(0.5f, 0f);
             rt.anchoredPosition = new Vector2(0f, 90f); rt.sizeDelta = new Vector2(900f, 100f);
@@ -360,7 +402,8 @@ namespace ShonenClash.Game.Flow
     // ---------------------------------------------------------------------- composants
 
     /// <summary>
-    /// Bouton à coins taillés : léger rebond au toucher, état sélectionné (cadre doré), état grisé, son d'interface.
+    /// Bouton en case de manga : la face prend la couleur du rôle (papier, rouge, jaune), le texte l'encre ; sélectionné =
+    /// face jaune ; grisé = trame claire. Au toucher la case s'écrase sur son ombre (enfoncement), son d'interface.
     /// Le clic est déclenché au relâchement sur le bouton (pas pendant un défilement).
     /// </summary>
     public sealed class UiButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler, IPointerClickHandler
@@ -400,14 +443,16 @@ namespace ShonenClash.Game.Flow
             if (_fill == null) return;
             if (!_interactable)
             {
-                _fill.color = new Color(0.16f, 0.17f, 0.22f, 0.9f);
-                _border.color = new Color(0.4f, 0.42f, 0.5f, 0.8f);
-                if (_label != null) _label.color = new Color(1f, 1f, 1f, 0.4f);
+                _fill.color = MangaTheme.ToneLight;
+                _border.color = MangaTheme.ToneMid;
+                if (_label != null) _label.color = MangaTheme.InkSoft;
                 return;
             }
-            _fill.color = _selected ? Color.Lerp(_base, Color.white, 0.16f) : _base;
-            _border.color = _selected ? UiKit.Gold : _hasAccent ? _accent : Color.Lerp(_base, Color.white, 0.55f);
-            if (_label != null) _label.color = UiKit.TextMain;
+            MangaRole role = _selected ? MangaRole.Yellow : MangaTheme.RoleOf(_base);
+            if (role == MangaRole.Ink || role == MangaRole.Tone) role = MangaRole.Paper;
+            _fill.color = MangaTheme.Fill(role);
+            _border.color = MangaTheme.Ink;
+            if (_label != null) _label.color = MangaTheme.TextOn(role);
         }
 
         public void OnPointerDown(PointerEventData e) { if (_interactable) _pressed = true; }
@@ -425,7 +470,7 @@ namespace ShonenClash.Game.Flow
 
         void Update()
         {
-            float target = !_interactable ? 1f : _pressed ? 0.94f : _selected ? 1.025f : 1f;
+            float target = !_interactable ? 1f : _pressed ? 0.95f : _selected ? 1.03f : 1f;
             if (Mathf.Abs(_scale - target) < 0.0005f)
             {
                 if (_scale != target) { _scale = target; _rt.localScale = new Vector3(_scale, _scale, 1f); }
@@ -473,7 +518,8 @@ namespace ShonenClash.Game.Flow
 
         void Apply()
         {
-            _switch.color = _value ? UiKit.Good : new Color(0.3f, 0.32f, 0.42f, 1f);
+            _switch.color = _value ? MangaTheme.Ink : MangaTheme.ToneLight;
+            _state.color = _value ? MangaTheme.Paper : MangaTheme.Ink;
             _state.text = _value ? "OUI" : "NON";
         }
     }
@@ -630,16 +676,17 @@ namespace ShonenClash.Game.Flow
 
         public static GameObject Show(RectTransform parent, string title, string body, Color titleColor, params UiModalButton[] buttons)
         {
-            var dim = UiKit.Fill(parent, "Modal", new Color(0f, 0f, 0f, 0.74f), true);
+            var dim = UiKit.Fill(parent, "Modal", new Color(MangaTheme.Ink.r, MangaTheme.Ink.g, MangaTheme.Ink.b, 0.55f), true);
             dim.transform.SetAsLastSibling();
+            MangaTheme.ToneFill(dim.transform, "Tone", new Color(MangaTheme.Ink.r, MangaTheme.Ink.g, MangaTheme.Ink.b, 0.5f), 14f, new Vector2(1920f, 1080f));
             int lines = 1;
             for (int i = 0; i < body.Length; i++) if (body[i] == '\n') lines++;
             float height = 150f + lines * 54f + 150f;
             RectTransform box = UiKit.Place(dim.transform, "Box", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100f, height));
+            MangaTheme.Tilt(box, -0.8f);
+            MangaTheme.HardShadow(box, new Vector2(16f, -16f));
             var boxImg = box.gameObject.AddComponent<Image>();
-            boxImg.sprite = UiKit.CutFill; boxImg.type = Image.Type.Sliced; boxImg.color = UiKit.Panel;
-            var ring = UiKit.Fill(box, "Border", titleColor);
-            ring.sprite = UiKit.CutRing; ring.type = Image.Type.Sliced;
+            boxImg.sprite = MangaTheme.Frame; boxImg.type = Image.Type.Sliced; boxImg.pixelsPerUnitMultiplier = 0.9f; boxImg.color = MangaTheme.Paper;
 
             Text t = UiKit.Title(box, "Title", title, 64, titleColor, TextAnchor.MiddleCenter);
             t.rectTransform.anchorMin = new Vector2(0f, 1f); t.rectTransform.anchorMax = new Vector2(1f, 1f);

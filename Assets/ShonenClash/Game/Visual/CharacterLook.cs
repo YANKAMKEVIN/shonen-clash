@@ -93,7 +93,7 @@ namespace ShonenClash.Game.Visual
             public const float FinalAccentGlow = 2.8f;
             /// <summary>Aura de base toujours visible, à faible intensité.</summary>
             public const float FinalAuraLevel = 0.32f;
-            public const string FinalUltimateTitle = "ÉCLAT DE NOYAU — FORME FINALE";
+            public const string FinalUltimateTitle = "ÉCLAT DE NOYAU : FORME FINALE";
         }
 
         static Color C(float r, float g, float b) => new Color(r, g, b);

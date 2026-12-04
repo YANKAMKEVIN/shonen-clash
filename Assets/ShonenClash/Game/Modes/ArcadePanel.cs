@@ -52,13 +52,13 @@ namespace ShonenClash.Game.Modes
             // Boutons de lancement.
             UiButton tour = UiKit.Button(side, "Tour", "TOUR DES MONDES", UiKit.Accent, StartArcade, 50, SfxId.UiConfirm);
             Row(tour.Rect, 350f, 150f);
-            Text tourSub = UiKit.Label(tour.Rect, "Sub", "8 combats  ·  5 arènes  ·  1 continue", 24, TextAnchor.LowerCenter, new Color(1f, 1f, 1f, 0.85f));
+            Text tourSub = UiKit.Label(tour.Rect, "Sub", "8 combats  ·  5 arènes  ·  1 continue", 24, TextAnchor.LowerCenter, UiKit.Ink, FontStyle.Bold);
             tourSub.rectTransform.offsetMin = new Vector2(0f, 10f);
             tour.Label.rectTransform.offsetMin = new Vector2(12f, 30f);
 
             UiButton survival = UiKit.Button(side, "Survival", "SURVIE", new Color(0.12f, 0.50f, 0.78f, 1f), StartSurvival, 46, SfxId.UiConfirm);
             Row(survival.Rect, 518f, 130f);
-            Text survSub = UiKit.Label(survival.Rect, "Sub", "une barre de vie  ·  adversaires sans fin", 24, TextAnchor.LowerCenter, new Color(1f, 1f, 1f, 0.85f));
+            Text survSub = UiKit.Label(survival.Rect, "Sub", "une barre de vie  ·  adversaires sans fin", 24, TextAnchor.LowerCenter, UiKit.Ink, FontStyle.Bold);
             survSub.rectTransform.offsetMin = new Vector2(0f, 8f);
             survival.Label.rectTransform.offsetMin = new Vector2(12f, 26f);
 
@@ -84,7 +84,7 @@ namespace ShonenClash.Game.Modes
             if (_grid == null || _name == null) return;
             CharacterData c = _grid.Selected;
             _characterId = c.Id;
-            _disc.color = UiKit.ToColor(c.EnergyColor);
+            _disc.color = UiKit.PanelFill(UiKit.ToColor(c.EnergyColor));
             _name.text = c.DisplayName.ToUpperInvariant() + "\n<size=26>" + SelectPanel.UniverseName(c.Universe) + "  ·  " + SelectPanel.ArchetypeName(c.Archetype) + "</size>";
             _name.supportRichText = true;
             ModeRecords m = MenuBootstrap.Profile.Modes;

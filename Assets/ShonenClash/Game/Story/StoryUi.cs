@@ -3,6 +3,7 @@ using ShonenClash.Core;
 using ShonenClash.Core.Story;
 using ShonenClash.Game.Audio;
 using ShonenClash.Game.Flow;
+using ShonenClash.Game.Theme;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -11,23 +12,24 @@ using UnityEngine.UI;
 namespace ShonenClash.Game.Story
 {
     /// <summary>
-    /// Petite boîte à outils uGUI du mode histoire (même style que <c>HudController</c> : police intégrée, ombre portée,
-    /// images unies, ancres explicites). Indépendante de la coquille du menu pour ne dépendre d'aucun autre agent.
-    /// Référence 1920 × 1080 (<see cref="MenuShell.ReferenceResolution"/>), paysage.
+    /// Petite boîte à outils uGUI du mode histoire, en « pages noires » de manga (convention des chapitres dramatiques) :
+    /// fond d'encre, cases d'encre cernées d'un filet de papier, accents rouge et jaune de la palette
+    /// (<see cref="MangaPalette"/>), boutons en cases à bord d'encre avec libellé lisible (<see cref="MangaPalette.TextOn(Rgb)"/>).
+    /// Indépendante de la coquille du menu. Référence 1920 × 1080 (<see cref="MenuShell.ReferenceResolution"/>), paysage.
     /// </summary>
     static class StoryUi
     {
-        public static readonly Color Background = new Color(0.04f, 0.03f, 0.08f, 0.97f);
-        public static readonly Color Panel = new Color(0.10f, 0.08f, 0.17f, 0.95f);
-        public static readonly Color PanelLight = new Color(0.17f, 0.13f, 0.27f, 0.95f);
-        public static readonly Color Accent = new Color(0.62f, 0.35f, 1f, 1f);
-        public static readonly Color AccentDim = new Color(0.36f, 0.22f, 0.58f, 1f);
-        public static readonly Color Gold = new Color(1f, 0.82f, 0.3f, 1f);
-        public static readonly Color Success = new Color(0.35f, 0.85f, 0.5f, 1f);
-        public static readonly Color Danger = new Color(0.95f, 0.32f, 0.25f, 1f);
-        public static readonly Color Locked = new Color(0.3f, 0.3f, 0.34f, 1f);
-        public static readonly Color TextDim = new Color(0.78f, 0.75f, 0.85f, 1f);
-        public static readonly Color Dim = new Color(0f, 0f, 0f, 0.6f);
+        public static readonly Color Background = MangaTheme.Ink;
+        public static readonly Color Panel = MangaTheme.ToColor(MangaPalette.Tone(0.93));
+        public static readonly Color PanelLight = MangaTheme.ToColor(MangaPalette.Tone(0.86));
+        public static readonly Color Accent = MangaTheme.Red;
+        public static readonly Color AccentDim = MangaTheme.ToColor(MangaPalette.Tone(0.72));
+        public static readonly Color Gold = MangaTheme.Yellow;
+        public static readonly Color Success = MangaTheme.Yellow;
+        public static readonly Color Danger = MangaTheme.Red;
+        public static readonly Color Locked = MangaTheme.ToColor(MangaPalette.Tone(0.62));
+        public static readonly Color TextDim = MangaTheme.PaperSoft;
+        public static readonly Color Dim = new Color(MangaTheme.Ink.r, MangaTheme.Ink.g, MangaTheme.Ink.b, 0.7f);
 
         public static Font Font => MenuShell.DefaultFont;
 
@@ -70,11 +72,21 @@ namespace ShonenClash.Game.Story
             return rt;
         }
 
+        /// <summary>
+        /// Image unie ; une case (fond plus clair que l'encre, assez grande) reçoit un filet de papier : la case de manga sur
+        /// la page noire.
+        /// </summary>
         public static Image Image(Transform parent, string name, Color color, Vector2 anchor, Vector2 pos, Vector2 size)
         {
             RectTransform rt = Place(Rect(parent, name), anchor, pos, size);
             var img = rt.gameObject.AddComponent<Image>();
             img.color = color;
+            if (size.x >= 120f && size.y >= 40f && color.a > 0.5f && MangaTheme.RoleOf(color) == MangaRole.Ink && color.r > MangaTheme.Ink.r + 0.01f)
+            {
+                var rule = rt.gameObject.AddComponent<Outline>();
+                rule.effectColor = MangaTheme.Paper;
+                rule.effectDistance = new Vector2(3f, -3f);
+            }
             return img;
         }
 
@@ -121,8 +133,32 @@ namespace ShonenClash.Game.Story
                 AudioDirector.Sfx(SfxId.UiTap, 0.8f, 0f);
                 onClick?.Invoke();
             });
-            Text t = Text(img.transform, "Label", label, fontSize, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, size);
-            t.fontStyle = FontStyle.Bold;
+            // Case de manga : rouge ou jaune selon le rôle de la couleur, bord d'encre ; les cases sombres (cartes de chapitre,
+            // onglets au repos) restent des cases noires de la page noire, cernées du filet papier, pour que leurs textes clairs
+            // gardent leur contraste.
+            MangaRole role = MangaTheme.RoleOf(color);
+            bool dark = role == MangaRole.Ink || (role == MangaRole.Paper && MangaPalette.Contrast(MangaTheme.ToRgb(color), MangaPalette.Ink) < MangaPalette.BodyContrast);
+            Text t;
+            if (dark)
+            {
+                img.color = color;
+                t = Text(img.transform, "Label", label, fontSize, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, size);
+                t.fontStyle = FontStyle.Bold;
+                t.color = MangaTheme.Paper;
+            }
+            else
+            {
+                img.sprite = MangaTheme.Frame; img.type = UnityEngine.UI.Image.Type.Sliced; img.pixelsPerUnitMultiplier = 1.25f;
+                img.color = MangaTheme.Fill(role);
+                Outline ruleOld = img.GetComponent<Outline>();
+                if (ruleOld != null) UnityEngine.Object.Destroy(ruleOld);
+                t = Text(img.transform, "Label", label, fontSize, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, size);
+                t.fontStyle = FontStyle.Bold;
+                t.color = MangaTheme.TextOn(role);
+            }
+            Shadow labelShadow = t.GetComponent<Shadow>();
+            if (labelShadow != null) labelShadow.enabled = false;
+            UiKit.Display(t, FontStyle.Bold);
             return b;
         }
 
@@ -135,7 +171,8 @@ namespace ShonenClash.Game.Story
         /// <summary>Barre horizontale remplie de gauche à droite ; renvoie l'image de remplissage.</summary>
         public static Image Bar(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Color color, float fill)
         {
-            Image bg = Image(parent, name + "_fond", new Color(0f, 0f, 0f, 0.6f), anchor, pos, size);
+            Image bg = Image(parent, name + "_fond", MangaTheme.Paper, anchor, pos, size);
+            bg.sprite = MangaTheme.FrameThin; bg.type = UnityEngine.UI.Image.Type.Sliced;
             Image f = Image(bg.transform, name, color, new Vector2(0.5f, 0.5f), Vector2.zero, size - new Vector2(6f, 6f));
             f.sprite = White;
             f.type = UnityEngine.UI.Image.Type.Filled;
@@ -186,7 +223,9 @@ namespace ShonenClash.Game.Story
         public static Color ToColor(RgbColor c, float a = 1f) => new Color(c.R, c.G, c.B, a);
 
         /// <summary>Couleur de pastille d'un locuteur : couleur d'énergie du roster, sinon une teinte dédiée.</summary>
-        public static Color SpeakerColor(string speakerId)
+        public static Color SpeakerColor(string speakerId) => OnBlackPage(SpeakerHue(speakerId));
+
+        static Color SpeakerHue(string speakerId)
         {
             switch (speakerId)
             {
@@ -198,7 +237,9 @@ namespace ShonenClash.Game.Story
         }
 
         /// <summary>Couleur du cadre et du nom selon l'émotion de la réplique.</summary>
-        public static Color EmotionColor(DialogueEmotion emotion)
+        public static Color EmotionColor(DialogueEmotion emotion) => OnBlackPage(EmotionHue(emotion));
+
+        static Color EmotionHue(DialogueEmotion emotion)
         {
             switch (emotion)
             {
@@ -211,7 +252,20 @@ namespace ShonenClash.Game.Story
             }
         }
 
-        public static Color UniverseColor(StoryUniverse universe)
+        /// <summary>
+        /// Couleur d'un monde ramenée à la page noire : rouge, jaune ou papier (les teintes d'origine, violet, cyan, ne sont
+        /// pas dans la palette de la planche).
+        /// </summary>
+        public static Color UniverseColor(StoryUniverse universe) => OnBlackPage(UniverseHue(universe));
+
+        /// <summary>Couleur quelconque ramenée à la palette, lisible sur la page noire (l'encre devient papier).</summary>
+        public static Color OnBlackPage(Color c)
+        {
+            MangaRole role = MangaTheme.RoleOf(c);
+            return role == MangaRole.Ink || role == MangaRole.Tone ? MangaTheme.Paper : MangaTheme.Fill(role);
+        }
+
+        static Color UniverseHue(StoryUniverse universe)
         {
             switch (universe)
             {

@@ -1,4 +1,5 @@
 using System.Collections;
+using ShonenClash.Game.Theme;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -102,13 +103,14 @@ namespace ShonenClash.Game.Flow
         {
             LoadingOverlay o = Instance;
             o._posterLeft.text = leftName;
-            o._posterLeft.color = leftColor;
+            o._posterLeft.color = MangaTheme.Ink;
             o._posterLeft.fontSize = ShonenClash.Core.Ux.FightPoster.NameFontSize(leftName);
             o._posterRight.text = rightName;
-            o._posterRight.color = rightColor;
+            o._posterRight.color = MangaTheme.Ink;
             o._posterRight.fontSize = ShonenClash.Core.Ux.FightPoster.NameFontSize(rightName);
-            o._posterGlowLeft.color = new Color(leftColor.r, leftColor.g, leftColor.b, 0.30f);
-            o._posterGlowRight.color = new Color(rightColor.r, rightColor.g, rightColor.b, 0.30f);
+            // Planche manga : une bulle par combattant, à sa couleur de côté (rouge à gauche, jaune à droite).
+            o._posterGlowLeft.color = MangaTheme.FighterColor(0);
+            o._posterGlowRight.color = MangaTheme.FighterColor(1);
             o._posterArena.text = string.IsNullOrEmpty(arenaName) ? string.Empty : "ARÈNE  ·  " + arenaName.ToUpperInvariant();
             o._posterTip.text = string.IsNullOrEmpty(tip) ? string.Empty : "Astuce : " + tip;
             o._posterGlows.SetActive(true);
@@ -164,7 +166,12 @@ namespace ShonenClash.Game.Flow
             _group.blocksRaycasts = false;
 
             var root = (RectTransform)transform;
-            Image bg = UiKit.Fill(root, "Black", new Color(0.015f, 0.012f, 0.035f, 1f), raycast: true);
+            // Page de manga : papier, traits de concentration vers l'étoile.
+            UiKit.Fill(root, "Paper", MangaTheme.Paper, raycast: true);
+            RectTransform focus = UiKit.Place(root, "FocusLines", new Vector2(0.5f, 0.54f), Vector2.zero, new Vector2(2400f, 2400f));
+            focus.pivot = new Vector2(0.5f, 0.5f);
+            var focusRaw = focus.gameObject.AddComponent<RawImage>();
+            focusRaw.texture = MangaTheme.FocusLines(0); focusRaw.color = MangaTheme.Ink; focusRaw.raycastTarget = false;
 
             // Affiche du combat (masquée par défaut) : halos aux couleurs d'énergie sous l'étoile, textes au-dessus d'elle.
             _posterGlows = UiKit.Stretch(root, "PosterGlows").gameObject;
@@ -175,16 +182,16 @@ namespace ShonenClash.Game.Flow
             // Halo violet derrière l'étoile, puis l'étoile elle-même.
             RectTransform halo = UiKit.Place(root, "Halo", new Vector2(0.5f, 0.54f), Vector2.zero, new Vector2(620f, 620f));
             _haloImage = halo.gameObject.AddComponent<Image>();
-            _haloImage.sprite = UiKit.Soft;
+            _haloImage.sprite = MangaTheme.Burst;
             _haloImage.raycastTarget = false;
-            _haloImage.color = new Color(0.55f, 0.30f, 1f, 0.45f);
+            _haloImage.color = MangaTheme.Yellow;
             _halo = halo;
 
             RectTransform star = UiKit.Place(root, "Star", new Vector2(0.5f, 0.54f), Vector2.zero, new Vector2(240f, 240f));
             _starImage = star.gameObject.AddComponent<Image>();
             _starImage.sprite = BrandStar.MakeSprite(128);
             _starImage.raycastTarget = false;
-            _starImage.color = new Color(0.86f, 0.74f, 1f, 1f);
+            _starImage.color = MangaTheme.Ink;
             _star = star;
 
             _label = UiKit.Title(root, "Label", "Chargement…", 44, UiKit.TextDim, TextAnchor.MiddleCenter);
@@ -199,7 +206,7 @@ namespace ShonenClash.Game.Flow
             Text vs = PosterText(texts, "Vs", 0.42f, 0.46f, 0.58f, 0.62f, 84, TextAnchor.MiddleCenter, true);
             vs.text = "VS";
             _posterArena = PosterText(texts, "Arena", 0.1f, 0.30f, 0.9f, 0.37f, 38, TextAnchor.MiddleCenter, false);
-            _posterArena.color = UiKit.Gold;
+            _posterArena.color = MangaTheme.InkSoft;
             _posterArena.fontStyle = FontStyle.BoldAndItalic;
             _posterTip = PosterText(texts, "Tip", 0.08f, 0.07f, 0.92f, 0.16f, 32, TextAnchor.MiddleCenter, false);
             _posterTip.color = UiKit.TextMain;
@@ -214,8 +221,9 @@ namespace ShonenClash.Game.Flow
             RectTransform rt = UiKit.Place(parent, name, new Vector2(x, 0.54f), Vector2.zero, new Vector2(900f, 560f));
             rt.pivot = new Vector2(0.5f, 0.5f);
             var img = rt.gameObject.AddComponent<Image>();
-            img.sprite = UiKit.Soft;
+            img.sprite = MangaTheme.Burst;
             img.raycastTarget = false;
+            rt.sizeDelta = new Vector2(620f, 620f);
             return img;
         }
 
@@ -248,8 +256,7 @@ namespace ShonenClash.Game.Flow
             float s = 0.88f + 0.22f * pulse;
             _star.localScale = new Vector3(s, s, 1f);
             _star.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 1.3f) * 4f);
-            _halo.localScale = new Vector3(0.9f + 0.25f * pulse, 0.9f + 0.25f * pulse, 1f);
-            _haloImage.color = new Color(0.55f, 0.30f, 1f, 0.30f + 0.25f * pulse);
+            _halo.localScale = new Vector3(0.9f + 0.12f * pulse, 0.9f + 0.12f * pulse, 1f);
             Color lc = _label.color;
             lc.a = 0.65f + 0.35f * (0.5f + 0.5f * Mathf.Sin(t * 2.6f));
             _label.color = lc;
