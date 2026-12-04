@@ -15,7 +15,7 @@ l'instant) sont rendus par `MixamoRig` + `MixamoAnimator` derrière la même int
 | `MannequinRig.Hair.cs` | Coiffures en mèches (calotte + mèches effilées et courbées, une table de 13 nombres par mèche) |
 | `MannequinFace.cs` | Forme analytique de la tête + construction des 7 expressions (traits plats projetés sur la peau) |
 | `MannequinLook.cs` | Silhouette : taille, carrure, bras, coiffure, couleurs, accessoires (flags), marques du visage, archétype, émissivité |
-| `CharacterLook.cs` | Préréglages par id (`kevin`, `goku`, `vegeta`, `naruto`, `gaara`, `ichigo`, `byakuya`, `luffy`, `zoro`, `gardien_noyau`, `ombre_noyau`) + `HeroForms` |
+| `CharacterLook.cs` | Préréglages par id (`kevin`, `sora`, `odai`, `mio`, `tessa`, `ren`, `liora`, `brakka`, `ilan`, `gardien_noyau`, `ombre_noyau`) + `HeroForms` |
 | `Pose.cs`, `PoseClip.cs` | `Pose` (16 rotations + décalage du bassin, cinématique et IK des jambes), `PoseClip` (clés + slerp + easing, overshoot) |
 | `PoseLibrary.cs` | Toutes les poses et tous les clips (écrits en degrés), intros par archétype, deux victoires |
 | `MannequinAnimator.cs` | Implémente `IFighterAnimator` : transitions 60–120 ms, locomotion 4 directions, couches additives, pieds plantés, smear, visage, mains |
@@ -60,13 +60,13 @@ projetés sur la surface analytique de la tête (`MannequinFace.SurfaceZ`), 1 à
 | Style | Personnages | Forme |
 |---|---|---|
 | `Swept` | kevin | pointes rabattues vers l'arrière, frange asymétrique sur un œil, pattes |
-| `Wild` | goku | grandes pointes rayonnantes, trois mèches de front |
-| `Flame` | vegeta | flamme de pointes dressées, front dégagé (pointe en V) |
-| `Spiky` | naruto | pointes moyennes tout autour + mèches de front (sous le bandeau) |
-| `Shaggy` | ichigo | hérissé mi-long, inégal, mèches pointues |
-| `Long` | byakuya | nappes lisses dans le dos, mèches latérales, mèche entre les yeux (+ barrettes) |
-| `Messy` | luffy (sous le chapeau), gaara | court en bataille, petites mèches qui retombent |
-| `Crop` | zoro | très court, quelques épis |
+| `Wild` | sora | grandes pointes rayonnantes, trois mèches de front |
+| `Flame` | odai | flamme de pointes dressées, front dégagé (pointe en V) |
+| `Spiky` | mio | pointes moyennes tout autour + mèches de front (sous le bandeau) |
+| `Shaggy` | ren | hérissé mi-long, inégal, mèches pointues |
+| `Long` | liora | nappes lisses dans le dos, mèches latérales, mèche entre les yeux (+ barrettes) |
+| `Messy` | brakka (sous le chapeau), tessa | court en bataille, petites mèches qui retombent |
+| `Crop` | ilan | très court, quelques épis |
 | `None` | boss | crâne nu + cristal |
 
 Chaque mèche : 13 nombres en rayons de tête (racine sur la calotte, direction de pousse, courbure, longueur, largeur, épaisseur, bout).
@@ -82,7 +82,7 @@ Pour une nouvelle coiffure : ajouter une valeur à `HairStyle` (à la fin), deux
 ## Instancier un mannequin
 
 ```csharp
-MannequinLook look = CharacterLook.ForId("goku");              // ou ForId(id, couleurDeRepli) pour un id inconnu
+MannequinLook look = CharacterLook.ForId("sora");              // ou ForId(id, couleurDeRepli) pour un id inconnu
 MannequinRig rig = MannequinRig.Create(transform, look, baseMaterial);   // baseMaterial : URP Lit ou gabarit toon (peut être null)
 MannequinAnimator anim = MannequinAnimator.Attach(rig);        // ajoute le composant sur le même GameObject
 ```
@@ -174,7 +174,7 @@ dans tous les clips, l'IK, l'orientation des triangles du visage, des mèches et
 - La séquence commence par `Intro` (chaque perso joue l'intro de son archétype : les 5 poses sont visibles sur la ligne),
   puis toutes les actions, la provocation, les deux victoires et le K.O.
 - `HoldStep(libellé)` fige la ligne sur un pas (captures déterministes) ; `HoldStep(null)` reprend la séquence.
-- `SpawnFaces(material, position)` crée un trio de têtes (`kevin`, `naruto`, `gaara` par défaut), `SetExpression(e)` impose l'expression,
+- `SpawnFaces(material, position)` crée un trio de têtes (`kevin`, `mio`, `tessa` par défaut), `SetExpression(e)` impose l'expression,
   `FrameFaces(camera)` cadre les trois visages de face.
 - `PreviewRunner` ajoute, après les arènes et les gros plans : la ligne figée sur l'intro, la garde, un direct (smear), le coup lourd,
   la provocation, les deux victoires et le K.O. (arène du pont, de jour), le héros en intro, puis une capture par expression du trio de visages.
@@ -201,8 +201,8 @@ dans tous les clips, l'IK, l'orientation des triangles du visage, des mèches et
 2. **Ressources** : `CharacterImportSettings.BuildCharacterResources()` (appelé par `BuildScript.Setup`, après chaque import de FBX de
    personnage, et par le menu *Shonen Clash › Personnages : regénérer les ressources Mixamo*) écrit, pour chaque id de
    `CharacterImportSettings.Models`, `Assets/ShonenClash/Resources/Characters/<id>/Model.prefab` et `ClipSet.asset`. Un modèle par
-   personnage du roster : kevin (Y Bot), goku (Remy), vegeta (Vanguard), naruto (Ninja), gaara (Yaku), ichigo (Paladin), byakuya
-   (Kachujin), luffy (Brute), zoro (Castle Guard 01), gardien_noyau (Exo Gray), ombre_noyau (Nightshade). Un dossier sans clip `@`
+   personnage du roster : kevin (Y Bot), sora (Remy), odai (Vanguard), mio (Ninja), tessa (Yaku), ren (Paladin), liora
+   (Kachujin), brakka (Brute), ilan (Castle Guard 01), gardien_noyau (Exo Gray), ombre_noyau (Nightshade). Un dossier sans clip `@`
    prend les clips humanoïdes du Y Bot (retarget par l'avatar).
 3. **Runtime** : `FighterController.Init` appelle `CharacterVisualFactory.Create(transform, id, look, baseMaterial, out animator, …)`.
    `Resources.Load<MixamoClipSet>("Characters/<id>/ClipSet")` ; absent → Y Bot teinté si `MixamoAnimator.UseForAll` (vrai par
@@ -210,7 +210,7 @@ dans tous les clips, l'IK, l'orientation des triangles du visage, des mèches et
 4. **Hiérarchie** : `Fighter / Mannequin (MixamoRig, MixamoAnimator) / Model (Animator, squelette mixamorig, SkinnedMeshRenderer…)`.
    Le nœud `Mannequin` est celui que le contrôleur décale pendant le hit-stop ; `Model` porte l'échelle de normalisation et est tourné
    (lacet) par l'animateur pour les pas latéraux et l'esquive.
-5. **Taille** : hauteur mesurée sur les bornes des maillages en pose de liaison, `Model` mis à l'échelle pour 1,8 m (Luffy × 1,1, boss
+5. **Taille** : hauteur mesurée sur les bornes des maillages en pose de liaison, `Model` mis à l'échelle pour 1,8 m (Brakka × 1,1, boss
    × 1,2) ; `MixamoRig.Height` = cette cible (aura, poitrine, cadrage). La portée des coups reste celle du noyau.
 
 ### Lecture (Playables)
@@ -265,7 +265,7 @@ Dash = course accélérée partout, Taunt = première moitié de Victory). Tout 
   couleurs de `MixamoPalettes` d'après `CharacterLook`. Rôle d'un maillage d'après son nom : `Hair`/`Lash`/`Moustache` → cheveux,
   `Eye`/`Teeth` → yeux (sans contour), `Shoe`/`Boot` → chaussures, `Bottom`/`Pant` → bas, `Top`/`Shirt` → tenue, `Body` → peau si le
   modèle a des vêtements séparés (sinon tenue), `Joint`/`Visor`/`Earring` → accent ; 2e matériau d'un maillage → accent
-  (rôles imposés pour gaara : peau puis tenue ; luffy : peau puis yeux). Armes (`Axe`, `Weapon`) masquées (hache du Brute).
+  (rôles imposés pour tessa : peau puis tenue ; brakka : peau puis yeux). Armes (`Axe`, `Weapon`) masquées (hache du Brute).
 - Tenue = couleur principale du look (éclaircie si trop sombre), accent = couleur d'énergie du perso en émissif ; modèle à un seul
   matériau (Ninja, Castle Guard, Nightshade…) = une seule teinte. `kevin` : surface gris bleuté du Y Bot, articulations violettes.
   Boss monochromes émissifs comme leurs mannequins (tenue partout, lueur et rim de la couleur d'accent, yeux lumineux).
@@ -281,9 +281,9 @@ membres, dont les pivots sont accrochés aux os humanoïdes en pose de liaison (
 
 | Pivot du kit | Os | Contenu | Échelle |
 |---|---|---|---|
-| `KitHead` | `Head` (avancé de 70 % du décalage avant de `HeadTop_End`) | crâne anime (peau, oreilles, nez), mèches de la coiffure du look, bandeau (Naruto), chapeau de paille (Luffy), barrettes (Byakuya), gemme + cristal flottant / couronne (boss), visage plat à 7 expressions | rayon = (Head → HeadTop_End) / 2,06 × 1,1 |
-| `KitTorso` | `UpperChest` (origine à l'os `Spine`) | col (liseré), écharpe (Kevin, Byakuya), cape courte (boss), grande lame dans le dos (Ichigo), gourde (Gaara) | torse du mannequin calé sur Spine → Neck, carrure sur l'écart des épaules |
-| `KitPelvis` | `Hips` | ceinture (liseré), ceinture nouée (Goku), trois lames à la hanche (Zoro), fourreau à la hanche (Byakuya, dont la lame est en main sur le mannequin), pans de manteau (Kevin, Gaara) | hauteur et écart des hanches |
+| `KitHead` | `Head` (avancé de 70 % du décalage avant de `HeadTop_End`) | crâne anime (peau, oreilles, nez), mèches de la coiffure du look, bandeau (Mio), chapeau de paille (Brakka), barrettes (Liora), gemme + cristal flottant / couronne (boss), visage plat à 7 expressions | rayon = (Head → HeadTop_End) / 2,06 × 1,1 |
+| `KitTorso` | `UpperChest` (origine à l'os `Spine`) | col (liseré), écharpe (Kevin, Liora), cape courte (boss), grande lame dans le dos (Ren), gourde (Tessa) | torse du mannequin calé sur Spine → Neck, carrure sur l'écart des épaules |
+| `KitPelvis` | `Hips` | ceinture (liseré), ceinture nouée (Sora), trois lames à la hanche (Ilan), fourreau à la hanche (Liora, dont la lame est en main sur le mannequin), pans de manteau (Kevin, Tessa) | hauteur et écart des hanches |
 
 - L'os `Head` du modèle est réduit à 0,78 : la tête d'origine reste à l'intérieur du crâne posé. Les maillages de cheveux, yeux et
   cils d'origine (Remy, Brute, Exo Gray) sont masqués.
@@ -306,7 +306,7 @@ matériaux (un par rôle) : ~2 à 14 draw calls. Ombre projetée par la tenue et
 `MixamoPreview.SpawnRosterRow(lineup, material)` place les 11 modèles Mixamo en rangée derrière la ligne de `MannequinPreview`
 (chacun derrière son mannequin, décalé d'une demi-place) ; `FrameLineupWithRow(cam, lineup)` cadre les deux rangées. `PreviewRunner`
 capture ensuite un gros plan en repos par modèle (`NN-mixamo-modele-<id>.png`, modèle avancé devant la ligne) pour vérifier échelle et
-teintes (et les têtes posées). En fin de séquence, `SpawnFaceTrio` (kevin, naruto, gaara) + `FrameFaces` : une capture par
+teintes (et les têtes posées). En fin de séquence, `SpawnFaceTrio` (kevin, mio, tessa) + `FrameFaces` : une capture par
 expression des visages posés (`NN-visages-mixamo-<expression>.png`). Pour le héros : `Hold(action, progression)` + `FrameCloseUp(cam)` pour chaque entrée de `MixamoPreview.Shots` (repos, jab / direct / crochet à 40 %, coup de pied à 45 %, coude, garde, coup reçu, au sol, victoire).
 Le gros plan trois-quarts est pris de face : un coup tendu vers +Z (vers la caméra) y paraît replié. Pour juger le timing,
 **bande de timing** (`PreviewRunner`, captures `NN-mixamo-timing-<coup>-<p>.png`) : `TimingActions` (jab, direct, crochet, coude,
@@ -323,7 +323,7 @@ Attendu : membre tendu à 0,4–0,5.
   suivent les proportions du mannequin, calées sur le cou, les épaules et les hanches du modèle). Un casque d'origine volumineux
   (Paladin) peut dépasser du crâne posé.
 - Les rôles par sous-maillage suivent l'ordre des matériaux du FBX, perdu à l'import (matériaux non importés) : à vérifier sur
-  les gros plans (gaara, luffy, byakuya) et à corriger dans `MixamoPalettes.SubmeshRolesFor`.
+  les gros plans (tessa, brakka, liora) et à corriger dans `MixamoPalettes.SubmeshRolesFor`.
 
 ## Limites connues
 

@@ -180,10 +180,10 @@ Quatre mesures en 4/4, mode **dorien** (ré dorien : ré mi fa sol la si do). M�
 | Thème | Comment le leitmotif y apparaît | Gamme / tonique | Timbre |
 |---|---|---|---|
 | `noyau` | **en entier** (mesures 1–4), puis le cri en reprise (7–8) | ré dorien, ré 4 | synthé dent de scie filtré, écho pointé |
-| `terres_ki` | le cri (1–2 et 7–8), la réponse en **séquence montante** d'une quarte (3–4) | mi **majeur**, mi 4 | pincé + cuivres, énergique |
-| `foret_ninja` | le cri (1–2 et 7–8) et la réponse (3–4) une octave plus haut | la **mineur** naturel, la 3 (+12) | **flûte**, contre-chant pincé « koto » |
-| `soul_society` | le cri (1–2 et 7–8) et la réponse (3–4), la sixte devient si♭ | ré mineur naturel, ré 4 | **cloches**, lent et solennel (98 BPM, notes longues, nappe à attaque de 1,1 s) |
-| `pont_navire` | le cri (1–2 et 7–8) et la réponse (3–4) | sol majeur, sol 4 | **accordéon**, allègre, swing |
+| `cimes_ambre` | le cri (1–2 et 7–8), la réponse en **séquence montante** d'une quarte (3–4) | mi **majeur**, mi 4 | pincé + cuivres, énergique |
+| `val_lanternes` | le cri (1–2 et 7–8) et la réponse (3–4) une octave plus haut | la **mineur** naturel, la 3 (+12) | **flûte**, contre-chant pincé « koto » |
+| `cite_cloches` | le cri (1–2 et 7–8) et la réponse (3–4), la sixte devient si♭ | ré mineur naturel, ré 4 | **cloches**, lent et solennel (98 BPM, notes longues, nappe à attaque de 1,1 s) |
+| `archipel_marees` | le cri (1–2 et 7–8) et la réponse (3–4) | sol majeur, sol 4 | **accordéon**, allègre, swing |
 | `final` | **apothéose** : le leitmotif entier en ré dorien (1–4), puis **un ton plus haut** en mi dorien (5–8) | ré puis mi dorien | cuivres + synthé + flûte (octave) + accordéon + pincé (second passage) |
 | `victoire` | le cri en fanfare, puis sol – do aigu tenu | do majeur, do 4 | cuivres + pincé à l'octave, taiko |
 | `defaite` | le cri **renversé** (les intervalles montent → ils descendent : la la sol fa ré · do ré fa) puis chute sur la grave | la mineur naturel, la 4 | triangle + cloche, nappe sombre |
@@ -195,10 +195,10 @@ Quatre mesures en 4/4, mode **dorien** (ré dorien : ré mi fa sol la si do). M�
 |---|---|---|---|---|---|
 | `menu` | Menus | do majeur · 100 BPM · 19,2 s | A A' B A | Do△7 · La m7 · Fa△7 · Sol · Mi m7 · La m7 · Do△7 · Fa△7 | électro très légère (grosse caisse fantôme, tic de charley), caisse claire douce en seconde moitié |
 | `noyau` | Arène du Noyau | ré dorien · 112 BPM · 17,1 s | A A' B A, leitmotif en entier | Rém7 · Sol · Do · Rém7 \| Fa · Do · Rém7 · Sol | électro : demi-tempo (caisse claire sur le temps 3) puis contretemps classique |
-| `terres_ki` | Terres du Ki | mi majeur · 140 BPM · 13,7 s | A A' B A | Mi · Do♯m · La · Si \| Do♯m · La · Mi · Si | **taiko** synthétique : grosse caisse profonde, tambour aigu, shaker, tom grave |
-| `foret_ninja` | Forêt ninja | la mineur · 108 BPM · 17,8 s | A A' B A | Lam · Fa · Do · Lam \| Rém · Mi7 · Lam · Fa | **bois** : tambour sourd, deux blocs de bois, tic de charley |
-| `soul_society` | Soul Society | ré mineur · 98 BPM · 19,6 s | A A' B A | Rém · Si♭ · Solm · Rém \| Si♭ · Lam · Rém · Si♭ | **cymbale douce** (qui s'ouvre), grosse caisse rare et longue, cloches |
-| `pont_navire` | Pont du navire | sol majeur · 120 BPM swing · 16,0 s | A A' B A | Sol · Do · Sol · Ré sus4 \| Mim · Do · Sol · Ré | électro : grosse caisse sur 1 et 3, claquement sur 2 et 4, charley en croches ; basse « oum-pah », accords courts sur 2 et 4 |
+| `cimes_ambre` | Cimes d'Ambre | mi majeur · 140 BPM · 13,7 s | A A' B A | Mi · Do♯m · La · Si \| Do♯m · La · Mi · Si | **taiko** synthétique : grosse caisse profonde, tambour aigu, shaker, tom grave |
+| `val_lanternes` | Val des Lanternes | la mineur · 108 BPM · 17,8 s | A A' B A | Lam · Fa · Do · Lam \| Rém · Mi7 · Lam · Fa | **bois** : tambour sourd, deux blocs de bois, tic de charley |
+| `cite_cloches` | Cité des Cloches | ré mineur · 98 BPM · 19,6 s | A A' B A | Rém · Si♭ · Solm · Rém \| Si♭ · Lam · Rém · Si♭ | **cymbale douce** (qui s'ouvre), grosse caisse rare et longue, cloches |
+| `archipel_marees` | Pont du navire | sol majeur · 120 BPM swing · 16,0 s | A A' B A | Sol · Do · Sol · Ré sus4 \| Mim · Do · Sol · Ré | électro : grosse caisse sur 1 et 3, claquement sur 2 et 4, charley en croches ; basse « oum-pah », accords courts sur 2 et 4 |
 | `final` | Combat final | ré dorien → mi dorien · 132 BPM · 14,5 s | leitmotif entier ×2, modulation à la mesure 5 | Rém7 · Sol · Do · Rém7 \| Mim7 · La · Ré · La7 (le La7 ramène sur le Rém7 de la boucle) | taiko + (intensité) électro dense, crash sur la modulation |
 | `victoire` | Fin de set gagné | do majeur · 138 BPM · 3 mesures + 1,8 s | jingle | Do · Fa · Do | taiko, roulement de caisse claire, crash final |
 | `defaite` | Fin de set perdu | la mineur · 76 BPM · 3 mesures + 2,4 s | jingle | Rém · Fa · Lam | un coup grave, cloche, cymbale douce |
@@ -234,7 +234,7 @@ Les motifs de batterie sont **écrits** pour chaque mesure (aucun hasard). Chaqu
 
 - Les 4 premières mesures et les 4 dernières **diffèrent** (demi-tempo puis contretemps dans `noyau`, rythme plus chargé dans la seconde moitié partout).
 - **Roulement** (doubles-croches de caisse claire en crescendo) à la fin de chaque moitié.
-- **Break** juste avant la reprise (les cinq arènes ; `menu` reste calme, `final` ne s'arrête jamais) : sur la seconde moitié de la mesure 6, la batterie et la basse se taisent ; la caisse claire roule, puis la mesure 7 repart avec un crash. (`soul_society` : la cymbale s'ouvre à la place du roulement.)
+- **Break** juste avant la reprise (les cinq arènes ; `menu` reste calme, `final` ne s'arrête jamais) : sur la seconde moitié de la mesure 6, la batterie et la basse se taisent ; la caisse claire roule, puis la mesure 7 repart avec un crash. (`cite_cloches` : la cymbale s'ouvre à la place du roulement.)
 - La **couche d'intensité** (`Drive`) suit la même structure (même break), avec des motifs plus denses.
 
 ## Timbres
@@ -275,7 +275,7 @@ MusicDirector.Volume = 0.5f;                  // 0–1, statique, défaut 0,5 (�
 MusicDirector.Enabled = true;                 // statique, défaut vrai ; faux = ne génère ni ne joue rien, libère la mémoire
 MusicDirector.Duck(true);                     // -6 dB en 0,25 s (cinématique d'ultime) ; Duck(false) pour revenir
 MusicDirector.SetIntensity(0.7f);             // 0–1 : ouvre le filtre (4,5 kHz -> plein spectre), ajoute la couche de percussions à partir de 0,3
-MusicDirector.Prepare("terres_ki");           // génère à l'avance sans jouer (facultatif)
+MusicDirector.Prepare("cimes_ambre");           // génère à l'avance sans jouer (facultatif)
 ```
 
 - `Play` remet l'intensité à 0. Montée de l'intensité en 0,5 s, descente en 2 s. Appeler `SetIntensity` quand l'état change, pas à chaque frame.
@@ -305,10 +305,10 @@ Résultats (Mac M3, minimum de 20 rendus, machine chargée par d'autres sessions
 |---|---|---|---|---|---|---|
 | menu | 19,2 s | 39 ms | −6,00 dBFS | −19,6 dB | −19,1 dB | 0,25 |
 | noyau | 17,1 s | 37 ms | −6,00 | −20,5 | −19,9 | 0,07 |
-| terres_ki | 13,7 s | 35 ms | −6,00 | −20,5 | −18,8 | 0,03 |
-| foret_ninja | 17,8 s | 43 ms | −6,00 | −20,0 | −19,1 | 0,06 |
-| soul_society | 19,6 s | 47 ms | −6,00 | −19,8 | −18,0 | 0,05 |
-| pont_navire | 16,0 s | 31 ms | −6,00 | −19,9 | −18,8 | 0,00 |
+| cimes_ambre | 13,7 s | 35 ms | −6,00 | −20,5 | −18,8 | 0,03 |
+| val_lanternes | 17,8 s | 43 ms | −6,00 | −20,0 | −19,1 | 0,06 |
+| cite_cloches | 19,6 s | 47 ms | −6,00 | −19,8 | −18,0 | 0,05 |
+| archipel_marees | 16,0 s | 31 ms | −6,00 | −19,9 | −18,8 | 0,00 |
 | final | 14,5 s | 52 ms | −6,00 | −19,5 | −19,3 | 0,04 |
 | victoire | 7,0 s | 12 ms | −6,00 | −19,7 | −19,7 | |
 | defaite | 11,9 s | 18 ms | −6,00 | −18,8 | −18,8 | |
@@ -317,7 +317,7 @@ Résultats (Mac M3, minimum de 20 rendus, machine chargée par d'autres sessions
 - **Niveau efficace** : toutes les boucles dans 1,0 dB (−20,5 à −19,5 dB), jingles compris 1,7 dB : bien dans les ±2 dB.
 - **Clic de boucle** : le saut entre le dernier et le premier échantillon est au plus 0,25 fois le 99,9e centile des écarts entre échantillons voisins (donc inaudible).
 - **Composante continue** : moins de 0,0004 en valeur absolue.
-- **Boucles** : 19,6 s au plus (`soul_society`), toutes ≤ 20 s.
+- **Boucles** : 19,6 s au plus (`cite_cloches`), toutes ≤ 20 s.
 - **Génération** : 12 à 52 ms par thème sur un cœur, même avec le Mac saturé (charge 50) ; le Mac au repos ira plus vite. Sur téléphone, compter 3 à 4 fois plus (100 à 200 ms de CPU par thème, en tâche de fond).
   Le log `[ShonenClash] Musique « id » prête : … génération N ms de CPU` donne le temps réel sur l'appareil.
 - Déterminisme vérifié (deux rendus identiques). Mémoire d'un thème : 1,2 à 6,9 Mo (base + intensité, 22,05 kHz stéréo).
@@ -344,7 +344,7 @@ Déjà branché : menu (`MenuBootstrap`), arène ou combat final (`GameBootstrap
 ## Vérification d'écoute
 
 Ajouter `MusicPreview` à un objet (ou `MusicPreview.Spawn()`) : les 9 thèmes défilent, 8 s chacun, avec un log
-`[MusicPreview] 3/9 terres_ki (140 BPM, 8 mesures, 13.7 s, boucle)` et deux montées d'intensité. Mettre `AudioDirector.Muted = false` avant
+`[MusicPreview] 3/9 cimes_ambre (140 BPM, 8 mesures, 13.7 s, boucle)` et deux montées d'intensité. Mettre `AudioDirector.Muted = false` avant
 si besoin (le mode silencieux est actif en batchmode et avec `-shonen-autotest`). Les WAV exportés par les tests (boucles répétées deux fois, versions `_intense`) permettent d'écouter sans lancer Unity.
 
 ## Limites connues

@@ -541,7 +541,7 @@ namespace ShonenClash.Game.Art
         // ------------------------------------------------------------------ Noyau fissuré (noyau_final)
 
         /// <summary>
-        /// Quatre fissures lumineuses partant du centre (axes +X, +Z, -X, -Z : ki, chakra, spirituel, haki) et, au-delà de
+        /// Quatre fissures lumineuses partant du centre (axes +X, +Z, -X, -Z : Souffle, Encre, Résonance, Marée) et, au-delà de
         /// chacune, un quart de décor fantôme emprunté au monde correspondant, reculé au-delà de 2 × demi-largeur.
         /// Les cristaux et pylônes du Noyau (<see cref="BuildCrystals"/>) restent devant. Renderers ajoutés par rapport
         /// à « noyau » : 4 fissures, 1 anneau central, 4 lueurs d'horizon et 9 matériaux de décor fantôme, soit 18.
@@ -551,10 +551,10 @@ namespace ShonenClash.Game.Art
             float h = c.H;
             Color[] world =
             {
-                ArenaTheme.CimesAmbre().Energy,       // +X : jaune ki
-                ArenaTheme.ValLanternes().Energy,     // +Z : vert chakra
+                ArenaTheme.CimesAmbre().Energy,       // +X : ambre du Souffle
+                ArenaTheme.ValLanternes().Energy,     // +Z : vert de l'Encre
                 ArenaTheme.CiteCloches().Energy,    // -X : bleu spirituel
-                ArenaTheme.ArchipelMarees().Energy      // -Z : rouge-orange haki
+                ArenaTheme.ArchipelMarees().Energy      // -Z : corail de la Marée
             };
             float[] axis = { 0f, 90f, 180f, 270f };
 
@@ -738,7 +738,7 @@ namespace ShonenClash.Game.Art
             c.Box(roof, wp + Vector3.up * 5.2f, new Vector3(41f, 0.5f, 3f), -axis + 90f);
         }
 
-        /// <summary>Quart du haki (axe -Z, 270 degrés) : le mât et ses voiles se déploient selon X, la mer s'étale en disques plats.</summary>
+        /// <summary>Quart de la Marée (axe -Z, 270 degrés) : le mât et ses voiles se déploient selon X, la mer s'étale en disques plats.</summary>
         static void BuildGhostShip(Ctx c, Color world, float axis)
         {
             float h = c.H;

@@ -15,9 +15,9 @@ Fichiers :
 ## 1. Instancier
 
 ```csharp
-var data  = Roster.Get("goku");                       // fiche du combattant piloté
+var data  = Roster.Get("sora");                       // fiche du combattant piloté
 var ai    = new ArchetypeAi(data, AiLevel.Normal, seed);   // seed : entier, même graine = même combat
-var set   = new SetModel(data.CreateFighter(posA), Roster.Get("vegeta").CreateFighter(posB), SetRules.Versus);
+var set   = new SetModel(data.CreateFighter(posA), Roster.Get("odai").CreateFighter(posB), SetRules.Versus);
 ai.Attach(set.Match, 0);                              // facultatif mais recommandé (voir 3), 0 = A, 1 = B
 
 // À chaque tick fixe, avant set.Tick :
@@ -124,7 +124,7 @@ Technique et Zoneur écrasaient Polyvalent et Rapide ; en Facile (réaction lent
 tiraient sans être approchés et les Technique, privés de substitution et d'annulation, n'attaquaient presque jamais.
 
 `AiLevelTuning` ajoute donc, **par niveau**, un `AiTweak` par archétype puis un par personnage (résorbe les écarts entre deux
-personnages d'un même archétype, ex. Gaara / Byakuya). Un `AiTweak` ne contient que des multiplicateurs de **comportement** (1 = inchangé) :
+personnages d'un même archétype, ex. Tessa / Liora). Un `AiTweak` ne contient que des multiplicateurs de **comportement** (1 = inchangé) :
 
 | Famille | Leviers |
 |---|---|
@@ -151,29 +151,29 @@ Taux de victoire globaux à niveau égal (chaque niveau contre lui-même), 100 s
 | Personnage | Facile avant | Facile après | Normal (inchangé) | Difficile avant | Difficile après |
 |---|---|---|---|---|---|
 | Kevin | 60 % | 50 % | 49 % | 22 % | 51 % |
-| Goku | 31 % | 48 % | 43 % | 34 % | 50 % |
-| Vegeta | 60 % | 53 % | 57 % | 59 % | 50 % |
-| Naruto | 5 % | 50 % | 49 % | 71 % | 50 % |
-| Gaara | 99 % | 49 % | 51 % | 76 % | 50 % |
-| Ichigo | 38 % | 48 % | 50 % | 26 % | 49 % |
-| Byakuya | 87 % | 49 % | 50 % | 47 % | 50 % |
-| Luffy | 61 % | 50 % | 53 % | 47 % | 50 % |
-| Zoro | 10 % | 54 % | 49 % | 69 % | 50 % |
+| Sora | 31 % | 48 % | 43 % | 34 % | 50 % |
+| Odai | 60 % | 53 % | 57 % | 59 % | 50 % |
+| Mio | 5 % | 50 % | 49 % | 71 % | 50 % |
+| Tessa | 99 % | 49 % | 51 % | 76 % | 50 % |
+| Ren | 38 % | 48 % | 50 % | 26 % | 49 % |
+| Liora | 87 % | 49 % | 50 % | 47 % | 50 % |
+| Brakka | 61 % | 50 % | 53 % | 47 % | 50 % |
+| Ilan | 10 % | 54 % | 49 % | 69 % | 50 % |
 | Durée moyenne d'un set | 92,1 s → 74,9 s | | 72,8 s | 64,6 s → 72,0 s | |
-| Pire paire | Kevin > Zoro 100 % → Goku > Byakuya 67 % | | Luffy > Goku 75 % | Naruto > Kevin 98 % → Kevin > Goku 69 % | |
+| Pire paire | Kevin > Ilan 100 % → Sora > Liora 67 % | | Brakka > Sora 75 % | Mio > Kevin 98 % → Kevin > Sora 69 % | |
 
 Hiérarchie et rythme (même personnage des deux côtés, 20 sets, avant / après) :
 
 | Mesure | Avant | Après |
 |---|---|---|
-| Normal bat Facile | 20/20 pour les 9 personnages | 19 à 20/20 (Goku et Naruto 19) |
-| Difficile bat Normal | 16 à 20/20 (Goku 16, Gaara 19, Ichigo 19) | 18 à 20/20 (Goku, Gaara 18 ; Ichigo, Byakuya 19) |
+| Normal bat Facile | 20/20 pour les 9 personnages | 19 à 20/20 (Sora et Mio 19) |
+| Difficile bat Normal | 16 à 20/20 (Sora 16, Tessa 19, Ren 19) | 18 à 20/20 (Sora, Tessa 18 ; Ren, Liora 19) |
 | Attaques lancées par seconde (Facile / Normal / Difficile) | 0,45 / 1,31 / 1,69 | 0,72 / 1,31 / 1,54 |
 | Facile en pourcentage de Normal | 34 % | 55 % (critère ≤ 60 %) |
 
 Limites : le réglage est fait sur la graine fixe du test ; sur une graine indépendante (424242, 100 sets par paire) Facile reste
-dans 46-58 % (pire paire 68 %) et Difficile dans 45-55 %, mais sa pire paire (Kevin > Goku) monte à 76 % (le test exige 72 % sur sa graine : le bruit d'une paire sur 100 sets est de
-5 points). Normal n'a pas été retouché : sa pire paire sur cette graine est Luffy > Goku à 75 % (le test de Normal confirme les paires
+dans 46-58 % (pire paire 68 %) et Difficile dans 45-55 %, mais sa pire paire (Kevin > Sora) monte à 76 % (le test exige 72 % sur sa graine : le bruit d'une paire sur 100 sets est de
+5 points). Normal n'a pas été retouché : sa pire paire sur cette graine est Brakka > Sora à 75 % (le test de Normal confirme les paires
 extrêmes sur 100 sets avec d'autres graines). Facile gagne désormais une fois de temps en temps contre Normal (jusqu'à 1/20) ; Difficile
 perd jusqu'à 2/20 contre Normal.
 
@@ -188,22 +188,22 @@ Taux de victoire globaux, Normal contre Normal, 100 sets par paire (graine 4242)
 | Personnage | Avant | Après |
 |---|---|---|
 | Kevin (héros, fiche inchangée) | 60 % | 49 % |
-| Goku | 61 % | 46 % |
-| Vegeta | 68 % | 58 % |
-| Naruto | 71 % | 48 % |
-| Gaara | 12 % | 49 % |
-| Ichigo | 38 % | 50 % |
-| Byakuya | 38 % | 50 % |
-| Luffy | 46 % | 53 % |
-| Zoro | 55 % | 48 % |
+| Sora | 61 % | 46 % |
+| Odai | 68 % | 58 % |
+| Mio | 71 % | 48 % |
+| Tessa | 12 % | 49 % |
+| Ren | 38 % | 50 % |
+| Liora | 38 % | 50 % |
+| Brakka | 46 % | 53 % |
+| Ilan | 55 % | 48 % |
 
-Durée moyenne d'un set : 74 s avant, 72,7 s après. Aucune paire au-delà de 70/30 mesurée sur 400 sets (pires : Zoro contre Kevin
-68 %, Luffy contre Byakuya 69 %, Zoro contre Ichigo 69 %). Changements de valeurs principaux :
+Durée moyenne d'un set : 74 s avant, 72,7 s après. Aucune paire au-delà de 70/30 mesurée sur 400 sets (pires : Ilan contre Kevin
+68 %, Brakka contre Liora 69 %, Ilan contre Ren 69 %). Changements de valeurs principaux :
 
 - Zoneurs : énergie de départ 30 → 40, régénération 3,5 → 5,6 par seconde, chaîne légère 20/20/44 → 24/24/46 (puis ajustements par
-  personnage) ; Gaara : tir 15 → 22 m/s, zone 40 → 30 d'énergie, PV 1100 ; Byakuya : Kidō 30 → 22 m/s, PV 960.
+  personnage) ; Tessa : tir 15 → 22 m/s, zone 40 → 30 d'énergie, PV 1100 ; Liora : Kidō 30 → 22 m/s, PV 960.
 - Technique : énergie par coup donné 6 → 3, substitution 15 → 20 d'énergie.
-- Rapide : PV 920 → 880 (Goku 870, Ichigo 970 après réglage).
+- Rapide : PV 920 → 880 (Sora 870, Ren 970 après réglage).
 - Dégâts de chaîne, de techniques et d'ultime par personnage : voir `Roster.cs` (fonction `Tuned`).
 
 Les tests `AiSimulationTests` verrouillent le résultat (taux globaux entre 40 et 60 %, aucune paire au-delà de 72/28 confirmée sur
@@ -211,14 +211,14 @@ Les tests `AiSimulationTests` verrouillent le résultat (taux globaux entre 40 e
 moins, identités d'archétype lisibles). Après toute modification des fiches, relancer `AiBalanceReport` et, si besoin,
 `AiRosterTuner` (qui modifie les fiches partagées en mémoire : le lancer seul, puis recopier les valeurs imprimées).
 
-Limites (avant la section 5 bis) : en Difficile, Naruto, Gaara et Zoro gagnaient 70 à 76 % (Kevin et Ichigo 20 à 23 %), en Facile Gaara et
-Byakuya 86 à 99 % : corrigé par `AiLevelTuning`, voir 5 bis.
+Limites (avant la section 5 bis) : en Difficile, Mio, Tessa et Ilan gagnaient 70 à 76 % (Kevin et Ren 20 à 23 %), en Facile Tessa et
+Liora 86 à 99 % : corrigé par `AiLevelTuning`, voir 5 bis.
 
 ## 6. Simulation en lot (QA d'équilibrage)
 
 ```csharp
 // Un set : deux sources d'intentions (ou deux niveaux), règles, graine, durée maximale simulée.
-SimResult r = MatchSimulator.Run(Roster.Get("goku"), AiLevel.Normal, Roster.Get("vegeta"), AiLevel.Hard,
+SimResult r = MatchSimulator.Run(Roster.Get("sora"), AiLevel.Normal, Roster.Get("odai"), AiLevel.Hard,
                                  SetRules.Versus, seed: 1, maxSeconds: 400f);
 // r.Winner, r.RoundsA/B, r.HpA/B, r.Duration, r.A.Hits / Techniques / Ultimates / MaxCombo… (SimSideStats)
 
@@ -226,7 +226,7 @@ SimResult r = MatchSimulator.Run(Roster.Get("goku"), AiLevel.Normal, Roster.Get(
 BatchReport report = MatchSimulator.RunBatch(Roster.Playable, new[] { AiLevel.Easy, AiLevel.Normal, AiLevel.Hard },
                                              10, SetRules.Versus, seed: 12345, maxSeconds: 400f);
 Console.WriteLine(report.Summary());   // taux de victoire par perso, durée moyenne, matchups > 70 %
-double w = report.WinRate("goku", "vegeta", AiLevel.Normal);
+double w = report.WinRate("sora", "odai", AiLevel.Normal);
 ```
 
 - `Run(a, aiA, b, aiB, ...)` accepte n'importe quelle `IIntentSource` (par exemple `SimpleAi`, une IA de test) ; les sources

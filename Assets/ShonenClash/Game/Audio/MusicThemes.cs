@@ -51,7 +51,7 @@ namespace ShonenClash.Game.Audio
                 case Menu: return BuildMenu();
                 case Noyau: return BuildNoyau();
                 case CimesAmbre: return BuildTerresKi();
-                case ValLanternes: return BuildForetNinja();
+                case ValLanternes: return BuildValLanternes();
                 case CiteCloches: return BuildSoulSociety();
                 case ArchipelMarees: return BuildPontNavire();
                 case Final: return BuildFinal();
@@ -328,7 +328,7 @@ namespace ShonenClash.Game.Audio
 
         // ------------------------------------------------------------------ val_lanternes : la mineur, flûte, percussions bois, 108 BPM
 
-        private static MusicMotif BuildForetNinja()
+        private static MusicMotif BuildValLanternes()
         {
             int[] sc = MusicScales.NaturalMinor;
             return new MusicMotif

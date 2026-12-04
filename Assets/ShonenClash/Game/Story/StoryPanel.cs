@@ -433,10 +433,10 @@ namespace ShonenClash.Game.Story
             switch (chapterId)
             {
                 case ChapterIds.Prologue: return "Prologue · Noyau";
-                case ChapterIds.Arc1Ambre: return "Arc 1 · Ki";
-                case ChapterIds.Arc2Lanternes: return "Arc 2 · Ninjutsu";
-                case ChapterIds.Arc3Cloches: return "Arc 3 · Zanpakuto";
-                case ChapterIds.Arc4Marees: return "Arc 4 · Haki";
+                case ChapterIds.Arc1Ambre: return "Arc 1 · Souffle";
+                case ChapterIds.Arc2Lanternes: return "Arc 2 · Encre";
+                case ChapterIds.Arc3Cloches: return "Arc 3 · Résonance";
+                case ChapterIds.Arc4Marees: return "Arc 4 · Marée";
                 case ChapterIds.Final: return "Final · Forme";
                 default: return chapterId;
             }

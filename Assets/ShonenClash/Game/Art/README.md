@@ -129,7 +129,7 @@ Remarques :
 
 ```csharp
 ToonMaterials.DefaultFallbackLit = BaseMaterial;
-ArenaTheme theme = ArenaTheme.ForId("terres_ki");      // noyau | terres_ki | foret_ninja | soul_society | pont_navire
+ArenaTheme theme = ArenaTheme.ForId("cimes_ambre");      // noyau | cimes_ambre | val_lanternes | cite_cloches | archipel_marees
 ArenaRoot arena = ArenaBuilder.Build(theme, ArenaHalfSize, BaseMaterial);
 // ... plus tard : Destroy(arena.gameObject);
 ```
@@ -138,13 +138,13 @@ ArenaRoot arena = ArenaBuilder.Build(theme, ArenaHalfSize, BaseMaterial);
 - le sol (boîte avec `BoxCollider`, face haute en y = 0) texturé par code, et un sol extérieur (ou la mer animée sur le pont) ;
 - les colliders invisibles de murs aux mêmes positions qu'en P0 (faces intérieures à ±`halfSize`, 4 m de haut) ;
 - un liseré lumineux le long des murs et un anneau central de repère (couleur de l'anneau du thème, émissif qui pulse) ;
-- les murs visibles du thème (`LowWall` pour Soul Society, `Balustrade` pour le pont) ;
+- les murs visibles du thème (`LowWall` pour Cité des Cloches, `Balustrade` pour le pont) ;
 - le décor, **combiné en un maillage par matériau** (cristaux, mesas, arbres, pagodes, mât et voiles…), sans collider, placé à plus de 1,8 fois la demi-largeur du centre pour ne jamais gêner la caméra. Règle de lisibilité : rien de plus haut que 6 m à moins de 2 fois la demi-largeur (hors mât et pylônes fins) ; les dalles flottantes du Noyau ont été retirées pour cette raison ;
 - le dôme de ciel (shader `Sky`), la lumière directionnelle `Sun` (ombres douces, orientée selon le thème), l'ambiance plate, le brouillard linéaire.
 
 `ArenaRoot.ApplyToCamera(cam)` règle la caméra en couleur unie (horizon du thème), repli propre si le dôme manque ; `Build` l'applique déjà à `Camera.main` s'il existe. Comme `ArenaCamera.Create` est appelé après l'arène dans `GameBootstrap`, appeler `arena.ApplyToCamera(Camera.main)` après la création de la caméra.
 
-Les ids de `ArenaTheme.Ids` suivent le contrat de `docs/tech/plan-p1-p4.md`. Chaque thème expose aussi `Energy`, la couleur d'énergie associée (violet noyau, jaune terres_ki, vert forêt, bleu Soul Society, rouge-orange navire), utilisable pour teinter auras et rayons.
+Les ids de `ArenaTheme.Ids` suivent le contrat de `docs/tech/plan-p1-p4.md`. Chaque thème expose aussi `Energy`, la couleur d'énergie associée (violet noyau, jaune cimes_ambre, vert forêt, bleu Cité des Cloches, rouge-orange navire), utilisable pour teinter auras et rayons.
 
 Budget (par thème, hors combattants et HUD) : de 8 à 16 renderers, soit 9 à 16 draw calls ; les passes de contour du décor arrondi (rochers, arbres) en ajoutent une par matériau concerné ; aucun caster d'ombre en dehors des combattants (le sol les reçoit) ; une seule lumière ; aucun post-process. Largement sous les 60 draw calls.
 
@@ -158,7 +158,7 @@ Renderer aura = AuraFactory.Attach(fighter.transform, theme.Energy, 1.6f,
     new Vector3(0f, 1f, 0f), new Vector3(1.7f, 2.5f, 1.7f), BaseMaterial);
 aura.gameObject.SetActive(false);     // activée pendant la charge / l'ultime
 
-// Rayon (par ex. T1 de Goku) :
+// Rayon (par ex. T1 de Sora) :
 var beam = EnergyBeam.Create(energy, Color.white, 1.8f, BaseMaterial);
 beam.Fire(origin, direction, length: 12f, radius: 0.6f, duration: 1.2f);
 // pendant le tir : beam.SetPose(newOrigin, newDirection);  puis beam.Stop() pour couper
@@ -201,8 +201,8 @@ Couche purement visuelle : le noyau et la boucle de `MatchManager` ne sont pas m
 | Projectiles | `ProjectileView` | Traînée (TrailRenderer en pool) aux couleurs du lanceur, éclair de départ, impact agrandi |
 | Ruées | `FighterController` → `FeelVfx.EmitStreaks` | Traits de vitesse orientés vers la caméra (un seul maillage dynamique) pendant dash, ruée, substitution |
 | Boutons | `Hud/TouchControls` | T1-T3 / ULTI pulsent (échelle + halo) quand ils deviennent disponibles ; halo ATK qui clignote pendant la fenêtre d'enchaînement (`FighterController.ComboChainOpen`). Libellé court + coût de la technique effective (`FighterController.GetTechnique` → `FighterModel.EffectiveTechnique`) : « Libérer » 45 → « Onde » 35 (bleu) en forme libérée, avec pulsation au changement |
-| Buff d'aura (`ki_aura`) | `FighterController` (état), `CombatEventRouter` (`BuffStarted`) | Aura or ↔ violet pulsée à 1,7 (l'aura d'énergie plafonne vers 1), particules montantes (`FeelVfx.EmitRising`, pool des traits de vitesse), fondu de 0,7 s à la fin ; au début : onde dorée, flash, `EnergyCharge`, « AURA DE KI » |
-| Forme libérée (`zanpakuto_liberee`) | idem (`FormReleased` / `FormEnded`) | Lame « Éclat » en main (Renderer séparé `MannequinRig.EnsureReleaseBlade`, préparé à la construction pour le héros, émissif bleu avec pic d'allumage), `EnergyColor` bleu spirituel (onde, impacts, aura 0,7, traînée de dash), contour × 1,7, traînée de lame à la pointe pendant les coups ; à l'ouverture : flash, onde, « ÉCLAT ! », éclats, secousse, « FORME LIBÉRÉE » |
+| Buff d'aura (`souffle_aura`) | `FighterController` (état), `CombatEventRouter` (`BuffStarted`) | Aura or ↔ violet pulsée à 1,7 (l'aura d'énergie plafonne vers 1), particules montantes (`FeelVfx.EmitRising`, pool des traits de vitesse), fondu de 0,7 s à la fin ; au début : onde dorée, flash, `EnergyCharge`, « AURA DE KI » |
+| Forme libérée (`resonance_liberee`) | idem (`FormReleased` / `FormEnded`) | Lame « Éclat » en main (Renderer séparé `MannequinRig.EnsureReleaseBlade`, préparé à la construction pour le héros, émissif bleu avec pic d'allumage), `EnergyColor` bleu spirituel (onde, impacts, aura 0,7, traînée de dash), contour × 1,7, traînée de lame à la pointe pendant les coups ; à l'ouverture : flash, onde, « ÉCLAT ! », éclats, secousse, « FORME LIBÉRÉE » |
 | Forme finale (`HasFinalForm`) | `FighterController`, `HudController.ShowUltimateBanner` | Accent émissif 2,8 (1,5 sinon), cheveux violet clair légèrement émissifs, yeux lumineux, aura de base 0,32 toujours visible ; bandeau d'ultime « ÉCLAT DE NOYAU — FORME FINALE » en violet clair |
 | HUD des formes | `Hud/FighterPanel` | Pastilles « É » (bleu) et « A » (or) après le nom avec anneau de temps restant, barres de 92 px sous le portrait avec les secondes, liseré du portrait violet clair pulsé en forme finale. Client PvP : états lus dans `NetFighterState` (`NetMatchBridge.Apply` → `ApplyExternalState`) |
 

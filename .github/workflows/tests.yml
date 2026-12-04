@@ -23,3 +23,5 @@ jobs:
         run: dotnet test tests/ShonenClash.Tests/ShonenClash.Tests.csproj --nologo --no-build
       - name: Core compiles against Unity's API profile (netstandard2.1, C# 9)
         run: dotnet build tests/ShonenClash.Core.Std/ShonenClash.Core.Std.csproj --nologo
+      - name: Story scripts are generated from the code
+        run: python3 -I tools/story-docs.py --check

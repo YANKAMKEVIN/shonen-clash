@@ -155,3 +155,12 @@ Les licences sont retirées du code (ids, roster, compétences, arènes) ; l'his
 - [ ] Ouvrir le projet une fois (ou `BuildScript.Setup`) : les dossiers `Resources/Characters/<id>` sont renommés
       (`goku` → `sora`, etc.), vérifier que chaque perso charge bien son modèle.
 - [ ] Autotests combat, histoire et réseau sur le build macOS.
+
+## Lot 2 de l'univers original (4 décembre 2026)
+
+Histoire, épreuves, fins d'arcade et bible réécrites dans l'univers original. Rien de nouveau à brancher dans Unity.
+
+- [ ] `tools/csc-check.sh` (toujours à faire depuis le lot 1) : quelques textes et constantes du code Unity ont encore changé
+      (`StoryScreens`, `StoryPanel`, `CombatEventRouter`, `MusicThemes`).
+- [ ] Autotest d'histoire `-shonen-story-chapter all` : Tessa ne parle plus (ses répliques sont des narrations), vérifier
+      que le dialogue `arc2_d3` s'affiche bien.

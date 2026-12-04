@@ -33,10 +33,10 @@ namespace ShonenClash.EditorTools
         static readonly Color NightFlat = new Color(0.09f, 0.04f, 0.20f);     // fond uni de l'icône adaptative
         static readonly Color StarLight = new Color(0.80f, 0.66f, 1.00f);
         static readonly Color StarGlow = new Color(0.62f, 0.38f, 1.00f);
-        static readonly Color Yellow = new Color(1.00f, 0.84f, 0.22f);        // univers ki jaune
-        static readonly Color Green = new Color(0.30f, 0.86f, 0.42f);         // chakra vert
+        static readonly Color Yellow = new Color(1.00f, 0.84f, 0.22f);        // ambre du Souffle
+        static readonly Color Green = new Color(0.30f, 0.86f, 0.42f);         // vert de l'Encre
         static readonly Color Blue = new Color(0.26f, 0.60f, 1.00f);          // spirituel bleu
-        static readonly Color Orange = new Color(1.00f, 0.36f, 0.16f);        // haki rouge-orange
+        static readonly Color Orange = new Color(1.00f, 0.36f, 0.16f);        // corail de la Marée
 
         [MenuItem("Shonen Clash/Régénérer l'icône")]
         public static void RegenerateIcons() { GenerateIcons(true); }

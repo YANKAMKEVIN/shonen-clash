@@ -44,6 +44,7 @@ namespace ShonenClash.Tests
                 Assert.That(json, Does.Not.Contain("\"" + legacy + "\""), legacy);
         }
 
+        static readonly string[] Titles = { "Rival de l'Abbesse", "Pas du sonneur", "Capitaine des courants" };
         static readonly string[] Arenas = { "cimes_ambre", "val_lanternes", "cite_cloches", "archipel_marees" };
 
         [Test]
@@ -53,7 +54,8 @@ namespace ShonenClash.Tests
             {
                 string id = pair.Value;
                 bool known = Roster.TryGet(id, out _) || Roster.FindTechnique(id) != null || ChapterIds.IndexOf(id) >= 0
-                    || SkillTree.Get(id) != null || Arenas.Contains(id) || id.StartsWith("arc");
+                    || SkillTree.Get(id) != null || Arenas.Contains(id) || id.StartsWith("arc")
+                    || ShonenClash.Core.Story.ChallengeCatalog.Get(id) != null || Titles.Contains(id);
                 Assert.That(known, Is.True, pair.Key + " → " + id);
             }
             Assert.That(LegacyIds.Upgrade("noyau_tir"), Is.EqualTo("noyau_tir"));

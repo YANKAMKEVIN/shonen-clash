@@ -27,9 +27,9 @@ C# pur (aucun `UnityEngine`, pas de réflexion, pas de `System.Text.Json`), dét
 - **Compétences.** Elles s'ouvrent au passage d'arc (`SkillNode.UnlockChapter`), pas par le niveau seul, et demandent leurs
   prérequis. `noyau_tir` est offerte (coût 0). Tout l'arbre coûte 35 points, donc il est complet au niveau 40.
 - **Techniques équipées.** 3 emplacements (T1, T2, T3). Un nouveau joueur a `noyau_tir` en T1. Les emplacements 0 et 1 sont
-  ouverts d'emblée ; le 3e s'ouvre à l'arc 2 (ninjutsu) ou dès que `ninja_clones` est débloquée. Seules les compétences
-  marquées `IsTechnique` s'équipent (`noyau_tir`, `noyau_frappe`, `ki_teleport`, `ki_aura`, `ninja_clones`,
-  `zanpakuto_liberee`, `fruit_capacite`) ; `esquive`, `ninja_substitution`, `haki_garde`, `noyau_forme_finale` et les stats
+  ouverts d'emblée ; le 3e s'ouvre à l'arc 2 (Encre) ou dès que `encre_doubles` est débloquée. Seules les compétences
+  marquées `IsTechnique` s'équipent (`noyau_tir`, `noyau_frappe`, `souffle_eclair`, `souffle_aura`, `encre_doubles`,
+  `resonance_liberee`, `maree_courant`) ; `esquive`, `encre_substitution`, `Marée_garde`, `noyau_forme_finale` et les stats
   sont des passifs. Une technique qui vient d'être débloquée s'équipe d'elle-même dans le premier emplacement libre ouvert.
 - **Rang de combo.** `ComboGrade` (D à S) est défini ici. Le noyau de combat a son propre calcul de rang : l'appelant
   convertit en `ComboGrade` au moment de construire le `BattleResult`.
@@ -105,7 +105,7 @@ Fin de combat, récompense, sauvegarde :
 ```csharp
 var result = new BattleResult(won: match.Winner == 0, grade: ComboGrade.B,
     hpFraction: hero.Hp / hero.Stats.MaxHp, aiLevel: AiLevel.Normal, maxCombo: match.BestCombo);
-BattleReport report = profile.RecordBattle("arc1_dragonball_c2", result);
+BattleReport report = profile.RecordBattle("arc1_ambre_c2", result);
 
 // Écran de résultat
 // report.Xp.Base / RankBonus / HpBonus / AiAdjustment / FirstVictoryBonus / Total
@@ -137,7 +137,7 @@ foreach (SkillNode node in SkillTree.All)
 }
 label.text = $"Points : {profile.SkillPointsAvailable}";
 
-if (profile.TryUnlockSkill("ki_aura") == SkillUnlockStatus.Ok) repository.Save(profile);
+if (profile.TryUnlockSkill("souffle_aura") == SkillUnlockStatus.Ok) repository.Save(profile);
 // SkillTree.GetAvailable(profile) : arc atteint et prérequis remplis ; GetPurchasable : et abordables.
 ```
 
@@ -147,7 +147,7 @@ if (profile.TryUnlockSkill("ki_aura") == SkillUnlockStatus.Ok) repository.Save(p
 for (int slot = 0; slot < PlayerProfile.SlotCount; slot++)
     slotButton[slot].interactable = profile.IsSlotUnlocked(slot);     // T3 verrouillé avant l'arc 2
 
-EquipResult r = profile.EquipTechnique(slot: 1, "ki_teleport");
+EquipResult r = profile.EquipTechnique(slot: 1, "souffle_eclair");
 // Ok, InvalidSlot, SlotLocked, SkillNotUnlocked, NotATechnique.
 // Une technique déjà équipée ailleurs échange sa place avec l'occupant de l'emplacement visé.
 profile.UnequipTechnique(2);

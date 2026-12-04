@@ -35,24 +35,24 @@ namespace ShonenClash.Core.Story
                     Kevin(DialogueEmotion.Determination, "D'accord. Mon premier test : Sora."),
                 }),
 
-                // 2-4. Trois épreuves amicales : ki, ninjutsu, lame
+                // 2-4. Trois épreuves amicales : Souffle, Encre, Résonance
                 Battle("final_c1", "sora", "Sora", AiLevel.Normal, BattleArena,
                     new BattleRules(),
-                    "Sora teste ton ki : téléporte-toi dans son dos.",
-                    "Aura de ki quand il approche, puis riposte."),
+                    "Sora teste ton Souffle : surgis dans son dos.",
+                    "Aura de Souffle quand il approche, puis riposte."),
                 Battle("final_c2", "mio", "Mio", AiLevel.Normal, BattleArena,
                     new BattleRules { TimerSeconds = 100f },
-                    "Mio multiplie les clones : vise celui qui frappe.",
+                    "Mio multiplie les doubles : vise celle qui frappe.",
                     "Substitue-toi après son assaut, puis frappe."),
                 Battle("final_c3", "ren", "Ren", AiLevel.Normal, BattleArena,
                     new BattleRules(),
-                    "Ren teste ta lame : libère-la quand il recule.",
-                    "Garde parfaite sur sa vague, puis coupe."),
+                    "Ren teste ta lame : accorde-la quand il recule.",
+                    "Garde parfaite sur son écho, puis coupe."),
 
                 // 5. Les quatre énergies se mêlent au violet ; l'Ombre naît du doute
                 new DialogueNode("final_d2", new[]
                 {
-                    Narration("Ki, chakra, esprit et haki se mêlent au violet du Noyau."),
+                    Narration("Souffle, Encre, Résonance et Marée\nse mêlent au violet du Noyau."),
                     Line(StorySpeakers.Noyau, "Le Noyau", DialogueEmotion.Neutral, R, "Tu me reconnais enfin. Je suis toi."),
                     Narration("Une ombre se détache de Kevin et prend sa forme."),
                     Line(StorySpeakers.OmbreNoyau, "Ombre du Noyau", DialogueEmotion.Anger, R, "Tu doutes. Je suis ce doute, et je prends ta place."),

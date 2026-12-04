@@ -21,7 +21,7 @@ namespace ShonenClash.Core
         // --- Ids des compétences sans technique (les techniques sont dans HeroTechniques) ---
         public const string Dodge = "esquive";
         public const string EncreSubstitution = "encre_substitution";
-        public const string HakiGuard = "maree_garde";
+        public const string MareeGuard = "maree_garde";
         public const string FinalForm = "noyau_forme_finale";
 
         // --- esquive ---
@@ -32,11 +32,11 @@ namespace ShonenClash.Core
 
         // --- encre_substitution ---
         /// <summary>Réduction du coût de substitution (−40 %), multiplicative avec celle de l'esquive.</summary>
-        public const float NinjaSubstituteReduction = 0.40f;
+        public const float EncreSubstituteReduction = 0.40f;
         /// <summary>Plancher du coût de substitution réduit.</summary>
         public const float SubstituteCostFloor = 8f;
         /// <summary>Fenêtre de substitution élargie : l'appui est mémorisé 0,30 s (au lieu de 0,18 s).</summary>
-        public const float NinjaSubstituteBufferSeconds = 0.30f;
+        public const float EncreSubstituteBufferSeconds = 0.30f;
 
         // --- souffle_aura (buff) ---
         public const float AuraSeconds = 6f;
@@ -52,13 +52,13 @@ namespace ShonenClash.Core
         public const float ReleasedLightGuardPierce = 0.25f;
 
         // --- maree_garde ---
-        public const float HakiPerfectGuardWindow = 0.20f;
-        public const float HakiPushbackFactor = 1.5f;
-        public const float HakiStaggerBonus = 0.1f;
+        public const float MareePerfectGuardWindow = 0.20f;
+        public const float MareePushbackFactor = 1.5f;
+        public const float MareeStaggerBonus = 0.1f;
 
         // --- maree_courant ---
         /// <summary>Recul du coup lourd × 1,5 (projette plus loin).</summary>
-        public const float FruitHeavyKnockbackFactor = 1.5f;
+        public const float CourantHeavyKnockbackFactor = 1.5f;
 
         // --- noyau_forme_finale ---
         public const float FinalFormEnergyStart = 40f;
@@ -92,8 +92,8 @@ namespace ShonenClash.Core
 
             bool dodge = Has(unlockedSkills, Dodge);
             bool ninja = Has(unlockedSkills, EncreSubstitution);
-            bool haki = Has(unlockedSkills, HakiGuard);
-            bool fruit = Has(unlockedSkills, HeroTechniques.FruitAbility);
+            bool haki = Has(unlockedSkills, MareeGuard);
+            bool fruit = Has(unlockedSkills, HeroTechniques.GrandCourant);
             bool final = Has(unlockedSkills, FinalForm);
 
             // Stats de l'arbre (pv_plus_N, energie_plus_N, degats_plus_N).
@@ -107,29 +107,29 @@ namespace ShonenClash.Core
             {
                 float cost = b.SubstituteEnergyCost;
                 if (dodge) cost *= 1f - DodgeSubstituteReduction;
-                if (ninja) cost *= 1f - NinjaSubstituteReduction;
+                if (ninja) cost *= 1f - EncreSubstituteReduction;
                 s.SubstituteEnergyCost = Math.Max(Math.Min(b.SubstituteEnergyCost, SubstituteCostFloor), cost);
             }
             if (dodge) s.DashStaminaCost = b.DashStaminaCost * DodgeDashCostFactor;
             if (ninja)
             {
-                s.SubstituteBufferSeconds = Math.Max(b.SubstituteBufferSeconds, NinjaSubstituteBufferSeconds);
+                s.SubstituteBufferSeconds = Math.Max(b.SubstituteBufferSeconds, EncreSubstituteBufferSeconds);
                 s.SubstituteFromGuardBroken = true;
             }
 
             // Haki de garde.
             if (haki)
             {
-                s.PerfectGuardWindow = Math.Max(b.PerfectGuardWindow, HakiPerfectGuardWindow);
-                s.PerfectGuardPushback = b.PerfectGuardPushback * HakiPushbackFactor;
-                s.PerfectGuardStagger = b.PerfectGuardStagger + HakiStaggerBonus;
+                s.PerfectGuardWindow = Math.Max(b.PerfectGuardWindow, MareePerfectGuardWindow);
+                s.PerfectGuardPushback = b.PerfectGuardPushback * MareePushbackFactor;
+                s.PerfectGuardStagger = b.PerfectGuardStagger + MareeStaggerBonus;
             }
 
             // Capacité du fruit : le coup lourd projette plus loin (la ruée est la technique équipable).
             if (fruit)
             {
                 AttackStep heavy = b.HeavyAttack;
-                heavy.Knockback *= FruitHeavyKnockbackFactor;
+                heavy.Knockback *= CourantHeavyKnockbackFactor;
                 s.HeavyAttack = heavy;
             }
 

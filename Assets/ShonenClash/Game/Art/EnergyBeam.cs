@@ -3,7 +3,7 @@ using UnityEngine;
 namespace ShonenClash.Game.Art
 {
     /// <summary>
-    /// Rayon d'énergie visuel (Kaméhaméha, rayon de Tessa…) : un tube étiré le long de la direction de tir,
+    /// Rayon d'énergie visuel (Souffle ardent, trait d'encre…) : un tube étiré le long de la direction de tir,
     /// matériau ShonenClash/EnergyBeam, plus une sphère d'aura à la tête. À créer une fois par combattant puis réutiliser
     /// (Fire / Stop), sans allocation par frame.
     /// </summary>

@@ -160,7 +160,7 @@ namespace ShonenClash.Game.Story
 
         // ---------- Carte-titre de chapitre ----------
 
-        /// <summary>Plein écran de 2 s à l'entrée d'un chapitre (« ARC 2 — LA FORÊT NINJA »), toucher pour passer.</summary>
+        /// <summary>Plein écran de 2 s à l'entrée d'un chapitre (« ARC 2 — LE VAL DES LANTERNES »), toucher pour passer.</summary>
         public static GameObject ShowChapterTitle(RectTransform parent, Chapter chapter, Action onDone)
         {
             RectTransform root = StoryUi.Stretch(StoryUi.Rect(parent, "CarteTitre"));
@@ -169,7 +169,7 @@ namespace ShonenClash.Game.Story
             return root.gameObject;
         }
 
-        /// <summary>« ARC 2 — LA FORÊT NINJA » à partir de « Arc 2 : la forêt ninja ».</summary>
+        /// <summary>« ARC 2 — LE VAL DES LANTERNES » à partir de « Arc 2 : le Val des Lanternes ».</summary>
         public static string TitleCardText(Chapter chapter)
         {
             if (chapter == null) return "";
@@ -222,7 +222,7 @@ namespace ShonenClash.Game.Story
             r.fontStyle = FontStyle.Bold;
 
             Text credits = StoryUi.Text(root, "Credits",
-                "Un fan game de Kevin Yankam — Dragon Ball, Mio, Cloches et One Piece appartiennent à leurs auteurs.",
+                "Un jeu de Kevin Yankam — univers et personnages originaux.",
                 26, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0f, 200f), new Vector2(1800f, 40f));
             credits.color = StoryUi.TextDim;
 
