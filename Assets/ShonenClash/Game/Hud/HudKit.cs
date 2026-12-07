@@ -1,4 +1,5 @@
 using ShonenClash.Core.Ux;
+using ShonenClash.Game.Theme;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -170,10 +171,14 @@ namespace ShonenClash.Game.Ui
             return img;
         }
 
-        /// <summary>Barre à remplissage horizontal (fond sombre + remplissage). Renvoie l'image de remplissage.</summary>
+        /// <summary>
+        /// Barre à remplissage horizontal à l'encre de manga : cadre d'encre, piste de papier, remplissage coloré. Renvoie
+        /// l'image de remplissage.
+        /// </summary>
         public static Image Bar(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Color color, bool fillFromRight, float border = 3f)
         {
-            Image bg = Image(parent, name + "_Bg", new Color(0f, 0f, 0f, 0.62f), anchor, pos, size);
+            Image bg = Image(parent, name + "_Bg", MangaTheme.Ink, anchor, pos, size);
+            Image(bg.transform, name + "_Track", new Color(1f, 1f, 1f, 0.9f), new Vector2(0.5f, 0.5f), Vector2.zero, size - new Vector2(border * 2f, border * 2f));
             Image fill = Image(bg.transform, name, color, new Vector2(0.5f, 0.5f), Vector2.zero, size - new Vector2(border * 2f, border * 2f));
             fill.type = UnityEngine.UI.Image.Type.Filled;
             fill.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
@@ -198,26 +203,42 @@ namespace ShonenClash.Game.Ui
             t.raycastTarget = false;
             if (shadow)
             {
-                var sh = rt.gameObject.AddComponent<Shadow>();
-                sh.effectColor = new Color(0f, 0f, 0f, 0.85f);
-                sh.effectDistance = new Vector2(3f, -3f);
+                // Lettrage de manga sur l'image du combat : texte détouré (lisible sur n'importe quel décor) ; un texte d'encre
+                // est détouré de papier, sinon le contour se fondrait dans les lettres.
+                float w = Mathf.Clamp(size * 0.06f, 2f, 5f);
+                var o = rt.gameObject.AddComponent<Outline>();
+                o.effectColor = MangaTheme.RoleOf(t.color) == MangaRole.Ink ? MangaTheme.Paper : MangaTheme.Ink;
+                o.effectDistance = new Vector2(w, -w);
             }
             return t;
         }
 
-        /// <summary>Bouton uGUI (fond coloré + libellé) ; le clic joue le son d'interface.</summary>
+        /// <summary>
+        /// Bouton en case de manga (bord d'encre, ombre franche, face papier / rouge / jaune selon le rôle de
+        /// <paramref name="color"/>, libellé à l'encre en police de titre) ; le clic joue le son d'interface.
+        /// <paramref name="sprite"/> remplace la case (bouton pause rond par exemple).
+        /// </summary>
         public static Button Button(Transform parent, string name, string label, int fontSize, Vector2 anchor, Vector2 pos, Vector2 size, Color color,
             UnityEngine.Events.UnityAction onClick, Sprite sprite = null)
         {
-            Image img = Image(parent, name, color, anchor, pos, size, sprite);
+            MangaRole role = MangaTheme.RoleOf(color);
+            if (role == MangaRole.Ink || role == MangaRole.Tone) role = MangaRole.Paper;
+            Image img = Image(parent, name, MangaTheme.Fill(role), anchor, pos, size, sprite != null ? sprite : MangaTheme.Frame);
+            if (sprite == null)
+            {
+                img.type = UnityEngine.UI.Image.Type.Sliced;
+                img.pixelsPerUnitMultiplier = 1.25f;
+                MangaTheme.HardShadow(img.rectTransform, new Vector2(8f, -8f));
+            }
             img.raycastTarget = true;
             var b = img.gameObject.AddComponent<Button>();
             var colors = b.colors;
-            colors.pressedColor = new Color(0.75f, 0.75f, 0.75f, 1f);
+            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
             b.colors = colors;
             b.onClick.AddListener(() => Audio.AudioDirector.Sfx(Audio.SfxId.UiTap, 0.8f, 0f));
             if (onClick != null) b.onClick.AddListener(onClick);
-            Text(img.transform, "Label", label, fontSize, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, size, null, true);
+            Text t = Text(img.transform, "Label", label, fontSize, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, size, MangaTheme.TextOn(role), false);
+            Display(t, FontStyle.Bold);
             return b;
         }
 

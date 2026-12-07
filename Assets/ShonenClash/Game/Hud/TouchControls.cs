@@ -2,6 +2,7 @@ using ShonenClash.Core;
 using ShonenClash.Core.Ux;
 using ShonenClash.Game.Audio;
 using ShonenClash.Game.Combat;
+using ShonenClash.Game.Theme;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.OnScreen;
@@ -24,13 +25,17 @@ namespace ShonenClash.Game.Ui
     /// </summary>
     public sealed class TouchControls : MonoBehaviour
     {
-        static readonly Color AtkColor = new Color(0.95f, 0.3f, 0.2f, 0.78f);
-        static readonly Color DashColor = new Color(0.25f, 0.6f, 1f, 0.75f);
-        static readonly Color GuardColor = new Color(0.3f, 0.9f, 0.9f, 0.75f);
-        static readonly Color Disabled = new Color(0.35f, 0.35f, 0.4f, 0.45f);
-        static readonly Color UltiIdle = new Color(0.25f, 0.22f, 0.15f, 0.7f);
-        static readonly Color UltiReady = new Color(1f, 0.82f, 0.2f, 0.95f);
-        static readonly Color RimPressed = new Color(1f, 1f, 1f, 0.95f);
+        // Bulles d'onomatopée de la planche manga : papier et encre, rouge pour l'attaque et l'ultime prêt, jaune à l'appui.
+        static readonly Color AtkColor = new Color(MangaTheme.Red.r, MangaTheme.Red.g, MangaTheme.Red.b, 0.94f);
+        static readonly Color DashColor = new Color(1f, 1f, 1f, 0.9f);
+        static readonly Color GuardColor = new Color(1f, 1f, 1f, 0.9f);
+        static readonly Color Disabled = new Color(MangaTheme.ToneMid.r, MangaTheme.ToneMid.g, MangaTheme.ToneMid.b, 0.72f);
+        static readonly Color UltiIdle = new Color(1f, 1f, 1f, 0.82f);
+        static readonly Color UltiReady = MangaTheme.Red;
+        static readonly Color RimPressed = MangaTheme.Yellow;
+        static readonly Color RimRest = new Color(MangaTheme.Yellow.r, MangaTheme.Yellow.g, MangaTheme.Yellow.b, 0f);
+        static readonly Color IconOn = MangaTheme.Ink;
+        static readonly Color IconOff = new Color(MangaTheme.Ink.r, MangaTheme.Ink.g, MangaTheme.Ink.b, 0.45f);
 
         /// <summary>État de toucher d'un bouton : appui en cours, échelle affichée, secousse de refus.</summary>
         sealed class Pad
@@ -116,10 +121,11 @@ namespace ShonenClash.Game.Ui
             hit.raycastTarget = true;
 
             Vector2 rest = new Vector2(TouchLayout.StickRestX(250f, _left), 230f) * s;
-            Image baseImg = HudKit.Image(zone, "StickBase", new Color(1f, 1f, 1f, 0.22f), new Vector2(TouchLayout.StickAnchorX(_left), 0f), rest, new Vector2(260f, 260f) * s, HudKit.Ring, new Vector2(0.5f, 0.5f));
-            Image fill = HudKit.Image(baseImg.transform, "StickFill", new Color(1f, 1f, 1f, 0.08f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(250f, 250f) * s, HudKit.Circle);
-            Image knob = HudKit.Image(baseImg.transform, "StickKnob", new Color(1f, 1f, 1f, 0.6f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120f, 120f) * s, HudKit.Circle);
-            _ = fill;
+            Image baseImg = HudKit.Image(zone, "StickBase", new Color(MangaTheme.Ink.r, MangaTheme.Ink.g, MangaTheme.Ink.b, 0.55f), new Vector2(TouchLayout.StickAnchorX(_left), 0f), rest, new Vector2(260f, 260f) * s, HudKit.Ring, new Vector2(0.5f, 0.5f));
+            Image fill = HudKit.Image(baseImg.transform, "StickFill", new Color(1f, 1f, 1f, 0.16f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(250f, 250f) * s, HudKit.Circle);
+            MangaTheme.ToneFill(fill.transform, "Tone", new Color(MangaTheme.Ink.r, MangaTheme.Ink.g, MangaTheme.Ink.b, 0.35f), 16f, new Vector2(250f, 250f) * s);
+            Image knob = HudKit.Image(baseImg.transform, "StickKnob", new Color(1f, 1f, 1f, 0.92f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120f, 120f) * s, HudKit.Circle);
+            HudKit.Image(knob.transform, "Ink", MangaTheme.Ink, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120f, 120f) * s, HudKit.Ring);
             var stick = zone.gameObject.AddComponent<FloatingStick>();
             stick.Zone = zone;
             stick.Base = (RectTransform)baseImg.transform;
@@ -139,7 +145,7 @@ namespace ShonenClash.Game.Ui
             _tech[2] = MakeTech(root, 2, PlayerIntentSource.Technique3Path, At(-110f, 300f, s), 140f * s);
 
             float ulti = 150f * s;
-            _ultiBg = HudKit.Image(root, "ULTI", UltiIdle, br, At(-110f, 110f, s), new Vector2(ulti, ulti), HudKit.Circle, new Vector2(0.5f, 0.5f));
+            _ultiBg = HudKit.Image(root, "ULTI", UltiIdle, br, At(-110f, 110f, s), new Vector2(ulti, ulti) * 1.12f, MangaTheme.Burst, new Vector2(0.5f, 0.5f));
             _ultiBg.raycastTarget = true;
             _ultiFill = HudKit.Image(_ultiBg.transform, "Gauge", UltiReady, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(ulti, ulti), HudKit.Ring);
             _ultiFill.type = Image.Type.Filled;
@@ -147,7 +153,7 @@ namespace ShonenClash.Game.Ui
             _ultiFill.fillOrigin = (int)Image.Origin360.Top;
             _ultiFill.fillClockwise = true;
             _ultiFill.fillAmount = 0f;
-            _ultiIcon = HudKit.Image(_ultiBg.transform, "Icon", new Color(1f, 1f, 1f, 0.55f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(ulti, ulti) * 0.58f, HudKit.Icon(ActionIcon.Star));
+            _ultiIcon = HudKit.Image(_ultiBg.transform, "Icon", IconOff, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(ulti, ulti) * 0.5f, HudKit.Icon(ActionIcon.Star));
             _ultiGlow = MakeGlow(_ultiBg.transform, ulti);
             var ub = _ultiBg.gameObject.AddComponent<OnScreenButton>();
             ub.controlPath = PlayerIntentSource.UltimatePath;
@@ -173,10 +179,11 @@ namespace ShonenClash.Game.Ui
 
         Image MakeButton(RectTransform root, string name, ActionIcon icon, string path, Vector2 center, float size, Color color)
         {
-            Image img = HudKit.Image(root, name, color, Corner, center, new Vector2(size, size), HudKit.Circle, new Vector2(0.5f, 0.5f));
+            // Bulle d'onomatopée un peu plus grande que l'ancienne pastille : les pointes débordent, la zone tactile reste la même.
+            Image img = HudKit.Image(root, name, color, Corner, center, new Vector2(size, size) * 1.12f, MangaTheme.Burst, new Vector2(0.5f, 0.5f));
             img.raycastTarget = true;
-            Image rim = HudKit.Image(img.transform, "Rim", new Color(1f, 1f, 1f, 0.35f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), HudKit.Ring);
-            HudKit.Image(img.transform, "Icon", new Color(1f, 1f, 1f, 0.96f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size) * 0.56f, HudKit.Icon(icon));
+            Image rim = HudKit.Image(img.transform, "Rim", RimRest, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size) * 1.12f, MangaTheme.Burst);
+            HudKit.Image(img.transform, "Icon", IconOn, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size) * 0.5f, HudKit.Icon(icon));
             var b = img.gameObject.AddComponent<OnScreenButton>();
             b.controlPath = path;
             AddPad(img, rim);
@@ -186,13 +193,14 @@ namespace ShonenClash.Game.Ui
         TechButton MakeTech(RectTransform root, int slot, string path, Vector2 center, float size)
         {
             var t = new TechButton();
-            t.Image = HudKit.Image(root, "T" + (slot + 1), Disabled, Corner, center, new Vector2(size, size), HudKit.Circle, new Vector2(0.5f, 0.5f));
+            t.Image = HudKit.Image(root, "T" + (slot + 1), Disabled, Corner, center, new Vector2(size, size) * 1.12f, MangaTheme.Burst, new Vector2(0.5f, 0.5f));
             t.Image.raycastTarget = true;
-            Image rim = HudKit.Image(t.Image.transform, "Rim", new Color(1f, 1f, 1f, 0.3f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), HudKit.Ring);
+            Image rim = HudKit.Image(t.Image.transform, "Rim", RimRest, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size) * 1.12f, MangaTheme.Burst);
             float k = size / 140f;
-            t.Icon = HudKit.Image(t.Image.transform, "Icon", Color.white, new Vector2(0.5f, 0.5f), new Vector2(0f, 14f * k), new Vector2(70f, 70f) * k, HudKit.Icon(ActionIcon.Projectile));
+            t.Icon = HudKit.Image(t.Image.transform, "Icon", IconOn, new Vector2(0.5f, 0.5f), new Vector2(0f, 12f * k), new Vector2(62f, 62f) * k, HudKit.Icon(ActionIcon.Projectile));
             t.Icon.enabled = false;        // affiché quand une technique est liée (RefreshTech)
-            t.Cost = HudKit.Text(t.Image.transform, "Cost", "", Mathf.RoundToInt(26 * k), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f * k), new Vector2(size, 30f * k), new Color(1f, 1f, 1f, 0.9f), true);
+            t.Cost = HudKit.Text(t.Image.transform, "Cost", "", Mathf.RoundToInt(26 * k), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -34f * k), new Vector2(size, 30f * k), MangaTheme.Ink, false);
+            t.Cost.fontStyle = FontStyle.Bold;
             var b = t.Image.gameObject.AddComponent<OnScreenButton>();
             b.controlPath = path;
             t.Glow = MakeGlow(t.Image.transform, size);
@@ -204,7 +212,7 @@ namespace ShonenClash.Game.Ui
         /// <summary>Halo blanc (anneau) autour d'un bouton, invisible au repos : son alpha s'anime sans reconstruire le canvas.</summary>
         static Image MakeGlow(Transform button, float size)
         {
-            Image g = HudKit.Image(button, "Glow", Color.white, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size) * 1.14f, HudKit.Ring);
+            Image g = HudKit.Image(button, "Glow", MangaTheme.Yellow, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size) * 1.14f, HudKit.Ring);
             g.canvasRenderer.SetAlpha(0f);
             return g;
         }
@@ -313,7 +321,7 @@ namespace ShonenClash.Game.Ui
                 t.Shown = def;
                 t.Affordable = -1;
                 t.Icon.enabled = def != null;
-                if (def == null) t.Cost.text = "—";
+                if (def == null) t.Cost.text = "-";
                 else
                 {
                     t.Icon.sprite = HudKit.Icon(IconShapes.ForTechnique(def.Kind));
@@ -327,11 +335,10 @@ namespace ShonenClash.Game.Ui
             // Devient disponible (et non au premier affichage) : pulsation.
             if (affordable == 1 && t.Affordable == 0 && FeelSettings.Active) t.Pulse = FeelSettings.ButtonPulseSeconds;
             t.Affordable = affordable;
-            // L'onde de la forme libérée prend le bleu spirituel de la lame.
-            Color tint = def != null && def.Id == HeroTechniques.ReleasedBlade && _fighter.IsReleased
-                ? Visual.CharacterLook.HeroForms.SpiritBlue : _energy;
-            t.Image.color = affordable == 1 ? new Color(tint.r, tint.g, tint.b, 0.8f) : Disabled;
-            t.Icon.color = affordable == 1 ? Color.white : new Color(1f, 1f, 1f, 0.4f);
+            // Planche manga : technique disponible = bulle de papier, sinon trame grise ; l'onde de la forme libérée en jaune.
+            bool released = def != null && def.Id == HeroTechniques.ReleasedBlade && _fighter.IsReleased;
+            t.Image.color = affordable == 1 ? (released ? MangaTheme.Yellow : new Color(1f, 1f, 1f, 0.92f)) : Disabled;
+            t.Icon.color = affordable == 1 ? IconOn : IconOff;
         }
 
         void RefreshUlti()
@@ -348,7 +355,7 @@ namespace ShonenClash.Game.Ui
                 if (ready == 1 && _ultiReady == 0 && FeelSettings.Active) _ultiPulse = FeelSettings.UltiPulseSeconds;
                 _ultiReady = ready;
                 _ultiBg.color = ready == 1 ? UltiReady : UltiIdle;
-                _ultiIcon.color = ready == 1 ? Color.white : new Color(1f, 1f, 1f, 0.55f);
+                _ultiIcon.color = ready == 1 ? IconOn : IconOff;
             }
             if (ready == 1)
             {

@@ -1,20 +1,24 @@
 using ShonenClash.Game.Flow;
+using ShonenClash.Game.Theme;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace ShonenClash.Game.Net
 {
-    /// <summary>Petits constructeurs uGUI (même style que le HUD : police intégrée, ombre portée, aplats).</summary>
+    /// <summary>
+    /// Petits constructeurs uGUI du duel local, en « page noire » de manga comme le mode histoire : fond d'encre, accents
+    /// rouge et jaune, boutons en cases à bord d'encre avec libellé lisible (<see cref="MangaPalette"/>).
+    /// </summary>
     internal static class NetUi
     {
-        public static readonly Color Panel = new Color(0.05f, 0.05f, 0.09f, 0.88f);
-        public static readonly Color Card = new Color(1f, 1f, 1f, 0.08f);
-        public static readonly Color Accent = new Color(0.95f, 0.35f, 0.15f, 0.95f);
-        public static readonly Color Blue = new Color(0.2f, 0.5f, 0.95f, 0.95f);
-        public static readonly Color Green = new Color(0.2f, 0.75f, 0.35f, 0.95f);
-        public static readonly Color Neutral = new Color(0.25f, 0.25f, 0.3f, 0.95f);
-        public static readonly Color Muted = new Color(1f, 1f, 1f, 0.65f);
+        public static readonly Color Panel = new Color(MangaTheme.Ink.r, MangaTheme.Ink.g, MangaTheme.Ink.b, 0.97f);
+        public static readonly Color Card = MangaTheme.Paper;
+        public static readonly Color Accent = MangaTheme.Red;
+        public static readonly Color Blue = MangaTheme.Paper;
+        public static readonly Color Green = MangaTheme.Yellow;
+        public static readonly Color Neutral = MangaTheme.Paper;
+        public static readonly Color Muted = MangaTheme.PaperSoft;
 
         static Sprite _white;
         public static Sprite White => _white != null ? _white : _white = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 100f);
@@ -79,8 +83,15 @@ namespace ShonenClash.Game.Net
             cb.disabledColor = new Color(0.45f, 0.45f, 0.45f, 0.5f);
             b.colors = cb;
             if (onClick != null) b.onClick.AddListener(onClick);
+            // Case de manga : face selon le rôle de la couleur (papier, rouge, jaune), bord d'encre, libellé lisible.
+            MangaRole role = MangaTheme.RoleOf(color);
+            if (role == MangaRole.Ink || role == MangaRole.Tone) role = MangaRole.Paper;
+            img.sprite = MangaTheme.Frame; img.type = UnityEngine.UI.Image.Type.Sliced; img.pixelsPerUnitMultiplier = 1.25f;
+            img.color = MangaTheme.Fill(role);
             Text t = Text(img.transform, "Label", label, fontSize, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, size - new Vector2(16f, 8f));
             t.fontStyle = FontStyle.Bold;
+            t.color = MangaTheme.TextOn(role);
+            Object.Destroy(t.GetComponent<Shadow>());
             return b;
         }
 

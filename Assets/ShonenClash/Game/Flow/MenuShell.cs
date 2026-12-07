@@ -35,14 +35,14 @@ namespace ShonenClash.Game.Flow
         public static void Back() { BackHandler?.Invoke(); }
 
         /// <summary>Police d'affichage (titres, bandeaux, chrono) : chemin sous un dossier Resources, sans extension.</summary>
-        public const string DisplayFontResource = "Fonts/Bangers-Regular";
+        public const string DisplayFontResource = "Fonts/ReggaeOne-Regular";
 
         static Font _display;
         static bool _displayTried;
 
         /// <summary>
-        /// Police d'affichage à gros traits pour les titres, les bandeaux et les chiffres du chrono (Bangers, licence OFL,
-        /// voir docs/tech/assets.md). Si la ressource manque, renvoie <see cref="DefaultFont"/> : le texte s'affiche toujours.
+        /// Police d'affichage à gros traits pour les titres, les bandeaux et les chiffres du chrono (Reggae One, licence OFL,
+        /// sous-ensemble latin, voir docs/tech/assets.md et la planche « manga » de Game/Theme). Si la ressource manque, renvoie <see cref="DefaultFont"/> : le texte s'affiche toujours.
         /// </summary>
         public static Font DisplayFont
         {

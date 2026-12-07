@@ -8,6 +8,15 @@ du tutoriel dans `Game/Story/StoryAutotest.cs`) : commencer par la section 0.
 Rappel des commandes : `tools/csc-check.sh` (Core + Game + Editor en 2 s), `dotnet test tests/ShonenClash.Tests`, Setup
 puis autotests Mac (voir `docs/tech/etat-projet.md`, « Commandes »).
 
+## Identité « planche de manga » (4 décembre 2026, v0.3.0)
+
+Faite et vérifiée sur Mac (build macOS, galerie `-shonen-ui-gallery`, autotests). À voir sur téléphone :
+
+- [ ] A17 : écran titre (portrait encré de Kevin, traits de concentration qui frémissent), fluidité du menu (60 fps attendus,
+      le portrait est calculé une fois au lancement).
+- [ ] Boutons de combat en bulles d'onomatopée : zone tactile inchangée, vérifier au pouce qu'aucun appui ne se perd.
+- [ ] Lisibilité en plein soleil du HUD (bandeaux d'encre, chrono sur case papier).
+
 ## 0. Vérifier d'abord ce qui a été codé sans Unity
 
 - [ ] `git checkout claude/idees-50` puis `tools/csc-check.sh` : Core, Game et Editor compilent (nouveaux fichiers Core,

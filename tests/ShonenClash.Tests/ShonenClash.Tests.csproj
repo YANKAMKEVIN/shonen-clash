@@ -21,6 +21,12 @@
     <Compile Include="../../Assets/ShonenClash/Game/Audio/MusicSynth.cs" Link="Audio/MusicSynth.cs" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Identité « planche de manga » : palette et vocabulaire, fichiers purs (sans UnityEngine) de Game/Theme, pour MangaThemeTests. -->
+    <Compile Include="../../Assets/ShonenClash/Game/Theme/MangaPalette.cs" Link="Theme/MangaPalette.cs" />
+    <Compile Include="../../Assets/ShonenClash/Game/Theme/MangaVocabulary.cs" Link="Theme/MangaVocabulary.cs" />
+    <Compile Include="../../Assets/ShonenClash/Game/Theme/MangaInker.cs" Link="Theme/MangaInker.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Table des modèles de personnages (C# pur dans l'assembly Editor), pour CharacterModelsTests. -->
     <Compile Include="../../Assets/ShonenClash/Editor/CharacterModels.cs" Link="Editor/CharacterModels.cs" />
   </ItemGroup>

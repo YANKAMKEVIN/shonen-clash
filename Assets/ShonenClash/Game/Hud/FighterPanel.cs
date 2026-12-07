@@ -1,6 +1,7 @@
 using ShonenClash.Core;
 using ShonenClash.Core.Ux;
 using ShonenClash.Game.Combat;
+using ShonenClash.Game.Theme;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -19,13 +20,13 @@ namespace ShonenClash.Game.Ui
     /// </summary>
     public sealed class FighterPanel
     {
-        static readonly Color EnergyColor = new Color(0.35f, 0.85f, 1f);
-        static readonly Color UltiOff = new Color(0.55f, 0.45f, 0.2f);
-        static readonly Color UltiOn = new Color(1f, 0.82f, 0.2f);
-        static readonly Color PipOff = new Color(0f, 0f, 0f, 0.55f);
-        static readonly Color PipOn = new Color(1f, 0.8f, 0.2f);
-        static readonly Color RimNormal = new Color(0f, 0f, 0f, 0.6f);
-        static readonly Color HpCritical = new Color(1f, 0.16f, 0.12f);
+        // Planche manga : encre et papier, une seule couleur par combattant (rouge à gauche, jaune à droite, voir MangaPalette).
+        static readonly Color EnergyColor = MangaTheme.Ink;
+        static readonly Color UltiOff = MangaTheme.ToneMid;
+        static readonly Color UltiOn = MangaTheme.Yellow;
+        static readonly Color PipOff = new Color(1f, 1f, 1f, 0.9f);
+        static readonly Color RimNormal = new Color(0f, 0f, 0f, 0f);
+        static readonly Color HpCritical = MangaTheme.Red;
 
         /// <summary>Indicateur d'une forme temporaire : pastille près du nom (lettre + anneau) et barre sous le portrait.</summary>
         sealed class FormIndicator
@@ -62,6 +63,7 @@ namespace ShonenClash.Game.Ui
         float _guardAlpha = -1f;
         bool _critical;
         Color _hpColor = Color.white;
+        Color _pipOn = MangaTheme.Yellow;
 
         // Formes du héros : forme libérée (index 0, « É »), buff d'aura (index 1, « A »), liseré de forme finale.
         readonly FormIndicator[] _forms = new FormIndicator[2];
@@ -130,27 +132,36 @@ namespace ShonenClash.Game.Ui
             Vector2 anchor = _right ? new Vector2(1f, 1f) : new Vector2(0f, 1f);
             float sx = _right ? -1f : 1f;
             Root = HudKit.Rect(parent, _right ? "PanelB" : "PanelA", anchor, Vector2.zero, new Vector2(900f, 200f));
-            Color ui = _fighter != null ? _fighter.UiColor : Color.white;
+            Color ui = MangaTheme.FighterColor(_fighter != null ? _fighter.Slot : (_right ? 1 : 0));
+            _pipOn = ui;
             string name = _fighter != null ? _fighter.DisplayName : "?";
 
-            // Portrait : pastille de couleur + initiale.
-            Image portrait = HudKit.Image(Root, "Portrait", ui, anchor, new Vector2(30f * sx, -26f), new Vector2(92f, 92f), HudKit.Circle);
-            _portraitRim = HudKit.Image(portrait.transform, "Rim", RimNormal, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(92f, 92f), HudKit.Ring);
+            // Portrait : case de manga à la couleur du combattant, initiale lettrée, légère inclinaison.
+            Image portrait = HudKit.Image(Root, "Portrait", ui, anchor, new Vector2(30f * sx, -26f), new Vector2(92f, 92f), MangaTheme.Frame);
+            portrait.type = Image.Type.Sliced; portrait.pixelsPerUnitMultiplier = 1.6f;
+            MangaTheme.Tilt(portrait.rectTransform, _right ? 3f : -3f);
+            MangaTheme.HardShadow(portrait.rectTransform, new Vector2(6f * sx, -6f));
+            _portraitRim = HudKit.Image(portrait.transform, "Rim", RimNormal, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(108f, 108f), HudKit.Ring);
             string initial = string.IsNullOrEmpty(name) ? "?" : char.ToUpperInvariant(name[0]).ToString();
-            HudKit.Text(portrait.transform, "Initial", initial, 52, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(92f, 92f), null, true);
+            Text init = HudKit.Text(portrait.transform, "Initial", initial, 60, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(92f, 92f), MangaTheme.Ink, false);
+            HudKit.Display(init, FontStyle.Bold);
 
             float x0 = 138f * sx;
             // PV : traînée claire derrière le remplissage.
             _hp = HudKit.Bar(Root, "HP", anchor, new Vector2(x0, -30f), new Vector2(680f, 36f), ui, !_right);
             _hpColor = ui;
-            _hpTrail = HudKit.Image(_hp.transform.parent, "HP_Trail", new Color(1f, 0.95f, 0.85f, 0.85f), new Vector2(0.5f, 0.5f), Vector2.zero, ((RectTransform)_hp.transform).sizeDelta);
+            _hpTrail = HudKit.Image(_hp.transform.parent, "HP_Trail", MangaTheme.ToneMid, new Vector2(0.5f, 0.5f), Vector2.zero, ((RectTransform)_hp.transform).sizeDelta);
             _hpTrail.type = Image.Type.Filled;
             _hpTrail.fillMethod = Image.FillMethod.Horizontal;
             _hpTrail.fillOrigin = _hp.fillOrigin;
-            _hpTrail.transform.SetSiblingIndex(0);
+            _hpTrail.transform.SetSiblingIndex(1);   // au-dessus de la piste de papier, sous le remplissage
+            // Trame sur la barre de PV : la couleur du combattant devient une couleur imprimée.
+            RawImage hpTone = MangaTheme.ToneFill(_hp.transform, "Tone", new Color(MangaTheme.Ink.r, MangaTheme.Ink.g, MangaTheme.Ink.b, 0.22f), 10f, ((RectTransform)_hp.transform).sizeDelta);
+            hpTone.rectTransform.anchorMax = new Vector2(1f, 0.45f);
 
             TextAnchor align = _right ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
-            Text nameText = HudKit.Text(Root, "Name", name, 30, align, anchor, new Vector2(x0, -72f), new Vector2(420f, 36f), null, true);
+            Text nameText = HudKit.Text(Root, "Name", name.ToUpperInvariant(), 30, align, anchor, new Vector2(x0, -72f), new Vector2(420f, 36f), null, true);
+            HudKit.Display(nameText, FontStyle.Bold);
             _nameWidth = Mathf.Clamp(nameText.preferredWidth, 40f, 380f);
 
             // Manches gagnées : pastilles au bout de la barre.
@@ -158,12 +169,12 @@ namespace ShonenClash.Game.Ui
             for (int i = 0; i < roundsToWin; i++)
             {
                 float px = (138f + 680f - 14f - i * 34f) * sx;
-                _pips[i] = HudKit.Image(Root, "Pip" + i, PipOff, anchor, new Vector2(px, -76f), new Vector2(26f, 26f), HudKit.Circle, new Vector2(0.5f, 1f));
+                _pips[i] = HudKit.Image(Root, "Pip" + i, PipOff, anchor, new Vector2(px, -72f), new Vector2(38f, 38f), MangaTheme.Burst, new Vector2(0.5f, 1f));
             }
 
             _energy = HudKit.Bar(Root, "Energy", anchor, new Vector2(x0, -114f), new Vector2(420f, 16f), EnergyColor, !_right, 2f);
-            _guardBg = HudKit.Image(Root, "Guard_Bg", new Color(0f, 0f, 0f, 0.5f), anchor, new Vector2((138f + 440f) * sx, -118f), new Vector2(150f, 8f));
-            _guard = HudKit.Image(_guardBg.transform, "Guard", new Color(0.75f, 0.9f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(146f, 4f));
+            _guardBg = HudKit.Image(Root, "Guard_Bg", new Color(MangaTheme.Ink.r, MangaTheme.Ink.g, MangaTheme.Ink.b, 0.7f), anchor, new Vector2((138f + 440f) * sx, -118f), new Vector2(150f, 8f));
+            _guard = HudKit.Image(_guardBg.transform, "Guard", MangaTheme.Paper, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(146f, 4f));
             _guard.type = Image.Type.Filled;
             _guard.fillMethod = Image.FillMethod.Horizontal;
             _guard.fillOrigin = _right ? (int)Image.OriginHorizontal.Right : (int)Image.OriginHorizontal.Left;
@@ -175,16 +186,16 @@ namespace ShonenClash.Game.Ui
                 _ulti[i] = HudKit.Bar(Root, "Ulti" + i, anchor, new Vector2(ux, -140f), new Vector2(120f, 14f), UltiOff, !_right, 2f);
                 _ulti[i].fillAmount = 0f;
             }
-            HudKit.Text(Root, "UltiLabel", "ULTIME", 20, align, anchor, new Vector2((138f + 3 * 128f + 6f) * sx, -136f), new Vector2(120f, 22f), new Color(1f, 0.9f, 0.6f, 0.8f), true);
+            HudKit.Text(Root, "UltiLabel", "ULTIME", 20, align, anchor, new Vector2((138f + 3 * 128f + 6f) * sx, -136f), new Vector2(120f, 22f), MangaTheme.Paper, true);
 
             // Formes du héros (cachées tant qu'elles sont inactives).
-            _forms[0] = BuildForm(anchor, sx, "Released", "É", Visual.CharacterLook.HeroForms.SpiritBlue);
-            _forms[1] = BuildForm(anchor, sx, "Aura", "A", Visual.CharacterLook.HeroForms.AuraGold);
+            _forms[0] = BuildForm(anchor, sx, "Released", "É", MangaTheme.Paper);
+            _forms[1] = BuildForm(anchor, sx, "Aura", "A", MangaTheme.Yellow);
 
             // Combo : sur le côté, à mi-hauteur.
             Vector2 side = _right ? new Vector2(1f, 0.5f) : new Vector2(0f, 0.5f);
             _comboCount = HudKit.Text(parent, _right ? "ComboB" : "ComboA", "", 64, _right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft,
-                side, new Vector2(60f * sx, 190f), new Vector2(520f, 80f), new Color(1f, 0.95f, 0.8f), true);
+                side, new Vector2(60f * sx, 190f), new Vector2(520f, 80f), MangaTheme.Paper, true);
             _comboRank = HudKit.Text(parent, _right ? "RankB" : "RankA", "", 96, _right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft,
                 side, new Vector2(60f * sx, 100f), new Vector2(200f, 110f), UltiOn, true);
             HudKit.Display(_comboCount, FontStyle.Bold);
@@ -304,7 +315,7 @@ namespace ShonenClash.Game.Ui
             if (critical != _critical)
             {
                 _critical = critical;
-                _hp.color = critical ? HpCritical : _hpColor;
+                _hp.color = critical ? (_hpColor == HpCritical ? MangaTheme.Yellow : HpCritical) : _hpColor;
                 _hp.canvasRenderer.SetColor(Color.white);
             }
             if (critical && FeelSettings.MotionAllowed)
@@ -348,7 +359,7 @@ namespace ShonenClash.Game.Ui
             if (wins != _wins)
             {
                 _wins = wins;
-                for (int i = 0; i < _pips.Length; i++) _pips[i].color = i < wins ? PipOn : PipOff;
+                for (int i = 0; i < _pips.Length; i++) _pips[i].color = i < wins ? _pipOn : PipOff;
             }
 
             // Combo en cours (compteur de l'attaquant), sinon résultat affiché un moment puis fondu.

@@ -103,7 +103,7 @@ namespace ShonenClash.Game.Net
             bg.sprite = NetUi.White;
             bg.color = NetUi.Panel;
 
-            NetUi.Text(root, "Title", "PVP LOCAL — WI-FI", 64, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(1400f, 90f))
+            NetUi.Text(root, "Title", "DUEL LOCAL · WI-FI", 64, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(1400f, 90f))
                 .fontStyle = FontStyle.Bold;
 
             BuildHome(NewView(root, View.Home));
@@ -453,7 +453,7 @@ namespace ShonenClash.Game.Net
                 row.gameObject.SetActive(true);
                 row.interactable = h.CanJoin && !_connecting;
                 string suffix = !h.IsCompatible ? "  (version différente)" : !h.IsOpen ? "  (complet)" : string.Empty;
-                NetUi.LabelOf(row).text = "  " + h.RoomName + "   —   " + h.Address.IpString + suffix;
+                NetUi.LabelOf(row).text = "  " + h.RoomName + "   ·   " + h.Address.IpString + suffix;
             }
             if (_runner.DiscoveryUnavailable) _searchStatus.text = _runner.LastError;
             else if (count == 0) _searchStatus.text = "Recherche des salons…\nAucun salon ? Saisissez l'IP de l'hôte à droite.";
@@ -502,8 +502,8 @@ namespace ShonenClash.Game.Net
             if (key == _lobbyKey) return;
             _lobbyKey = key;
 
-            _lobbyYou.text = "Vous : " + s.LocalPlayerName + "  —  " + CharacterName(s.LocalCharacter);
-            _lobbyThem.text = "Adversaire : " + (s.RemotePlayerName ?? "…") + "  —  " + CharacterName(s.RemoteCharacter);
+            _lobbyYou.text = "Vous : " + s.LocalPlayerName + "  ·  " + CharacterName(s.LocalCharacter);
+            _lobbyThem.text = "Adversaire : " + (s.RemotePlayerName ?? "…") + "  ·  " + CharacterName(s.RemoteCharacter);
             _lobbyPing.text = rtt >= 0f ? "Ping " + Mathf.RoundToInt(rtt) + " ms" : string.Empty;
 
             IReadOnlyList<CharacterData> roster = Roster.Playable;

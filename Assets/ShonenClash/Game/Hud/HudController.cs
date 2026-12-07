@@ -3,6 +3,7 @@ using ShonenClash.Core.Ux;
 using ShonenClash.Game.Audio;
 using ShonenClash.Game.Combat;
 using ShonenClash.Game.Flow;
+using ShonenClash.Game.Theme;
 using ShonenClash.Game.Ui;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -208,29 +209,39 @@ namespace ShonenClash.Game
                 _panelA = new FighterPanel(_top, _match.P1, _mirrored, roundsToWin);
                 _panelB = new FighterPanel(_top, _match.P2, !_mirrored, roundsToWin);
             }
-            _timer = HudKit.Text(_top, "Timer", "90", 72, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(300f, 90f), null, true);
+            // Chrono dans une case de papier à bord d'encre, légèrement penchée, comme une case de manga.
+            Image timerCase = HudKit.Image(_top, "TimerCase", MangaTheme.Paper, new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(176f, 104f), MangaTheme.Frame, new Vector2(0.5f, 1f));
+            timerCase.type = Image.Type.Sliced; timerCase.pixelsPerUnitMultiplier = 1.1f;
+            MangaTheme.Tilt(timerCase.rectTransform, -2f);
+            MangaTheme.HardShadow(timerCase.rectTransform, new Vector2(7f, -7f));
+            _timer = HudKit.Text(_top, "Timer", "90", 72, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(300f, 90f), MangaTheme.Ink, false);
             HudKit.Display(_timer, FontStyle.Bold);
             // Compteur de fps à droite du bouton pause (le bouton occupe désormais toute la place sous le chrono).
             _fps = HudKit.Text(_top, "Fps", "", 22, TextAnchor.UpperLeft, new Vector2(0.5f, 1f), new Vector2(142f, -152f), new Vector2(160f, 28f), new Color(1f, 1f, 1f, 0.55f));
             // Bouton pause : 96 px (taille tactile minimale du menu, UiKit.MinTouch), deux barres dessinées.
-            _pauseButton = HudKit.Button(_top, "Pause", string.Empty, 34, new Vector2(0.5f, 1f), new Vector2(0f, -112f), new Vector2(96f, 96f),
-                new Color(0f, 0f, 0f, 0.4f), OnPausePressed, HudKit.Circle);
+            _pauseButton = HudKit.Button(_top, "Pause", string.Empty, 34, new Vector2(0.5f, 1f), new Vector2(0f, -124f), new Vector2(96f, 96f),
+                MangaTheme.Paper, OnPausePressed);
+            MangaTheme.Tilt((RectTransform)_pauseButton.transform, 3f);
             for (int i = 0; i < 2; i++)
-                HudKit.Image(_pauseButton.transform, "Bar" + i, new Color(1f, 1f, 1f, 0.92f), new Vector2(0.5f, 0.5f),
+                HudKit.Image(_pauseButton.transform, "Bar" + i, MangaTheme.Ink, new Vector2(0.5f, 0.5f),
                     new Vector2(i == 0 ? -11f : 11f, 0f), new Vector2(12f, 38f));
 
             // Messages courts sous le bloc de chaque combattant (côté réglé par PlaceCallouts selon le miroir).
             for (int i = 0; i < 2; i++)
             {
                 _callouts[i] = HudKit.Text(_top, "Callout" + i, "", 38, TextAnchor.UpperLeft, new Vector2(0f, 1f),
-                    new Vector2(140f, -160f), new Vector2(600f, 44f), new Color(1f, 0.95f, 0.6f), true);
+                    new Vector2(140f, -160f), new Vector2(600f, 44f), MangaTheme.Yellow, true);
+                HudKit.Display(_callouts[i], FontStyle.Bold);
                 _callouts[i].canvasRenderer.SetAlpha(0f);
             }
             PlaceCallouts();
 
             // Indice de tutoriel : en haut au centre sous le chrono (en bas il passait sous les boutons GARDE / DASH).
-            _hintBg = HudKit.Image(_top, "Hint", new Color(0f, 0f, 0f, 0.6f), new Vector2(0.5f, 1f), new Vector2(0f, -216f), new Vector2(1000f, 100f), null, new Vector2(0.5f, 1f));
-            _hint = HudKit.Text(_hintBg.transform, "Text", "", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(960f, 90f), null, true);
+            // Indice en récitatif de manga : encadré de papier à trait fin, texte à l'encre.
+            _hintBg = HudKit.Image(_top, "Hint", MangaTheme.Paper, new Vector2(0.5f, 1f), new Vector2(0f, -236f), new Vector2(1000f, 100f), MangaTheme.Caption, new Vector2(0.5f, 1f));
+            _hintBg.type = Image.Type.Sliced;
+            _hint = HudKit.Text(_hintBg.transform, "Text", "", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(960f, 90f), MangaTheme.Ink, false);
+            _hint.fontStyle = FontStyle.Bold;
             _hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             _hintBg.gameObject.SetActive(false);
 
@@ -257,9 +268,9 @@ namespace ShonenClash.Game
             _bannerLineTop = HudKit.Image(_bannerGroup, "LineTop", Color.white, new Vector2(0.5f, 0.5f), new Vector2(0f, 128f), new Vector2(2800f, 6f), null, new Vector2(0.5f, 0.5f));
             _bannerLineBottom = HudKit.Image(_bannerGroup, "LineBottom", Color.white, new Vector2(0.5f, 0.5f), new Vector2(0f, -128f), new Vector2(2800f, 6f), null, new Vector2(0.5f, 0.5f));
             _bannerAccent = HudKit.CutImage(_bannerGroup, "Accent", Color.white, new Vector2(18f, -14f), new Vector2(1600f, 200f));
-            _bannerBand = HudKit.CutImage(_bannerGroup, "Band", new Color(0.05f, 0.04f, 0.1f, 0.94f), Vector2.zero, new Vector2(1600f, 190f));
+            _bannerBand = HudKit.CutImage(_bannerGroup, "Band", MangaTheme.Ink, Vector2.zero, new Vector2(1600f, 190f));
             _bannerStripeTiles = new Vector2(1560f / 56f, 150f / 56f);
-            _bannerStripes = HudKit.Tiled(_bannerGroup, "Stripes", HudKit.Stripes, new Color(1f, 1f, 1f, 0.1f), Vector2.zero, new Vector2(1540f, 150f), _bannerStripeTiles);
+            _bannerStripes = HudKit.Tiled(_bannerGroup, "Stripes", MangaTheme.Halftone, new Color(1f, 1f, 1f, 0.16f), Vector2.zero, new Vector2(1540f, 150f), _bannerStripeTiles);
             _bannerFrame = HudKit.CutImage(_bannerGroup, "Frame", Color.white, Vector2.zero, new Vector2(1600f, 190f), true);
             _bannerFlash = HudKit.CutImage(_bannerGroup, "Flash", Color.white, Vector2.zero, new Vector2(1600f, 190f));
             _bannerFlash.canvasRenderer.SetAlpha(0f);
@@ -282,8 +293,8 @@ namespace ShonenClash.Game
             _ultiGroup = HudKit.Rect(_ultiBanner, "Group", new Vector2(0.5f, 0.5f), new Vector2(0f, UltiBandY), new Vector2(2000f, 240f), new Vector2(0.5f, 0.5f));
             _ultiGroup.localRotation = Quaternion.Euler(0f, 0f, UltiTilt);
             _ultiAccent = HudKit.CutImage(_ultiGroup, "Accent", Color.white, new Vector2(-20f, 16f), new Vector2(1900f, 196f));
-            _ultiBand = HudKit.CutImage(_ultiGroup, "Band", Color.black, Vector2.zero, new Vector2(1860f, 180f));
-            _ultiStripes = HudKit.Tiled(_ultiGroup, "Stripes", HudKit.Stripes, new Color(1f, 1f, 1f, 0.09f), Vector2.zero, new Vector2(1800f, 140f), new Vector2(1800f / 56f, 140f / 56f));
+            _ultiBand = HudKit.CutImage(_ultiGroup, "Band", MangaTheme.Ink, Vector2.zero, new Vector2(1860f, 180f));
+            _ultiStripes = HudKit.Tiled(_ultiGroup, "Stripes", MangaTheme.Halftone, new Color(1f, 1f, 1f, 0.14f), Vector2.zero, new Vector2(1800f, 140f), new Vector2(1800f / 56f, 140f / 56f));
             _ultiFrame = HudKit.CutImage(_ultiGroup, "Frame", Color.white, Vector2.zero, new Vector2(1860f, 180f), true);
             _ultiName = HudKit.Text(_ultiGroup, "Name", "", 96, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -14f), new Vector2(1800f, 120f), null, true);
             HudKit.Display(_ultiName);
@@ -296,7 +307,7 @@ namespace ShonenClash.Game
         static void AddOutline(Text t, float distance)
         {
             var o = t.gameObject.AddComponent<Outline>();
-            o.effectColor = new Color(0.02f, 0.01f, 0.05f, 0.95f);
+            o.effectColor = MangaTheme.Ink;
             o.effectDistance = new Vector2(distance, -distance);
         }
 
@@ -304,22 +315,23 @@ namespace ShonenClash.Game
         static void BannerStyle(string text, out Color accent, out bool slam)
         {
             slam = true;
-            if (text.StartsWith("K.O.", System.StringComparison.Ordinal)) accent = new Color(1f, 0.2f, 0.15f);
-            else if (text.StartsWith("COMBAT", System.StringComparison.Ordinal)) accent = new Color(0.98f, 0.45f, 0.12f);
-            else if (text.StartsWith("MORT SUBITE", System.StringComparison.Ordinal)) accent = new Color(0.9f, 0.1f, 0.25f);
-            else if (text.StartsWith("PHASE", System.StringComparison.Ordinal)) accent = new Color(0.72f, 0.3f, 1f);
-            else if (text.StartsWith("MANCHE", System.StringComparison.Ordinal)) accent = new Color(1f, 0.8f, 0.22f);
+            // Planche manga : bandeau d'encre, accent rouge pour l'impact, jaune pour les annonces, papier sinon.
+            if (text.StartsWith("K.O.", System.StringComparison.Ordinal)) accent = MangaTheme.Red;
+            else if (text.StartsWith("COMBAT", System.StringComparison.Ordinal)) accent = MangaTheme.Red;
+            else if (text.StartsWith("MORT SUBITE", System.StringComparison.Ordinal)) accent = MangaTheme.Red;
+            else if (text.StartsWith("PHASE", System.StringComparison.Ordinal)) accent = MangaTheme.Yellow;
+            else if (text.StartsWith("MANCHE", System.StringComparison.Ordinal)) accent = MangaTheme.Yellow;
             else if (text == TimerPulse.AnnounceText)
             {
                 // Annonce en plein échange : rouge du chrono, simple « pop » sans secousse.
                 slam = false;
-                accent = new Color(1f, 0.35f, 0.3f);
+                accent = MangaTheme.Red;
             }
             else
             {
                 slam = false;
                 accent = text.StartsWith("TEMPS", System.StringComparison.Ordinal) || text.StartsWith("ÉGALITÉ", System.StringComparison.Ordinal)
-                    ? new Color(0.55f, 0.7f, 0.95f) : new Color(0.3f, 0.85f, 1f);
+                    ? MangaTheme.Paper : MangaTheme.Yellow;
             }
         }
 
@@ -417,7 +429,7 @@ namespace ShonenClash.Game
             // Style (une fois par bannière : couleurs, taille du bandeau selon le texte).
             BannerStyle(text, out Color accent, out _bannerSlam);
             _bannerAccent.color = accent;
-            _bannerFrame.color = Color.Lerp(accent, Color.white, 0.35f);
+            _bannerFrame.color = MangaTheme.Paper;
             Color line = new Color(accent.r, accent.g, accent.b, 0.85f);
             _bannerLineTop.color = line;
             _bannerLineBottom.color = line;
@@ -456,12 +468,13 @@ namespace ShonenClash.Game
             _ultiName.fontSize = ultimateName != null && ultimateName.Length > 22 ? 76 : 96;
             _ultiName.text = ultimateName;
             _ultiOwner.text = ownerName;
-            Color light = Color.Lerp(color, Color.white, 0.45f);
-            _ultiAccent.color = color;
-            _ultiBand.color = new Color(color.r * 0.22f, color.g * 0.22f, color.b * 0.22f, 0.94f);
-            _ultiFrame.color = light;
-            _ultiLines.color = new Color(light.r, light.g, light.b, 0.5f);
-            _ultiLinesFar.color = new Color(light.r, light.g, light.b, 0.22f);
+            // Une seule couleur par combattant : celle de son côté ; bandeau d'encre, traits de vitesse de papier.
+            Color side = owner != null ? MangaTheme.FighterColor(owner.Slot) : MangaTheme.Red;
+            _ultiAccent.color = final ? MangaTheme.Paper : side;
+            _ultiBand.color = MangaTheme.Ink;
+            _ultiFrame.color = MangaTheme.Paper;
+            _ultiLines.color = new Color(1f, 1f, 1f, 0.55f);
+            _ultiLinesFar.color = new Color(1f, 1f, 1f, 0.25f);
             _ultiTotal = Mathf.Max(0.3f, seconds);
             _ultiLeft = _ultiTotal;
             _ultiBanner.gameObject.SetActive(true);
@@ -604,7 +617,7 @@ namespace ShonenClash.Game
             if (red != _timerRed)
             {
                 _timerRed = red;
-                _timer.color = red ? new Color(1f, 0.35f, 0.3f) : Color.white;
+                _timer.color = red ? MangaTheme.Red : MangaTheme.Ink;
             }
         }
 
@@ -865,15 +878,19 @@ namespace ShonenClash.Game
 
         void BuildPausePanel()
         {
-            Image dim = HudKit.StretchImage(_root, "Pause", new Color(0f, 0f, 0f, 0.65f));
+            Image dim = HudKit.StretchImage(_root, "Pause", new Color(MangaTheme.Ink.r, MangaTheme.Ink.g, MangaTheme.Ink.b, 0.5f));
             dim.raycastTarget = true;
             _pausePanel = dim.gameObject;
             Transform p = dim.transform;
-            HudKit.Display(HudKit.Text(p, "Title", "PAUSE", 110, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 230f), new Vector2(1200f, 150f), null, true), FontStyle.Bold);
+            MangaTheme.ToneFill(p, "Tone", new Color(MangaTheme.Ink.r, MangaTheme.Ink.g, MangaTheme.Ink.b, 0.5f), 14f, new Vector2(2400f, 1080f));
+            PageCase(p, new Vector2(0f, -6f), new Vector2(880f, 690f), -1.2f);
+            Text title = MangaTheme.Sfx(HudKit.Rect(p, "TitleBox", new Vector2(0.5f, 0.5f), new Vector2(0f, 232f), new Vector2(1000f, 150f)), "Title",
+                MangaVocabulary.Pause, 116, MangaTheme.Ink, MangaTheme.Paper);
+            MangaTheme.Tilt(title.rectTransform, 3f);
             // REPRENDRE, grand et seul ; les deux actions qui abandonnent le combat sont plus petites, à l'écart, et
             // demandent confirmation (un pouce qui glisse ne coûte pas le combat).
-            HudKit.Button(p, "Resume", "REPRENDRE", 48, new Vector2(0.5f, 0.5f), new Vector2(0f, 70f), new Vector2(620f, 136f),
-                new Color(0.95f, 0.35f, 0.15f, 0.95f), ResumeFromPause);
+            HudKit.Button(p, "Resume", MangaVocabulary.Resume, 52, new Vector2(0.5f, 0.5f), new Vector2(0f, 70f), new Vector2(620f, 136f),
+                MangaTheme.Red, ResumeFromPause);
             HudKit.Button(p, "Commands", "COMMANDES", 38, new Vector2(0.5f, 0.5f), new Vector2(0f, -72f), new Vector2(620f, 100f),
                 new Color(0.16f, 0.5f, 0.62f, 0.95f), ShowCommands);
             HudKit.Button(p, "Replay", "REJOUER", 36, new Vector2(0.5f, 0.5f), new Vector2(-165f, -236f), new Vector2(300f, 104f),
@@ -881,6 +898,16 @@ namespace ShonenClash.Game
             HudKit.Button(p, "Menu", "MENU", 36, new Vector2(0.5f, 0.5f), new Vector2(165f, -236f), new Vector2(300f, 104f),
                 new Color(0.25f, 0.25f, 0.3f, 0.95f), () => AskQuit(QuitAction.Menu));
             _pausePanel.transform.SetAsLastSibling();
+        }
+
+        /// <summary>Grande case de papier à bord d'encre, penchée, avec son ombre franche (pause, résultat).</summary>
+        static Image PageCase(Transform parent, Vector2 pos, Vector2 size, float tilt)
+        {
+            Image c = HudKit.Image(parent, "Case", MangaTheme.Paper, new Vector2(0.5f, 0.5f), pos, size, MangaTheme.Frame, new Vector2(0.5f, 0.5f));
+            c.type = Image.Type.Sliced; c.pixelsPerUnitMultiplier = 0.75f;
+            MangaTheme.Tilt(c.rectTransform, tilt);
+            MangaTheme.HardShadow(c.rectTransform, new Vector2(18f, -18f));
+            return c;
         }
 
         // ------------------------------------------------------------------ aide-mémoire des commandes
@@ -986,28 +1013,36 @@ namespace ShonenClash.Game
             int local = _match != null ? _match.LocalSlot : 0;
             int winner = MatchManager.WinnerOf(o);
             bool won = winner >= 0 && winner == local;
-            Color veil = winner < 0 ? new Color(0f, 0f, 0f, 0.62f) : won ? new Color(0.17f, 0.07f, 0.01f, 0.68f) : new Color(0.02f, 0.06f, 0.15f, 0.72f);
+            Color veil = new Color(MangaTheme.Ink.r, MangaTheme.Ink.g, MangaTheme.Ink.b, won ? 0.45f : 0.6f);
             Image dim = HudKit.StretchImage(_root, "Result", veil);
             dim.raycastTarget = true;
             _resultPanel = dim.gameObject;
             Transform p = dim.transform;
+            MangaTheme.ToneFill(p, "Tone", new Color(MangaTheme.Ink.r, MangaTheme.Ink.g, MangaTheme.Ink.b, 0.5f), 14f, new Vector2(2400f, 1080f));
+            PageCase(p, new Vector2(0f, 30f), new Vector2(1760f, 720f), 0.8f);
 
             FighterController w = _match != null ? _match.Get(winner) : null;
+            if (won)
+            {
+                // Bulle rouge derrière le titre de victoire : la couleur du vainqueur sur la planche.
+                Image burst = HudKit.Image(p, "Burst", MangaTheme.FighterColor(w != null ? w.Slot : 0), new Vector2(0.5f, 0.5f), new Vector2(0f, 310f), new Vector2(820f, 230f), MangaTheme.Burst, new Vector2(0.5f, 0.5f));
+                MangaTheme.Tilt(burst.rectTransform, -4f);
+            }
             string title = winner < 0 ? "ÉGALITÉ" : won ? "VICTOIRE !" : "DÉFAITE";
-            Color titleColor = winner < 0 ? Color.white : won ? new Color(1f, 0.85f, 0.25f) : new Color(0.75f, 0.8f, 0.95f);
+            Color titleColor = won ? MangaTheme.Paper : MangaTheme.Ink;
             _resTitle = HudKit.Text(p, "Title", title, 130, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 300f), new Vector2(1600f, 170f), titleColor, true);
             HudKit.Display(_resTitle);
             AddOutline(_resTitle, 4f);
 
             _resLineCount = 0;
             string sub = w != null ? w.DisplayName + " remporte le combat" : "Aucun vainqueur";
-            AddResultLine(HudKit.Text(p, "Winner", sub, 46, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 190f), new Vector2(1600f, 60f), null, true));
+            AddResultLine(HudKit.Text(p, "Winner", sub.ToUpperInvariant(), 46, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 160f), new Vector2(1600f, 60f), MangaTheme.Ink, false, false));
 
             int roundsA = o.P1Rounds, roundsB = o.P2Rounds;
             string nameA = _match != null && _match.P1 != null ? _match.P1.DisplayName : "J1";
             string nameB = _match != null && _match.P2 != null ? _match.P2.DisplayName : "J2";
             AddResultLine(HudKit.Text(p, "Rounds", nameA + "   " + roundsA + "  -  " + roundsB + "   " + nameB, 54, TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 0.5f), new Vector2(0f, 100f), new Vector2(1600f, 70f), new Color(1f, 0.95f, 0.85f), true));
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 84f), new Vector2(1600f, 70f), MangaTheme.Ink, false, false));
 
             FighterController me = _match != null ? _match.Get(local) : null;
             FighterModel mm = me != null ? me.Model : null;
@@ -1019,7 +1054,7 @@ namespace ShonenClash.Game
             _resStatsShown = -1;
 
             _resComboLine = _resLineCount;
-            _resComboText = HudKit.Text(p, "Combo", "Meilleur combo : —", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(1600f, 56f), null, true);
+            _resComboText = HudKit.Text(p, "Combo", "Meilleur combo : -", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 14f), new Vector2(1600f, 56f), MangaTheme.Ink, false, false);
             AddResultLine(_resComboText);
             string rank = _resCombo > 0 ? FighterPanel.RankText(mm.BestComboRank) : string.Empty;
             _resStamp = null;
@@ -1037,12 +1072,12 @@ namespace ShonenClash.Game
             if (mm != null)
             {
                 _resStatsLine = _resLineCount;
-                _resStatsText = HudKit.Text(p, "Stats", string.Empty, 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(1700f, 46f), new Color(1f, 1f, 1f, 0.8f), true);
+                _resStatsText = HudKit.Text(p, "Stats", string.Empty, 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(1700f, 46f), MangaTheme.InkSoft, false, false);
                 AddResultLine(_resStatsText);
             }
 
             _resReplay = HudKit.Button(p, "Replay", "REJOUER", 46, new Vector2(0.5f, 0.5f), new Vector2(-300f, -200f), new Vector2(480f, 130f),
-                new Color(0.95f, 0.35f, 0.15f, 0.95f), () => { if (_match != null) _match.Restart(); });
+                MangaTheme.Red, () => { if (_match != null) _match.Restart(); });
             _resMenu = HudKit.Button(p, "Menu", "MENU", 46, new Vector2(0.5f, 0.5f), new Vector2(300f, -200f), new Vector2(480f, 130f),
                 new Color(0.25f, 0.3f, 0.4f, 0.95f), () =>
                 {
@@ -1096,7 +1131,7 @@ namespace ShonenClash.Game
             if (combo != _resComboShown)
             {
                 _resComboShown = combo;
-                _resComboText.text = _resCombo > 0 ? "Meilleur combo : " + combo + " coups" : "Meilleur combo : —";
+                _resComboText.text = _resCombo > 0 ? "Meilleur combo : " + combo + " coups" : "Meilleur combo : -";
             }
             if (_resStatsText != null)
             {
